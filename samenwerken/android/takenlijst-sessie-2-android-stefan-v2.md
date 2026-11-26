@@ -151,25 +151,25 @@ Start na: phase 1
 
 ### To-do
 
-- [ ] **Bouw een bottom navigation met drie tabs: Ontdekken, Reserveringen en Mijn aanbod.**
+- [x] **Bouw een bottom navigation met drie tabs: Ontdekken, Reserveringen en Mijn aanbod.**
   Waarom: dit is de navigatiestructuur van de app (§8.4). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Zet achter elke tab een tijdelijk scherm.**
+- [x] **Zet achter elke tab een tijdelijk scherm.**
   Waarom: Eva, Lonneke en jij zetten later het eigen scherm op die plek. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Zet de namen van de tabs in `strings.xml`, in NL en EN, en de iconen als XML in `composeResources/drawable/`.**
+- [x] **Zet de namen van de tabs in `strings.xml`, in NL en EN, en de iconen als XML in `composeResources/drawable/`.**
   Waarom: teksten buiten de resources mogen niet (NFR-A1). Iconen volgen A-19 ([[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Verberg de tab Mijn aanbod voor een afhaler, als beslissing 6 dat aan jou geeft. Lees de rol uit `SessionStore`; gebruik de nepversie.**
+- [x] **Verberg de tab Mijn aanbod voor een afhaler, als beslissing 6 dat aan jou geeft. Lees de rol uit `SessionStore`; gebruik de nepversie.**
   Waarom: de tab is alleen zinvol voor een aanbieder. Een verborgen tab is geen beveiliging; de API beslist (§16.2). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 6]])
 
-- [ ] **Zoek uit wat er met de back stack gebeurt als je van tab wisselt, en kies bewust.**
+- [x] **Zoek uit wat er met de back stack gebeurt als je van tab wisselt, en kies bewust.**
   Waarom: dit is vraag 5 van deel B. De documentatie van Navigation 3 beschrijft hoe je dit kunt doen. ([[draaiboek-sessie-2-android#Vragen voor Stefan|vraag 5]])
 
 ### DoD
 
-- [ ] Elke tab opent het eigen scherm, in NL en EN. Bewijs: de emulator in beide talen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
-- [ ] Je kunt vertellen wat er met de back stack gebeurt als je van tab wisselt. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
+- [x] Elke tab opent het eigen scherm, in NL en EN. Bewijs: de emulator in beide talen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
+- [x] Je kunt vertellen wat er met de back stack gebeurt als je van tab wisselt. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
 ---
 

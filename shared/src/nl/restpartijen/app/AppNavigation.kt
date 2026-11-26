@@ -1,38 +1,123 @@
 package nl.restpartijen.app
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.launch
+import nl.restpartijen.app.core.model.Role
+import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.navigation.DiscoverRoute
+import nl.restpartijen.app.core.navigation.MyOfferRoute
 import nl.restpartijen.app.core.navigation.ProductDetailRoute
+import nl.restpartijen.app.core.navigation.ReservationsRoute
+import nl.restpartijen.app.core.session.SessionStore
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
-/** Connects every route to its screen (A-23): the only place that knows all features. */
+/**
+ * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
+ * (FTD §8.4); [TabNavigator] decides what selecting a tab and going back do.
+ */
 @Composable
 fun AppNavigation() {
-    val backStack = rememberNavBackStack(DiscoverRoute)
+    // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
+    val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(it.root) }
+    // An enum is saveable, so the selected tab survives rotation too.
+    val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
+    val navigator = remember { TabNavigator(backStacks, currentTab) }
 
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        entryProvider = entryProvider {
-            entry<DiscoverRoute> { route ->
-                TemporaryDiscoverScreen { productId -> backStack.add(ProductDetailRoute(productId)) }
-            }
+    // The role decides which tabs the bar shows (decision 6). Until the first session arrives: logged out.
+    val sessionStore = koinInject<SessionStore>()
+    val session by sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
+    val tabs = visibleTabs(session?.role)
+    // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose.
+    LaunchedEffect(tabs) { navigator.showOnly(tabs) }
+    // save() and clear() are suspend functions, so the temporary login buttons start them in this scope.
+    val scope = rememberCoroutineScope()
 
-            entry<ProductDetailRoute> { route ->
-                TemporaryProductDetailScreen(
-                    productId = route.productId,
-                    onNextProduct = { backStack.add(ProductDetailRoute(route.productId + 1)) },
-                    onBack = { backStack.removeLastOrNull() },
-                )
+    val entryProvider = entryProvider<NavKey> {
+        entry<DiscoverRoute> {
+            TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+        }
+        entry<ProductDetailRoute> { route ->
+            TemporaryProductDetailScreen(
+                productId = route.productId,
+                onNextProduct = { navigator.navigate(ProductDetailRoute(route.productId + 1)) },
+                onBack = navigator::goBack,
+            )
+        }
+        entry<ReservationsRoute> {
+            TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+        }
+
+        entry<MyOfferRoute> {
+            // TEMPORARY: test sessions, like the temporary login screen of Lonneke will make (A-32).
+            TemporaryMyOffersScreen(
+                onLoginAsCollector = {
+                    scope.launch { sessionStore.save(Session("test-token", Role.COLLECTOR, supplierId = null)) }
+                },
+                onLoginAsSupplier = {
+                    scope.launch { sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 1)) }
+                },
+                onLogout = { scope.launch { sessionStore.clear() } },
+            )
+        }
+    }
+
+    // The decorators per tab: a tab that is not shown keeps its screens, their ViewModels and their saved state.
+    val entriesPerTab = TopLevelTab.entries.associateWith { tab ->
+        rememberDecoratedNavEntries(
+            backStack = backStacks.getValue(tab),
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+                rememberViewModelStoreNavEntryDecorator<NavKey>(),
+            ),
+            entryProvider = entryProvider,
+        )
+    }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = tab == navigator.currentTab,
+                        onClick = { navigator.selectTab(tab) },
+                        // The label says what the tab is, so the icon needs no description of its own.
+                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
             }
         },
-    )
+    ) { innerPadding ->
+        NavDisplay(
+            // Discover below the current tab: back on the root of another tab ends on Discover.
+            entries = navigator.tabsInUse.flatMap { entriesPerTab.getValue(it) },
+            onBack = navigator::goBack,
+            // The bar takes the bottom inset, so the screens must not add it again.
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+        )
+    }
 }

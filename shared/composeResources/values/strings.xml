@@ -5,4 +5,7 @@
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
     <string name="common_error">Something went wrong.</string>
+    <string name="tab_discover">Discover</string>
+    <string name="tab_reservations">Reservations</string>
+    <string name="tab_my_offers">My offers</string>
 </resources>
