@@ -4,16 +4,20 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLProtocol
 import kotlinx.coroutines.flow.firstOrNull
 import nl.restpartijen.app.core.session.SessionStore
 
 /**
  * Settings of [SessionAuthorization]. [sessionStore] must be set when the plugin is installed.
  * [allowedHost] limits the header to one host; when it is null, every host gets it.
+ * [allowedProtocol] limits the header to one protocol, such as https, so the token never goes out in plain text
+ * to the right host over http; when it is null, every protocol gets it.
  */
 class SessionAuthorizationConfig {
     var sessionStore: SessionStore? = null
     var allowedHost: String? = null
+    var allowedProtocol: URLProtocol? = null
 }
 
 // The one place that knows what the header value looks like, so both hooks always agree.

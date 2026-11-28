@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLProtocol
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
@@ -23,7 +24,7 @@ class SessionAuthorizationTest {
     private var lastRequest: HttpRequestData? = null
 
     // Creates a client with the SessionAuthorization plugin installed and a given session store.
-    private fun clientWith(store: FakeSessionStore, host: String? = null) = HttpClient(
+    private fun clientWith(store: FakeSessionStore, host: String? = null, protocol: URLProtocol? = null) = HttpClient(
         MockEngine { request ->
             lastRequest = request
             respond(content = "", status = HttpStatusCode.OK)
@@ -32,6 +33,7 @@ class SessionAuthorizationTest {
         install(SessionAuthorization) {
             sessionStore = store
             allowedHost = host
+            allowedProtocol = protocol
         }
     }
 
@@ -85,5 +87,28 @@ class SessionAuthorizationTest {
         clientWith(FakeSessionStore(session), host = "api.example.test").get("https://other.example.test/products")
 
         assertNull(authorization())
+    }
+
+    @Test
+    fun sendsTheTokenOverTheAllowedProtocol() = runTest {
+        clientWith(FakeSessionStore(session), protocol = URLProtocol.HTTPS).get("https://api.example.test/products")
+
+        assertEquals("Bearer test-token", authorization())
+    }
+
+    // The case from the review of #117: the right host, but over plain http.
+    @Test
+    fun sendsNoTokenOverAnotherProtocol() = runTest {
+        clientWith(FakeSessionStore(session), host = "api.example.test", protocol = URLProtocol.HTTPS)
+            .get("http://api.example.test/products")
+
+        assertNull(authorization())
+    }
+
+    @Test
+    fun sendsTheTokenOverAnyProtocolWhenNoneIsSet() = runTest {
+        clientWith(FakeSessionStore(session)).get("http://api.example.test/products")
+
+        assertEquals("Bearer test-token", authorization())
     }
 }

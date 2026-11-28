@@ -10,6 +10,9 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.URLProtocol
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
@@ -120,6 +123,19 @@ class HttpClientTest {
     @Test
     fun sendsNoTokenToAnotherHost() = runTest {
         clientAnswering(store = FakeSessionStore(session)).get("https://other.example.test/products")
+
+        assertNull(authorization())
+    }
+
+    // The same host and port as the API, but the other protocol: http if the API is https, and the other way round.
+    // Built from ApiConfig, so the test keeps working when the API gets https.
+    @Test
+    fun sendsNoTokenOverTheOtherProtocol() = runTest {
+        val apiUrl = Url(ApiConfig.BASE_URL)
+        val otherProtocol = if (apiUrl.protocol == URLProtocol.HTTPS) URLProtocol.HTTP else URLProtocol.HTTPS
+        val otherUrl = URLBuilder(apiUrl).apply { protocol = otherProtocol }.buildString()
+
+        clientAnswering(store = FakeSessionStore(session)).get("${otherUrl}products")
 
         assertNull(authorization())
     }
