@@ -199,3 +199,29 @@ The formatting commits are listed in `.git-blame-ignore-revs`. Run this once, so
 ```bash
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
+
+### Https (optional)
+
+The API always listens on http (port 8080). It can also listen on https, which the Android app needs (FTD W-A1). Https is off unless you set `HTTPS_PORT`.
+
+| Variable | What it is |
+|---|---|
+| `HTTPS_PORT` | The https port, for example `8443`. Setting it turns https on. |
+| `HTTPS_KEYSTORE_PATH` | Full path to the keystore file (`restpartijen.p12`). Keep it outside the project folder, in a path without spaces. |
+| `HTTPS_KEYSTORE_PASSWORD` | The password of the keystore. |
+| `HTTPS_KEY_PASSWORD` | The password of the key. For a `.p12` file it is the same as the keystore password. |
+| `HTTPS_KEY_ALIAS` | The name of the key in the keystore. Optional, defaults to `restpartijen`. |
+
+Set all of the first four, or none. If `HTTPS_PORT` is set but something else is missing, the application stops with a message that says what.
+
+The team shares one keystore with a self-signed certificate, valid for `localhost`, `127.0.0.1` and `10.0.2.2` (the emulator's name for your laptop). Ask for the file and the password in a private message. **Never put the keystore or its passwords in git, a chat or a screenshot.** `.gitignore` also keeps keystore file types out, but that is a safety net, not a plan.
+
+Set the variables the same way as the others, in the terminal, in `.env` or in the IntelliJ run configuration. Then start the application as usual. The log should show two connectors: 8080 and your https port.
+
+To check https from the command line, with the certificate file (`restpartijen.crt`):
+
+```bash
+curl --cacert restpartijen.crt https://localhost:8443/api/v1/products
+```
+
+Without `--cacert`, curl and your browser reject the certificate, because it is self-signed. That is expected.
