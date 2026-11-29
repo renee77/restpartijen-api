@@ -37,8 +37,12 @@ import shared.generated.resources.login_title
  * TEMPORARY test login screen: two buttons that each save a fixed session, so the rest of the app can
  * be tried out. Replaced by the real login screen (US-12, US-13).
  *
- * The navigation (S5) shows this screen and removes it again; this screen only calls [onLoggedIn] after the session
- * is saved, and [onBack] when the user goes back.
+ * Navigation (S5) is responsible for showing this screen and removing it from the back stack after
+ * successful login. This is important because [onLoggedIn] is triggered whenever the UI state becomes
+ * [LoginUiState.Done]. If the screen remains on the back stack, returning to it can trigger
+ * [onLoggedIn] again.
+ *
+ * This screen only calls [onLoggedIn] after the session is saved, and [onBack] when the user goes back.
  */
 @Composable
 fun LoginScreen(onLoggedIn: () -> Unit, onBack: () -> Unit) {

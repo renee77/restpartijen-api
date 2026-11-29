@@ -99,6 +99,43 @@ class LoginViewModelTest {
         assertEquals(listOf(Session("test-token", Role.COLLECTOR, null)), store.saved)
         assertEquals(LoginUiState.Done, viewModel.uiState.value)
     }
+
+    @Test
+    fun retryWhileSavingDoesNothing() = runTest {
+        val store = GatedSessionStore()
+        val viewModel = LoginViewModel(store)
+
+        viewModel.loginAsCollector()
+        assertEquals(LoginUiState.Saving, viewModel.uiState.value)
+
+        viewModel.retry()
+
+        assertEquals(LoginUiState.Saving, viewModel.uiState.value)
+
+        store.release()
+
+        assertEquals(LoginUiState.Done, viewModel.uiState.value)
+    }
+
+    @Test
+    fun ignoresLoginAfterDone() = runTest {
+        val store = GatedSessionStore()
+        val viewModel = LoginViewModel(store)
+
+        viewModel.loginAsCollector()
+        store.release()
+
+        assertEquals(LoginUiState.Done, viewModel.uiState.value)
+
+        viewModel.loginAsSupplier()
+
+        assertEquals(1, store.saveCalls)
+        assertEquals(
+            listOf(Session("test-token", Role.COLLECTOR, null)),
+            store.saved,
+        )
+        assertEquals(LoginUiState.Done, viewModel.uiState.value)
+    }
 }
 
 /** A store whose save always fails, like a DataStore that cannot write to disk. */
@@ -114,11 +151,15 @@ private class FailingSessionStore : SessionStore {
 private class GatedSessionStore : SessionStore {
     private val gate = CompletableDeferred<Unit>()
 
+    var saveCalls = 0
+        private set
+
     val saved = mutableListOf<Session>()
 
     override val session: Flow<Session?> = flowOf(null)
 
     override suspend fun save(session: Session) {
+        saveCalls++
         gate.await()
         saved += session
     }
