@@ -43,7 +43,9 @@ Coverage (NFR-03): runs the tests and writes the JaCoCo report to `build/maven-t
 
     ./coverage.sh        # Windows: coverage.bat
 
-Coverage of the app: `./coverage-shared.sh` (Windows: `coverage-shared.bat`) writes the report to `build/coverage/shared/index.html`.
+Coverage of the app (NFR-A3): runs the tests of `shared` and writes the JaCoCo report to `build/coverage/shared/index.html`. It needs a JDK on the `PATH` (`java` and `jar`). Generated resource code (`shared.generated.resources`) is left out of the report. How to read it: `samenwerken/android/uitleg-coverage-shared.md`.
+
+    ./coverage-shared.sh        # Windows: coverage-shared.bat
 
 Tests live in `<module>/test`, not in `<module>/src`.
 

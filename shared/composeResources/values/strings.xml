@@ -5,6 +5,10 @@
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
     <string name="common_error">Something went wrong.</string>
+    <string name="login_title">Login</string>
+    <string name="login_temporary_note">Temporary test screen. Choose a role to continue.</string>
+    <string name="login_as_collector">Continue as collector</string>
+    <string name="login_as_supplier">Continue as supplier</string>
     <!-- Local network permission (core/permission, FTD §15): explanation screen before and after a denial. -->
     <string name="permission_network_title">Access to the local network</string>
     <string name="permission_network_why">The app gets the products from the server on your network. Without this permission the app cannot reach the server.</string>
