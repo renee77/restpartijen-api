@@ -1,4 +1,4 @@
-package nl.restpartijen.app
+package nl.restpartijen.app.navigation
 
 import androidx.navigation3.runtime.NavKey
 import nl.restpartijen.app.core.model.Role

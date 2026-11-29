@@ -1,4 +1,4 @@
-package nl.restpartijen.app
+package nl.restpartijen.app.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -24,6 +24,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
+import nl.restpartijen.app.TemporaryDiscoverScreen
+import nl.restpartijen.app.TemporaryMyOffersScreen
+import nl.restpartijen.app.TemporaryProductDetailScreen
+import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.navigation.DiscoverRoute

@@ -1,4 +1,4 @@
-package nl.restpartijen.app
+package nl.restpartijen.app.navigation
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey

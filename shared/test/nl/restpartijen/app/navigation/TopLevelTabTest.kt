@@ -1,4 +1,4 @@
-package nl.restpartijen.app
+package nl.restpartijen.app.navigation
 
 import nl.restpartijen.app.core.model.Role
 import kotlin.test.Test

@@ -1,4 +1,4 @@
-package nl.restpartijen.app
+package nl.restpartijen.app.navigation
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
