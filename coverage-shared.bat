@@ -20,7 +20,10 @@ call :fetch org.jacoco.cli nodeps || exit /b 1
 rem The agent appends to the exec file, so remove the old one; otherwise earlier runs would count too.
 if exist %EXEC% del %EXEC%
 rem Absolute paths: the test JVM does not start in the project directory.
-call kotlin.bat test -m shared --jvm-args="-javaagent:%CD%\%TOOLS%\org.jacoco.agent.jar=destfile=%CD%\%EXEC%"
+rem --jvm-args reads a backslash as an escape character and drops it, so the paths get forward
+rem slashes: the :\=/ substitution replaces every \ with /. Java on Windows accepts those.
+set "ROOT=%CD:\=/%"
+call kotlin.bat test -m shared --jvm-args="-javaagent:%ROOT%/%TOOLS:\=/%/org.jacoco.agent.jar=destfile=%ROOT%/%EXEC:\=/%"
 if errorlevel 1 exit /b 1
 
 rem The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl\).
