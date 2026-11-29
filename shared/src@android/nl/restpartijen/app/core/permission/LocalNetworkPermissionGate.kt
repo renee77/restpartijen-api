@@ -115,6 +115,8 @@ fun LocalNetworkPermissionGate(content: @Composable () -> Unit) {
 /**
  * True when the app may use the local network. ACCESS_LOCAL_NETWORK only exists
  * from Android 17 (API 37); on older versions INTERNET is enough (FTD §11.4).
+ * Assumes targetSdk 37 or higher (the toolchain default). With a lower targetSdk,
+ * Android grants the access through INTERNET and the app must not request it.
  */
 private fun Context.hasLocalNetworkAccess(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||
     checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
