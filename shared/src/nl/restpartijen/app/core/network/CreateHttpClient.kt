@@ -48,8 +48,8 @@ fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore, logge
             requestTimeoutMillis = 15_000
         }
 
-        // The SessionAuthorization plugin adds the token (A-30). allowedHost keeps the token away from any other
-        // host; without it, every host would get it.
+        // The SessionAuthorization plugin adds the token (A-30). allowedHost and allowedProtocol keep the token away from
+        // any other host and from plain http; without them, every host and protocol would get it.
         install(SessionAuthorization) {
             this.sessionStore = sessionStore
             allowedHost = ApiConfig.HOST

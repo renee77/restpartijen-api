@@ -55,6 +55,8 @@ test-dependencies:
   - $ktor.client.mock
   - $libs.mockk
   - $libs.kotlinx.coroutines.test
+  # Ktor fake test certificate, so the plugin is tested without a network.
+  - $ktor.network.tls.certificates
 
 mavenPlugins:
   # prepare-agent attaches the JaCoCo agent to the test JVM; report turns the result into HTML.
