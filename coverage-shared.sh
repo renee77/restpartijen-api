@@ -10,6 +10,8 @@ JACOCO_VERSION=0.8.15
 TOOLS=build/coverage-tools
 EXEC=build/coverage/shared.exec
 REPORT=build/coverage/shared
+JAR=build/tasks/_shared_jarAndroidDebug/shared-jvm.jar
+CLASSES=build/coverage/shared-classes
 
 # Downloads a JaCoCo jar from Maven Central once and checks it against the published SHA-1.
 fetch() {
@@ -35,8 +37,17 @@ rm -f "$EXEC"
 # Absolute paths: the test JVM does not start in the project directory.
 ./kotlin test -m shared --jvm-args="-javaagent:$(pwd)/$TOOLS/org.jacoco.agent.jar=destfile=$(pwd)/$EXEC"
 
+# The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl/).
+# The rest of the jar is generated accessor code for composeResources (shared.generated.resources);
+# it has no tests of its own and would pull the total down.
+rm -rf "$CLASSES"
+mkdir -p "$CLASSES"
+# jar xf extracts into the working directory, so it runs inside $CLASSES with an absolute jar path.
+jar_file="$(pwd)/$JAR"
+(cd "$CLASSES" && jar xf "$jar_file" nl)
+
 java -jar "$TOOLS/org.jacoco.cli.jar" report "$EXEC" \
-    --classfiles build/tasks/_shared_jarAndroidDebug/shared-jvm.jar \
+    --classfiles "$CLASSES" \
     --sourcefiles shared/src \
     --sourcefiles shared/src@android \
     --html "$REPORT"
