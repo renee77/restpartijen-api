@@ -5,6 +5,7 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.http.Url
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import nl.restpartijen.app.core.session.SessionStore
@@ -42,6 +43,7 @@ fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore): Http
     install(SessionAuthorization) {
         this.sessionStore = sessionStore
         allowedHost = ApiConfig.HOST
+        allowedProtocol = Url(ApiConfig.BASE_URL).protocol
     }
 
     // The API never redirects, so a redirect means a wrong address or something between app and server.
