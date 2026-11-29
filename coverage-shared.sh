@@ -35,7 +35,8 @@ fetch org.jacoco.cli nodeps
 # The agent appends to the exec file, so remove the old one; otherwise earlier runs would count too.
 rm -f "$EXEC"
 # Absolute paths: the test JVM does not start in the project directory.
-./kotlin test -m shared --jvm-args="-javaagent:$(pwd)/$TOOLS/org.jacoco.agent.jar=destfile=$(pwd)/$EXEC"
+# --jvm-args splits its value on spaces, so the inner quotes keep a path with a space in one piece.
+./kotlin test -m shared --jvm-args="\"-javaagent:$(pwd)/$TOOLS/org.jacoco.agent.jar=destfile=$(pwd)/$EXEC\""
 
 # The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl/).
 # The rest of the jar is generated accessor code for composeResources (shared.generated.resources);

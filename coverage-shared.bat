@@ -23,6 +23,9 @@ rem Absolute paths: the test JVM does not start in the project directory.
 rem --jvm-args reads a backslash as an escape character and drops it, so the paths get forward
 rem slashes: the :\=/ substitution replaces every \ with /. Java on Windows accepts those.
 set "ROOT=%CD:\=/%"
+rem --jvm-args also splits on spaces, so a space in the path is escaped as "\ ". Quotes inside
+rem the quoted cmd argument would leave the path unquoted for cmd, hence the escape instead.
+set "ROOT=%ROOT: =\ %"
 call kotlin.bat test -m shared --jvm-args="-javaagent:%ROOT%/%TOOLS:\=/%/org.jacoco.agent.jar=destfile=%ROOT%/%EXEC:\=/%"
 if errorlevel 1 exit /b 1
 
