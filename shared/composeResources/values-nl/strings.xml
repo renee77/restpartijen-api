@@ -9,6 +9,11 @@
     <string name="tab_discover">Ontdekken</string>
     <string name="tab_reservations">Reserveringen</string>
     <string name="tab_my_offers">Mijn aanbod</string>
+    <!-- Temporary login screen (security, A-32): removed before hand-in. -->
+    <string name="login_title">Inloggen</string>
+    <string name="login_temporary_note">Tijdelijk testscherm. Kies een rol om door te gaan.</string>
+    <string name="login_as_collector">Doorgaan als afhaler</string>
+    <string name="login_as_supplier">Doorgaan als aanbieder</string>
     <!-- Local network permission (core/permission, FTD §15): explanation screen before and after a denial. -->
     <string name="permission_network_title">Toegang tot het lokale netwerk</string>
     <string name="permission_network_why">De app haalt de producten op bij de server op je netwerk. Zonder deze toestemming kan de app de server niet bereiken.</string>

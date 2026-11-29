@@ -8,6 +8,13 @@ interface SessionStore {
     /** The current session, or null when nobody is logged in. Emits again after login and logout. */
     val session: Flow<Session?>
 
+    /**
+     * Saves the given session securely.
+     *
+     * @param session The session to save.
+     * @throws IOException If the session could not be written to storage.
+     * @throws GeneralSecurityException If the session could not be encrypted securely.
+     */
     suspend fun save(session: Session)
 
     suspend fun clear()
