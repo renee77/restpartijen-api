@@ -6,3 +6,11 @@ build/
 .env
 /data/
 *.trace.db
+# Keystores and private keys: never in the repository (FTD §12.1). The public certificate (.crt) is not listed
+# on purpose: it goes into the app.
+*.jks
+*.p12
+*.pfx
+*.keystore
+*.key
+*.pem

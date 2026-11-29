@@ -1,9 +1,16 @@
 ktor:
   deployment:
     port: 8080
+    sslPort: "$?HTTPS_PORT"   # https is only on when HTTPS_PORT is set; the http port above stays on
   application:
     modules:
       - com.restpartijen.api.ApplicationKt.module
+  security:
+    ssl:
+      keyStore: "$?HTTPS_KEYSTORE_PATH"
+      keyAlias: "$HTTPS_KEY_ALIAS:restpartijen"
+      keyStorePassword: "$?HTTPS_KEYSTORE_PASSWORD"
+      privateKeyPassword: "$?HTTPS_KEY_PASSWORD"
 
 database:
   mode: "$DB_MODE:memory"   # memory (default) or file
