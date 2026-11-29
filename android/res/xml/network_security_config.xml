@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Development setting: allows plain http only to the emulator's host machine (10.0.2.2), where the
-     local API runs. Every other host stays https-only, the Android default since API 28 (FTD 11.3);
-     the base-config states that default explicitly, so a later edit cannot widen it by accident.
-     It applies to every build, because the toolchain cannot use a file per build type (O-14).
-     The domain must match ApiConfig.HOST. For a real phone, add a second <domain> with the laptop's
-     address; never allow cleartext in the base-config, that would send the token in plain text to any host.
-     Once the API has https (W-A1), this domain-config goes away. -->
+<!-- Https only (FTD 11.3, W-A1). The base-config states Android's default explicitly, so a later edit cannot
+     allow plain http by accident: never allow cleartext here, that would send the token in plain text.
+     Our API uses a self-signed certificate (android/res/raw/restpartijen.crt: the certificate only, never the key).
+     A debug build trusts it through debug-overrides. Android uses that part only when the app is debuggable, so a
+     release build does not reach the API. That is deliberate (FTD 19.1).
+     The certificate is valid for localhost, 127.0.0.1 and 10.0.2.2; a real phone needs another address (O-14). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">10.0.2.2</domain>
-    </domain-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="@raw/restpartijen" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>
