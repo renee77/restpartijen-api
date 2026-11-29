@@ -14,63 +14,67 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-// Every test uses koinModules, the same list RestpartijenApplication loads.
+// Every test uses koinModules, the same list RestpartijenApplication loads. A debug build loads debugModule on top
+// (#96), so the checks that guard start-up run for both lists.
 class AppModuleTest {
-    // verify() is Koin's recommended module check (checkModules is deprecated), but still marked experimental.
-    // It checks the constructor parameters of each declared type. It does not run definition lambdas, so a
-    // definition bound to an interface (single<SessionStore> { … }) and androidContext() calls are not checked;
-    // a concrete type with a Context parameter needs extraTypes = listOf(Context::class).
-    @OptIn(KoinExperimentalAPI::class)
+    private val releaseModules = koinModules
+    private val debugModules = koinModules + debugModule
+
+    // One test per list, so a failure says at once whether release or debug broke.
     @Test
-    fun everyConstructorDependencyHasADefinition() {
-        module { includes(koinModules) }.verify()
-    }
+    fun everyConstructorDependencyHasADefinitionInRelease() =
+        assertEveryConstructorDependencyHasADefinition(releaseModules)
 
     @Test
-    fun noTypeIsDefinedTwice() {
-        // Same strict mode as the app: loading fails if two modules define the same type.
-        koinApplication {
-            allowOverride(false)
-            modules(koinModules)
-        }.close()
-    }
+    fun everyConstructorDependencyHasADefinitionInDebug() = assertEveryConstructorDependencyHasADefinition(debugModules)
 
-    // Configuration check: can Koin build the HttpClient from koinModules? Its behaviour is tested in HttpClientTest.
+    // With debugModule too, so a second Logger definition elsewhere fails here instead of crashing a debug build at
+    // start-up.
+    @Test
+    fun noTypeIsDefinedTwiceInRelease() = assertNoTypeIsDefinedTwice(releaseModules)
+
+    @Test
+    fun noTypeIsDefinedTwiceInDebug() = assertNoTypeIsDefinedTwice(debugModules)
+
+    // Configuration check: can Koin build the HttpClient from the release list? Building it is the check: get() in
+    // withClientFrom throws if a definition is missing. Running the definition for real is what verify() does not
+    // do. Its behaviour is tested in HttpClientTest.
     @Test
     fun providesTheHttpClient() {
-        val app = koinApplication {
-            // The real SessionStore needs an Android Context, which a JVM test does not have.
-            allowOverride(true)
-            modules(koinModules + module { single<SessionStore> { FakeSessionStore() } })
-        }
-
-        try {
-            // Runs the definition for real, which verify() does not do.
-            val client = app.koin.getOrNull<HttpClient>()
-
-            assertNotNull(client, "Koin cannot build the HttpClient from koinModules")
-
-            // The client does not close an engine it was given (manageEngine = false), so close both.
-            client.close()
-            client.engine.close()
-        } finally {
-            app.close()
-        }
+        withClientFrom(releaseModules) { }
     }
 
-    // Release: koinModules has no Logger, so the client gets none through getOrNull() (#96, K3b).
+    // Release: koinModules has no Logger, so coreModule's getOrNull() gives null and the client logs nothing (#96).
     @Test
     fun theHttpClientHasNoLoggingWithoutTheDebugModule() {
-        withClientFrom(koinModules) { assertNull(it.pluginOrNull(Logging)) }
+        withClientFrom(releaseModules) { assertNull(it.pluginOrNull(Logging)) }
     }
 
     // Debug: RestpartijenApplication adds debugModule to koinModules.
     @Test
     fun theHttpClientLogsWithTheDebugModule() {
-        withClientFrom(koinModules + debugModule) { assertNotNull(it.pluginOrNull(Logging)) }
+        withClientFrom(debugModules) { assertNotNull(it.pluginOrNull(Logging)) }
     }
 
-    // Builds the HttpClient from the given modules, with the fake SessionStore because a JVM test has no Context.
+    // verify() is Koin's recommended module check (checkModules is deprecated), but still marked experimental.
+    // It checks the constructor parameters of each declared type. It does not run definition lambdas, so a
+    // definition bound to an interface (single<SessionStore> { … }) and androidContext() calls are not checked;
+    // a concrete type with a Context parameter needs extraTypes = listOf(Context::class).
+    @OptIn(KoinExperimentalAPI::class)
+    private fun assertEveryConstructorDependencyHasADefinition(loaded: List<Module>) {
+        module { includes(loaded) }.verify()
+    }
+
+    // Same strict mode as the app: loading fails if two modules define the same type.
+    private fun assertNoTypeIsDefinedTwice(loaded: List<Module>) {
+        koinApplication {
+            allowOverride(false)
+            modules(loaded)
+        }.close()
+    }
+
+    // Builds the HttpClient from the given modules. The real SessionStore needs an Android Context, which a JVM
+    // test does not have, so the fake one overrides it.
     private fun withClientFrom(loaded: List<Module>, check: (HttpClient) -> Unit) {
         val app = koinApplication {
             allowOverride(true)

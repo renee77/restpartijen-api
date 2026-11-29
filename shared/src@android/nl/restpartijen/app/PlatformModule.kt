@@ -22,7 +22,8 @@ val platformModule =
 
 /**
  * Every module the app loads at start-up: the shared code and its Android implementations. A debug build also
- * loads [debugModule]. RestpartijenApplication and AppModuleTest both use this list, so the test checks exactly
- * what the app loads, with and without debugModule.
+ * loads [debugModule]. RestpartijenApplication and AppModuleTest both use this list; AppModuleTest checks it on
+ * its own (release) and together with debugModule (debug). That RestpartijenApplication loads debugModule only
+ * in a debug build is not unit-tested.
  */
 val koinModules = listOf(appModule, platformModule)

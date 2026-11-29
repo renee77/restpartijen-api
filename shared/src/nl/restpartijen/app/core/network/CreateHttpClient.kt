@@ -25,8 +25,9 @@ import nl.restpartijen.app.core.session.SessionStore
  * the current session for the API host only, reads JSON into @Serializable classes, ignores fields it
  * does not know, does not follow redirects, and throws for a 3xx, 4xx or 5xx response.
  *
- * With a [logger], the client logs the method, URL and status code of every request, without headers or
- * bodies. Without one (the default, and what a release build passes), it logs nothing.
+ * With a [logger], the client logs the method, URL and status code of every request, plus the body size and,
+ * for a request that gets no answer, the exception text; never headers or bodies. Without one (the default, and
+ * what a release build passes), it logs nothing.
  */
 fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore, logger: Logger? = null): HttpClient =
     HttpClient(engine) {
@@ -63,9 +64,10 @@ fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore, logge
                 this.logger = logger
                 level = LogLevel.INFO
                 format = LoggingFormat.OkHttp
-                // Safety net: when headers are logged, the value of Authorization shows as *** instead of the
-                // token. INFO logs no headers, so this only matters if someone later sets the level to HEADERS
-                // or ALL, the levels that can leak the token (OkHttp logging-interceptor README).
+                // Safety net: when headers are logged, the value of Authorization is hidden instead of the token.
+                // In the OkHttp format Ktor 3.6.0 prints it as ██ and ignores the placeholder argument. INFO logs
+                // no headers, so this only matters if someone later sets the level to HEADERS or ALL, the levels
+                // that can leak the token (OkHttp logging-interceptor README).
                 sanitizeHeader { header -> header == HttpHeaders.Authorization }
             }
         }
