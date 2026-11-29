@@ -11,6 +11,8 @@ set JACOCO_VERSION=0.8.15
 set TOOLS=build\coverage-tools
 set EXEC=build\coverage\shared.exec
 set REPORT=build\coverage\shared
+set JAR=build\tasks\_shared_jarAndroidDebug\shared-jvm.jar
+set CLASSES=build\coverage\shared-classes
 
 call :fetch org.jacoco.agent runtime || exit /b 1
 call :fetch org.jacoco.cli nodeps || exit /b 1
@@ -18,11 +20,32 @@ call :fetch org.jacoco.cli nodeps || exit /b 1
 rem The agent appends to the exec file, so remove the old one; otherwise earlier runs would count too.
 if exist %EXEC% del %EXEC%
 rem Absolute paths: the test JVM does not start in the project directory.
-call kotlin.bat test -m shared --jvm-args="-javaagent:%CD%\%TOOLS%\org.jacoco.agent.jar=destfile=%CD%\%EXEC%"
+rem --jvm-args reads a backslash as an escape character and drops it, so the paths get forward
+rem slashes: the :\=/ substitution replaces every \ with /. Java on Windows accepts those.
+set "ROOT=%CD:\=/%"
+rem --jvm-args also splits on spaces, so a space in the path is escaped as "\ ". Quotes inside
+rem the quoted cmd argument would leave the path unquoted for cmd, hence the escape instead.
+set "ROOT=%ROOT: =\ %"
+call kotlin.bat test -m shared --jvm-args="-javaagent:%ROOT%/%TOOLS:\=/%/org.jacoco.agent.jar=destfile=%ROOT%/%EXEC:\=/%"
 if errorlevel 1 exit /b 1
 
+rem The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl\).
+rem The rest of the jar is generated accessor code for composeResources (shared.generated.resources);
+rem it has no tests of its own and would pull the total down.
+if exist %CLASSES% rmdir /s /q %CLASSES%
+mkdir %CLASSES%
+rem jar xf extracts into the working directory, so it runs inside %CLASSES% with an absolute jar path.
+set JAR_FILE=%CD%\%JAR%
+pushd %CLASSES%
+jar xf "%JAR_FILE%" nl
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+popd
+
 java -jar %TOOLS%\org.jacoco.cli.jar report %EXEC% ^
-    --classfiles build\tasks\_shared_jarAndroidDebug\shared-jvm.jar ^
+    --classfiles %CLASSES% ^
     --sourcefiles shared\src ^
     --sourcefiles shared\src@android ^
     --html %REPORT%
