@@ -12,5 +12,6 @@ Add an issue when you lose time on the tooling, so the next person does not. Mar
 | [IntelliJ marks `expect`/`actual` as an error](ide-expect-actual-single-platform.md) | `shared` | Platform code without `expect`/`actual` (FTD A-29) | No |
 | [`./kotlin build` does not run Android Lint](no-android-lint.md) | `android`, `shared` | None yet (FTD O-15) | No |
 | [JDK download fails on a fresh checkout](jdk-download-fails.md) | all modules | Copy the build state or download the JDK by hand | No |
+| [Internal error when you stop a run with Ctrl+C](ctrl-c-internal-error.md) | all modules | None needed; ignore the trace | Yes, by JetBrains (KTC-6178), fixed after 0.14.1 |
 
 Versions at the time of writing: Kotlin Toolchain 0.14.1, IntelliJ IDEA 2026.3, Kotlin 2.4.20.
