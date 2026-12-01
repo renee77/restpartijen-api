@@ -26,7 +26,7 @@ import shared.generated.resources.tab_my_offers
 import shared.generated.resources.tab_reservations
 
 // Temporary (GB-2, S1): screens to check the navigation and the two decorators by hand.
-// They are replaced by the real screens in S6.
+// They are replaced by the real screens of each feature.
 
 /** Counts in a ViewModel, so you can see which screen the ViewModel belongs to. */
 class CounterViewModel : ViewModel() {
