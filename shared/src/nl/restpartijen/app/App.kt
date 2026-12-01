@@ -2,6 +2,7 @@ package nl.restpartijen.app
 
 import androidx.compose.runtime.Composable
 import nl.restpartijen.app.core.theme.RestpartijenTheme
+import nl.restpartijen.app.navigation.AppNavigation
 
 /**
  * @param permissionGate wraps the app content, so a platform can hold it back

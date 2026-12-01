@@ -76,10 +76,10 @@ Start na: de startsessie van 14 november
 
 ### To-do
 
-- [ ] **Lees de besluiten A-22 (`ApiResult` en jouw `ApiError`), A-23 (`AppNavigation.kt`), A-27 (`loginRequired`), A-29 (Koin) en A-30 (de plugin van Lonneke) in het FTD, en de [[instructie-koin-modules|instructie Koin]].**
+- [x] **Lees de besluiten A-22 (`ApiResult` en jouw `ApiError`), A-23 (`AppNavigation.kt`), A-27 (`loginRequired`), A-29 (Koin) en A-30 (de plugin van Lonneke) in het FTD, en de [[instructie-koin-modules|instructie Koin]].**
   Waarom: deze besluiten zijn genomen of aangevuld na je vertrek op de startsessie. S1, S3, S4 en S5 bouwen erop. ([[draaiboek-sessie-2-android#Nalopen na zaterdag|Nalopen]])
 
-- [ ] **Lees in het FTD [[FTD-restpartijen-android-app-v2_5#8.4 Navigatie|§8.4]], [[FTD-restpartijen-android-app-v2_5#8.5 Koppelvlakken tussen de features|§8.5]] en [[FTD-restpartijen-android-app-v2_5#11.2 Foutafhandeling|§11.2]].**
+- [x] **Lees in het FTD [[FTD-restpartijen-android-app-v2_5#8.4 Navigatie|§8.4]], [[FTD-restpartijen-android-app-v2_5#8.5 Koppelvlakken tussen de features|§8.5]] en [[FTD-restpartijen-android-app-v2_5#11.2 Foutafhandeling|§11.2]].**
   Waarom: het draaiboek verwijst ernaar. Je controleert of daar staat wat het draaiboek beweert, en je moet het straks zelf uitleggen.
   Verwacht: je kunt de tabel van §11.2 navertellen. Klopt iets niet met het draaiboek, dan gaat het naar de open vragen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|A-Stefan]])
 
@@ -96,17 +96,17 @@ Start na: de startsessie van 14 november
 - [x] **Spreek met Lonneke beslissing 3 af: wat staat er in fase 1 achter `LoginRoute`.**
   Waarom: K-A3 is zonder scherm niet te testen. Beslissing 4 is al besloten: de plugin van Lonneke wist de sessie bij een `401`, jij reageert op `loginRequired` (A-27, A-30). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 3]])
 
-- [ ] **Beslis of jij de tab Mijn aanbod verbergt voor een afhaler (beslissing 6), en meld het aan de groep.**
+- [x] **Beslis of jij de tab Mijn aanbod verbergt voor een afhaler (beslissing 6), en meld het aan de groep.**
   Waarom: het staat in het FTD (§16.2), maar bij geen GB-deel. ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 6]])
 
-- [ ] **Maak de branch voor GB-2.**
+- [x] **Maak de branch voor GB-2.**
   Waarom: ieder werkt op een eigen branch en maakt een pull request naar `main`. De naam volgt de afspraak van de startsessie. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
 
 ### DoD
 
-- [ ] De paragrafen van het FTD zeggen wat het draaiboek beweert, of de afwijking staat bij de open vragen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|A-Stefan]])
-- [ ] Je weet de namen van de decorators, voor de versie op `main`. (aanvulling, [[#A3 De documentatie van Navigation 3 nakijken|A3]])
-- [ ] Beslissing 1, 3 en 6 hebben een antwoord en staan genoteerd op een plek die jullie alle drie zien (4 is besloten). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|Eerst beslissen]])
+- [x] De paragrafen van het FTD zeggen wat het draaiboek beweert, of de afwijking staat bij de open vragen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|A-Stefan]])
+- [x] Je weet de namen van de decorators, voor de versie op `main`. (aanvulling, [[#A3 De documentatie van Navigation 3 nakijken|A3]])
+- [x] Beslissing 1, 3 en 6 hebben een antwoord en staan genoteerd op een plek die jullie alle drie zien (4 is besloten). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|Eerst beslissen]])
 
 ---
 
@@ -151,25 +151,25 @@ Start na: phase 1
 
 ### To-do
 
-- [ ] **Bouw een bottom navigation met drie tabs: Ontdekken, Reserveringen en Mijn aanbod.**
+- [x] **Bouw een bottom navigation met drie tabs: Ontdekken, Reserveringen en Mijn aanbod.**
   Waarom: dit is de navigatiestructuur van de app (§8.4). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Zet achter elke tab een tijdelijk scherm.**
+- [x] **Zet achter elke tab een tijdelijk scherm.**
   Waarom: Eva, Lonneke en jij zetten later het eigen scherm op die plek. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Zet de namen van de tabs in `strings.xml`, in NL en EN, en de iconen als XML in `composeResources/drawable/`.**
+- [x] **Zet de namen van de tabs in `strings.xml`, in NL en EN, en de iconen als XML in `composeResources/drawable/`.**
   Waarom: teksten buiten de resources mogen niet (NFR-A1). Iconen volgen A-19 ([[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
-- [ ] **Verberg de tab Mijn aanbod voor een afhaler, als beslissing 6 dat aan jou geeft. Lees de rol uit `SessionStore`; gebruik de nepversie.**
+- [x] **Verberg de tab Mijn aanbod voor een afhaler, als beslissing 6 dat aan jou geeft. Lees de rol uit `SessionStore`; gebruik de nepversie.**
   Waarom: de tab is alleen zinvol voor een aanbieder. Een verborgen tab is geen beveiliging; de API beslist (§16.2). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 6]])
 
-- [ ] **Zoek uit wat er met de back stack gebeurt als je van tab wisselt, en kies bewust.**
+- [x] **Zoek uit wat er met de back stack gebeurt als je van tab wisselt, en kies bewust.**
   Waarom: dit is vraag 5 van deel B. De documentatie van Navigation 3 beschrijft hoe je dit kunt doen. ([[draaiboek-sessie-2-android#Vragen voor Stefan|vraag 5]])
 
 ### DoD
 
-- [ ] Elke tab opent het eigen scherm, in NL en EN. Bewijs: de emulator in beide talen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
-- [ ] Je kunt vertellen wat er met de back stack gebeurt als je van tab wisselt. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
+- [x] Elke tab opent het eigen scherm, in NL en EN. Bewijs: de emulator in beide talen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
+- [x] Je kunt vertellen wat er met de back stack gebeurt als je van tab wisselt. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
 ---
 
@@ -232,11 +232,11 @@ Per pattern dezelfde vijf stappen. De plekken hieronder zijn **vragen om uit te 
 
 ### To-do: Facade (herkend in een library)
 
-- [ ] **1. Begrijpen. Lees wat Facade is: welk probleem het oplost, en hoe het verschilt van Adapter.**
+- [x] **1. Begrijpen. Lees wat Facade is: welk probleem het oplost, en hoe het verschilt van Adapter.**
   Bron: Refactoring.Guru (z.j.-b).
   Verwacht: je kunt het verschil met Adapter in één zin zeggen.
 
-- [ ] **2. Herkennen. Zoek een Facade in een library die jij gebruikt. Mogelijke plekken om uit te zoeken: `NavDisplay` van Navigation 3 (één composable boven back stack, decorators en ViewModel-stores), of later de `FusedLocationProviderClient` (één eenvoudige API boven GPS, wifi en zendmasten).**
+- [x] **2. Herkennen. Zoek een Facade in een library die jij gebruikt. Mogelijke plekken om uit te zoeken: `NavDisplay` van Navigation 3 (één composable boven back stack, decorators en ViewModel-stores), of later de `FusedLocationProviderClient` (één eenvoudige API boven GPS, wifi en zendmasten).**
   Waarom: dit zijn ideeën, nog niet nagekeken in de documentatie (Claude). Kijk in de docs wat het onderdeel verbergt.
   Verwacht: je kunt zeggen welk ingewikkeld geheel erachter zit, en welke eenvoudige ingang jij gebruikt.
 

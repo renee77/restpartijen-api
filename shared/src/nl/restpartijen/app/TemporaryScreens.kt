@@ -20,9 +20,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.jetbrains.compose.resources.stringResource
+import shared.generated.resources.Res
+import shared.generated.resources.tab_my_offers
+import shared.generated.resources.tab_reservations
 
 // Temporary (GB-2, S1): screens to check the navigation and the two decorators by hand.
-// They are replaced by the real screens in S2 (tabs) and S6 (product detail).
+// They are replaced by the real screens of each feature.
 
 /** Counts in a ViewModel, so you can see which screen the ViewModel belongs to. */
 class CounterViewModel : ViewModel() {
@@ -45,6 +49,42 @@ fun TemporaryDiscoverScreen(onProductClick: (Long) -> Unit) {
         Text(text = "Ontdekken")
         Button(onClick = { onProductClick(42) }) {
             Text("Product 42")
+        }
+    }
+}
+
+@Composable
+fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
+    Column(
+        modifier = Modifier
+            .safeDrawingPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(text = stringResource(Res.string.tab_reservations))
+        Button(onClick = { onProductClick(7) }) {
+            Text("Product 7")
+        }
+    }
+}
+
+@Composable
+fun TemporaryMyOffersScreen(onLoginAsCollector: () -> Unit, onLoginAsSupplier: () -> Unit, onLogout: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .safeDrawingPadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(text = stringResource(Res.string.tab_my_offers))
+        Button(onClick = onLoginAsCollector) {
+            Text("Inloggen als afhaler")
+        }
+        Button(onClick = onLoginAsSupplier) {
+            Text("Inloggen als aanbieder")
+        }
+        Button(onClick = onLogout) {
+            Text("Uitloggen")
         }
     }
 }

@@ -5,6 +5,11 @@
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
     <string name="common_error">Something went wrong.</string>
+    <!-- Bottom bar (app/navigation, FTD §8.4): the three tabs. -->
+    <string name="tab_discover">Discover</string>
+    <string name="tab_reservations">Reservations</string>
+    <string name="tab_my_offers">My offers</string>
+    <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Login</string>
     <string name="login_temporary_note">Temporary test screen. Choose a role to continue.</string>
     <string name="login_as_collector">Continue as collector</string>
