@@ -7,7 +7,7 @@ aangemaakt: 2026-11-12
 gewijzigd: 2026-11-15
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
-  - "[[FTD-restpartijen-android-app-v2_5]]"
+  - "[[FTD-restpartijen-android-app-v2_6]]"
   - "[[instructie-koin-modules]]"
   - "[[besluiten-ftd-app]]"
 ---
@@ -18,27 +18,27 @@ gerelateerd:
 
 Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo, alleen jouw deel. Plafond: alles wat het draaiboek van Eva vraagt, vóór, tijdens en direct na de sessie.
 
-**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, A-, GB, K-A, O- en NFR gaan naar het [[FTD-restpartijen-android-app-v2_5|FTD]] (v2.5).
+**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, A-, GB, K-A, O- en NFR gaan naar het [[FTD-restpartijen-android-app-v2_6|FTD]] (v2.5).
 
 ## Aanvullingen
 
 ### A1 Rood vóór groen bij elke controle
 - **Wat het draaiboek niet zegt.** Het draaiboek vraagt alleen bij E7 om een test eerst te laten falen.
-- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_5#13. Teststrategie (A-17)|§13]]).
+- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_6#13. Teststrategie (A-17)|§13]]).
 - **Wie bevestigt.** Eva.
 
 ### A2 De proef is naslag
 - **Wat het draaiboek niet zegt.** Hoe je de code van de proef gebruikt. Die staat plat in één package, op een branch die niet naar GitHub gaat.
-- **Waarom de lijst het nodig heeft.** GB-1 komt in de packages van het FTD ([[FTD-restpartijen-android-app-v2_5#8.3 Modules en packages (A-14)|§8.3]]). Wat je uit de proef overneemt, moet je kunnen uitleggen in deel B.
+- **Waarom de lijst het nodig heeft.** GB-1 komt in de packages van het FTD ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). Wat je uit de proef overneemt, moet je kunnen uitleggen in deel B.
 - **Wie bevestigt.** Eva.
 
 ### A3 Versies en documentatie nakijken
 - **Wat het draaiboek niet zegt.** Dat je de namen van instellingen controleert in de documentatie van de versie die op `main` staat.
-- **Waarom de lijst het nodig heeft.** Het FTD noemt Ktor 3.6.0 en Koin 4.2.2 ([[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]]). Namen veranderen per versie, en AI-tools geven vaak oudere namen.
+- **Waarom de lijst het nodig heeft.** Het FTD noemt Ktor 3.6.0 en Koin 4.2.2 ([[FTD-restpartijen-android-app-v2_6#8.6 Technische keuzes (A-08)|§8.6]]). Namen veranderen per versie, en AI-tools geven vaak oudere namen.
 - **Wie bevestigt.** Eva.
 
 ### A4 Design patterns leren herkennen
-- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]]); jij koos Strategy (zelf toegepast) en Chain of Responsibility (herkend in een library).
+- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]]); jij koos Strategy (zelf toegepast) en Chain of Responsibility (herkend in een library).
 - **Waarom de lijst het nodig heeft.** Design patterns zijn nieuw voor je. In E1 zitten ze allebei al, in de Ktor Client: de engine is een Strategy, de plugins vormen een Chain of Responsibility. Daar leer je ze herkennen vóór je ze zelf toepast in je eigen feature. Je doel is 2×2: elk pattern zelf toepassen én in een library aanwijzen.
 - **Wie bevestigt.** Eva (15 nov).
 
@@ -72,7 +72,7 @@ Start na: de startsessie van 14 november
 - [ ] **Lees de besluiten A-20 t/m A-30 in het FTD en de [[instructie-koin-modules|instructie Koin]].**
   Waarom: daar staat wat de startsessie en het nalopen hebben besloten; E1, E5, E6 en E7 bouwen erop. ([[draaiboek-sessie-2-android#Nalopen na zaterdag|Nalopen]])
 
-- [ ] **Lees in het FTD [[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]] (de rijen Ktor Client en Koin), [[FTD-restpartijen-android-app-v2_5#8.7 Kwaliteitsscenario's|§8.7]], [[FTD-restpartijen-android-app-v2_5#11.1 Gebruik van de API|§11.1]], [[FTD-restpartijen-android-app-v2_5#11.3 Https|§11.3]], [[FTD-restpartijen-android-app-v2_5#11.4 Android 17 en het lokale netwerk|§11.4]] en [[FTD-restpartijen-android-app-v2_5#16.6 Logging|§16.6]].**
+- [ ] **Lees in het FTD [[FTD-restpartijen-android-app-v2_6#8.6 Technische keuzes (A-08)|§8.6]] (de rijen Ktor Client en Koin), [[FTD-restpartijen-android-app-v2_6#8.7 Kwaliteitsscenario's|§8.7]], [[FTD-restpartijen-android-app-v2_6#11.1 Gebruik van de API|§11.1]], [[FTD-restpartijen-android-app-v2_6#11.3 Https|§11.3]], [[FTD-restpartijen-android-app-v2_6#11.4 Android 17 en het lokale netwerk|§11.4]] en [[FTD-restpartijen-android-app-v2_6#16.6 Logging|§16.6]].**
   Waarom: het draaiboek verwijst ernaar als onderbouwing. Je controleert of daar staat wat het draaiboek beweert.
   Verwacht: elke paragraaf zegt wat het draaiboek ervan zegt. Zo niet, dan gaat het naar de open vragen. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|A-Eva]])
 
@@ -135,7 +135,7 @@ Start na: phase 0. Stefan en Lonneke wachten op deze phase; doe haar dus eerst.
 ### To-do
 
 - [ ] **Schrijf eerst de test die een fout-antwoord van de server uitleest: één met `field` en één zonder.**
-  Waarom: de test legt vast welke vorm je verwacht ([[FTD-restpartijen-android-app-v2_5#11.2 Foutafhandeling|§11.2]]).
+  Waarom: de test legt vast welke vorm je verwacht ([[FTD-restpartijen-android-app-v2_6#11.2 Foutafhandeling|§11.2]]).
   Verwacht: rood, want de DTO bestaat nog niet. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E5]])
 
 - [ ] **Schrijf de DTO van het foutmodel in `core/network/`.**
@@ -178,7 +178,7 @@ Start na: phase 0. Stefan en Lonneke wachten op deze phase; doe haar dus eerst.
 
 ## Phase 1b — Design patterns leren herkennen in E1
 
-Basis: aanvulling [[#A4 Design patterns leren herkennen|A4]], [[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
+Basis: aanvulling [[#A4 Design patterns leren herkennen|A4]], [[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
 Raakt: geen code; een naslagnotitie in de vault
 Start na: phase 1, want dan heb je de `HttpClient` zelf gebouwd. Doe elke stap samen met Claude, één per keer.
 
@@ -248,13 +248,13 @@ Start na: phase 1
   Waarom: de emulator en later een telefoon werken dan zonder dat de code verandert (§11.1). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E2]])
 
 - [ ] **Zoek uit of de toolchain een adres per omgeving (per build type) kan, en schrijf op wat je vindt.**
-  Waarom: dit is O-14, en jij bent de eigenaar ([[FTD-restpartijen-android-app-v2_5#19.2 Open punten|§19.2]]).
+  Waarom: dit is O-14, en jij bent de eigenaar ([[FTD-restpartijen-android-app-v2_6#19.2 Open punten|§19.2]]).
   Als het misgaat: vind je het niet, dan blijft O-14 open. Zet dat bij de open vragen; raad niet. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E2]])
 
 - [ ] **Vul `network_security_config.xml`: http alleen naar `10.0.2.2`. Zet `INTERNET` en `ACCESS_LOCAL_NETWORK` in het manifest.**
   Waarom: Android blokkeert gewoon http (§11.3), en vanaf Android 17 ook het lokale netwerk (§11.4). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E3]])
 
-- [ ] **Bouw de vraag om toestemming voor het lokale netwerk: bij het eerste scherm dat data laadt, met uitleg, volgens de vaste regel van [[FTD-restpartijen-android-app-v2_5#15. Privacy by design|§15]].**
+- [ ] **Bouw de vraag om toestemming voor het lokale netwerk: bij het eerste scherm dat data laadt, met uitleg, volgens de vaste regel van [[FTD-restpartijen-android-app-v2_6#15. Privacy by design|§15]].**
   Waarom: zonder toestemming krijgt elke aanroep op de emulator een time-out. Op Android 16 en lager bestaat de permissie niet; daar vraagt de app niets. Besloten: jij bouwt dit (beslissing 5, 15 nov). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 5]])
 
 - [ ] **Draai `./kotlin clean`, bouw opnieuw en controleer met `aapt2` of de permissies en de regels in de APK zitten.**
@@ -362,7 +362,7 @@ Start na: phase 0. Deze phase wacht nergens op.
   Als het misgaat: noteer de foutmelding letterlijk. Los het samen op, of zet het bij de open vragen. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
 
 - [ ] **Schrijf een korte uitleg: hoe je de meting draait, waar het rapport staat, en hoe je het leest.**
-  Waarom: de drempel van 80% geldt voor ViewModels en repository's van ieder (NFR-A3, [[FTD-restpartijen-android-app-v2_5#14. Niet-functionele eisen (NFR)|§14]]). In blok 2 draaien Stefan en Lonneke het zelf. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
+  Waarom: de drempel van 80% geldt voor ViewModels en repository's van ieder (NFR-A3, [[FTD-restpartijen-android-app-v2_6#14. Niet-functionele eisen (NFR)|§14]]). In blok 2 draaien Stefan en Lonneke het zelf. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
 
 ### DoD
 
