@@ -262,23 +262,23 @@ Start na: phase 3
 
 ### To-do
 
-- [ ] **Werk uit welke tekst bij welke statuscode en welk veld hoort. Schrijf het op als een tabel.**
+- [x] **Werk uit welke tekst bij welke statuscode en welk veld hoort. Schrijf het op als een tabel.**
   Waarom: het FTD geeft het gedrag per statuscode, maar niet de teksten. Dat is jouw deel (§11.2). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Schrijf eerst een test per rij van de tabel in §11.2.**
+- [x] **Schrijf eerst een test per rij van de tabel in §11.2.**
   Verwacht: rood. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Bouw de ene plek in `core/error/` die bij een fout de tekst kiest. Zet de teksten in `strings.xml`, in NL en EN.**
+- [x] **Bouw de ene plek in `core/error/` die bij een fout de tekst kiest. Zet de teksten in `strings.xml`, in NL en EN.**
   Waarom: twee talen is een toetsvoorwaarde. Eén plek voorkomt dat elk scherm zijn eigen foutteksten verzint.
   Verwacht: de tests zijn groen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Schrijf een test die laat zien dat de `message` van de server nooit de tekst op het scherm wordt.**
+- [x] **Schrijf een test die laat zien dat de `message` van de server nooit de tekst op het scherm wordt.**
   Waarom: dit is het besluit van 12 november, en het geldt ook bij `409` en bij een onbekende fout. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
 ### DoD
 
-- [ ] Er is een test per rij van §11.2, groen. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
-- [ ] De tabel met teksten staat op een plek waar Eva hem in het FTD kan zetten. ([[draaiboek-sessie-2-android#Blok 6. Vastleggen (15 min)|Blok 6]])
+- [x] Er is een test per rij van §11.2, groen. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
+- [x] De tabel met teksten staat op een plek waar Eva hem in het FTD kan zetten. ([[draaiboek-sessie-2-android#Blok 6. Vastleggen (15 min)|Blok 6]])
 
 ---
 
