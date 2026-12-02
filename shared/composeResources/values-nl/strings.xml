@@ -5,6 +5,18 @@
     <string name="common_retry">Opnieuw</string>
     <string name="common_back">Terug</string>
     <string name="common_error">Er ging iets mis.</string>
+    <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
+    <!-- The server's message is never shown. An unknown status uses common_error. -->
+    <string name="error_invalid_field">Controleer dit veld.</string>
+    <string name="error_rule_field">Deze waarde is hier niet toegestaan.</string>
+    <string name="error_rule">Dit kan nu niet.</string>
+    <string name="error_unexpected">Er ging iets mis in de app. Probeer het later opnieuw.</string>
+    <string name="error_login_required">Log in om verder te gaan.</string>
+    <string name="error_forbidden">Hiervoor heb je een ander soort account nodig.</string>
+    <string name="error_not_found">Dit is niet meer beschikbaar.</string>
+    <string name="error_conflict">Dit is intussen veranderd. Kijk het nog even na.</string>
+    <string name="error_server">De server heeft een probleem. Probeer het opnieuw.</string>
+    <string name="error_network">Geen verbinding met de server. Controleer je verbinding en probeer het opnieuw.</string>
     <!-- Bottom bar (app/navigation, FTD §8.4): the three tabs. -->
     <string name="tab_discover">Ontdekken</string>
     <string name="tab_reservations">Reserveringen</string>
