@@ -214,15 +214,15 @@ Per pattern dezelfde vijf stappen. De plekken hieronder zijn **vragen om uit te 
 
 ### To-do: Adapter (zelf toegepast)
 
-- [ ] **1. Begrijpen. Lees wat Adapter is: welk probleem het oplost en welke rollen het heeft (Client, Target, Adaptee, Adapter).**
+- [x] **1. Begrijpen. Lees wat Adapter is: welk probleem het oplost en welke rollen het heeft (Client, Target, Adaptee, Adapter).**
   Bron: Refactoring.Guru (z.j.-a).
   Verwacht: je kunt in twee zinnen zeggen welk probleem Adapter oplost.
 
-- [ ] **2. Herkennen. Is jouw omzetting uit S3 een Adapter? Mogelijke lezing: het antwoord en de fouten van Ktor (`HttpResponse`, exceptions) zijn de Adaptee, `ApiResult` is de Target, jouw omzetting is de Adapter, en de repository is de Client.**
+- [x] **2. Herkennen. Is jouw omzetting uit S3 een Adapter? Mogelijke lezing: het antwoord en de fouten van Ktor (`HttpResponse`, exceptions) zijn de Adaptee, `ApiResult` is de Target, jouw omzetting is de Adapter, en de repository is de Client.**
   Waarom: dit is een plek waar je het pattern zelf toepast. Klopt de lezing niet, zoek dan een andere plek, bijvoorbeeld een DTO die je omzet naar een app-model in je eigen feature.
   Verwacht: je wijst bij elke rol het bestand en de regel aan.
 
-- [ ] **3. Voelen. Bedenk wat er zonder jouw omzetting zou gebeuren: waar zouden de repository's dan zelf met Ktor-exceptions moeten werken?**
+- [x] **3. Voelen. Bedenk wat er zonder jouw omzetting zou gebeuren: waar zouden de repository's dan zelf met Ktor-exceptions moeten werken?**
   Waarom: dat is de meerwaarde. Noteer het in drie zinnen.
 
 - [ ] **4. Vastleggen. Maak een klassendiagram en een sequencediagram, en schrijf drie zinnen meerwaarde, in een naslagnotitie.**
