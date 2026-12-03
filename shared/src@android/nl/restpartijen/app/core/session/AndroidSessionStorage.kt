@@ -1,7 +1,6 @@
 package nl.restpartijen.app.core.session
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -15,8 +14,6 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 
-private const val TAG = "SessionStorage"
-
 /** Name of the file that holds the encrypted session, in the private files of the app. Also listed in L2. */
 private const val SESSION_FILE_NAME = "session.bin"
 
@@ -29,20 +26,31 @@ private const val MASTER_KEY_URI = "android-keystore://session_master_key"
 private class Keyset(val aead: Aead, val keystoreIsUsed: Boolean)
 
 /**
+ * Where [encryptedSessionStore] reports that the key set cannot be used. Only a debug build has one: debugModule
+ * registers it, and a release build has none, so a release build logs nothing from here (FTD §16.6, #96).
+ * The message holds the class name of the error, never data.
+ */
+internal fun interface SessionLogger {
+    fun warn(message: String)
+}
+
+/**
  * Builds the real [SessionStore] for the app. It registers Tink, creates or opens the key set that the Android
  * Keystore protects, and puts an encrypted DataStore in the private files of the app. This is only checked on
  * the emulator, not in a JVM test. Both files it creates, the session and the key set, must stay out of
  * backups (L2). When the key set cannot be used at all, the session lives in memory only.
+ *
+ * [logger] is null in a release build, which then logs nothing.
  */
-internal fun encryptedSessionStore(context: Context): SessionStore {
-    val keyset = openKeyset(context) ?: return MemorySessionStore()
+internal fun encryptedSessionStore(context: Context, logger: SessionLogger? = null): SessionStore {
+    val keyset = openKeyset(context, logger) ?: return MemorySessionStore()
     return chooseSessionStore(
         keystoreIsUsed = keyset.keystoreIsUsed,
         encryptedStore = { DataStoreSessionStore(createDataStore(context, keyset.aead)) },
     )
 }
 
-private fun openKeyset(context: Context): Keyset? = try {
+private fun openKeyset(context: Context, logger: SessionLogger?): Keyset? = try {
     AeadConfig.register()
     val manager = AndroidKeysetManager.Builder()
         .withSharedPref(context, KEYSET_NAME, KEYSET_PREFS_NAME)
@@ -52,10 +60,10 @@ private fun openKeyset(context: Context): Keyset? = try {
     val aead = manager.keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     Keyset(aead, manager.isUsingKeystore())
 } catch (e: GeneralSecurityException) {
-    Log.w(TAG, "The key set cannot be used: ${e::class.simpleName}")
+    logger?.warn("The key set cannot be used: ${e::class.simpleName}")
     null
 } catch (e: IOException) {
-    Log.w(TAG, "The key set cannot be read: ${e::class.simpleName}")
+    logger?.warn("The key set cannot be read: ${e::class.simpleName}")
     null
 }
 
