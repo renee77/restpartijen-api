@@ -180,27 +180,27 @@ Raakt: `shared/src/nl/restpartijen/app/core/network/`, `shared/test/nl/restparti
 Start na: phase 0, beslissing 1, en E1 en E5 van Eva
 
 ### Voordat je begint
-- [ ] De `HttpClient` en de fout-DTO van Eva staan op `main` of op haar branch. Controle: vraag het Eva, of kijk in `shared/src/nl/restpartijen/app/core/network/`.
+- [x] De `HttpClient` en de fout-DTO van Eva staan op `main` of op haar branch. Controle: vraag het Eva, of kijk in `shared/src/nl/restpartijen/app/core/network/`.
 
 ### To-do
 
-- [ ] **Schrijf eerst de tests met `MockEngine`: `400` met `field`, `401`, `409`, `500` en een time-out.**
+- [x] **Schrijf eerst de tests met `MockEngine`: `400` met `field`, `401`, `409`, `500` en een time-out.**
   Waarom: de tests leggen vast wat je verwacht, per rij van de tabel in §11.2. Het voorbeeld van Eva (E7) laat zien hoe zo'n test eruitziet.
   Verwacht: rood, want de omzetting bestaat nog niet. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 - [ ] **Beantwoord eerst de open vraag over `code` (O-17): het foutmodel van de API heeft een `code`, `ApiError.Http` niet. Zoek uit of de app `code` nodig heeft, hoe je het zou doen en waarom, en noteer je besluit.**
   Waarom: verandert `ApiError`, dan raakt dat elke repository. Beslis het dus vóór je de omzetting bouwt. ([[FTD-restpartijen-android-app-v2_6#19.2 Open punten|O-17]])
 
-- [ ] **Bouw de ene plek in `core/network/` die van een antwoord of een netwerkfout een `ApiResult` maakt: een fout van de server wordt `ApiError.Http(status, message, field)`, geen antwoord of een time-out `ApiError.Network` (A-22).**
+- [x] **Bouw de ene plek in `core/network/` die van een antwoord of een netwerkfout een `ApiResult` maakt: een fout van de server wordt `ApiError.Http(status, message, field)`, geen antwoord of een time-out `ApiError.Network` (A-22).**
   Waarom: elke repository geeft fouten dan op dezelfde manier door. Een time-out heeft geen statuscode en moet er ook doorheen. Let op: een `401` gaat onveranderd door de plugin van Lonneke heen; jij maakt er `ApiError.Http(401)` van.
   Verwacht: de tests zijn groen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
-- [ ] **Laat de `message` van de server naar de log gaan, en nergens anders heen.**
+- [x] **Laat de `message` van de server naar de log gaan, en nergens anders heen.**
   Waarom: de tekst van de server is Engels en niet voor de gebruiker bedoeld (§11.2). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 ### DoD
 
-- [ ] De vijf tests zijn groen en zijn één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
+- [x] De vijf tests zijn groen en zijn één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 ---
 
