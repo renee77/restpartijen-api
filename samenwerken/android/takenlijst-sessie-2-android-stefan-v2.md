@@ -7,7 +7,7 @@ aangemaakt: 2026-11-12
 gewijzigd: 2026-11-15
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
-  - "[[FTD-restpartijen-android-app-v2_5]]"
+  - "[[FTD-restpartijen-android-app-v2_6]]"
   - "[[stefan-voorbereiding-navigatie-en-fouten]]"
   - "[[instructie-koin-modules]]"
   - "[[overdracht-stefan-startsessie]]"
@@ -20,7 +20,7 @@ gerelateerd:
 
 Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo, alleen jouw deel. Plafond: alles wat het draaiboek van Stefan vraagt, vóór, tijdens en direct na de sessie.
 
-**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in: dat zoek je zelf uit, zodat je het kunt uitleggen. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, A-, GB, K-A, O- en NFR gaan naar het [[FTD-restpartijen-android-app-v2_5|FTD]] (v2.5).
+**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in: dat zoek je zelf uit, zodat je het kunt uitleggen. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, A-, GB, K-A, O- en NFR gaan naar het [[FTD-restpartijen-android-app-v2_6|FTD]] (v2.5).
 
 **Commando's.** De commando's staan zoals op Linux. Op Windows gebruik je `.\kotlin.bat` in plaats van `./kotlin` (Claude, niet getest op Windows).
 
@@ -28,7 +28,7 @@ Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo,
 
 ### A1 Rood vóór groen bij elke controle
 - **Wat het draaiboek niet zegt.** Het draaiboek vraagt alleen bij S6 om een test eerst te laten falen.
-- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_5#13. Teststrategie (A-17)|§13]]).
+- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_6#13. Teststrategie (A-17)|§13]]).
 - **Wie bevestigt.** Stefan.
 
 ### A2 Volgorde: navigatie eerst, fouten daarna
@@ -38,11 +38,11 @@ Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo,
 
 ### A3 De documentatie van Navigation 3 nakijken
 - **Wat het draaiboek niet zegt.** Dat je de namen controleert in de documentatie van de versie die wij gebruiken.
-- **Waarom de lijst het nodig heeft.** Navigation 3 is nieuw. AI-tools en oudere voorbeelden geven vaak code voor de oudere Navigation Compose ([[FTD-restpartijen-android-app-v2_5#8.4 Navigatie|§8.4]]). Wij gebruiken de multiplatform-variant, versie 1.2.0.
+- **Waarom de lijst het nodig heeft.** Navigation 3 is nieuw. AI-tools en oudere voorbeelden geven vaak code voor de oudere Navigation Compose ([[FTD-restpartijen-android-app-v2_6#8.4 Navigatie|§8.4]]). Wij gebruiken de multiplatform-variant, versie 1.2.0.
 - **Wie bevestigt.** Stefan.
 
 ### A4 Design patterns leren herkennen
-- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]]); jij koos Adapter (zelf toegepast) en Facade (herkend in een library).
+- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]]); jij koos Adapter (zelf toegepast) en Facade (herkend in een library).
 - **Waarom de lijst het nodig heeft.** In GB-2 en je eigen feature zitten mogelijke plekken voor allebei. Phase 3b is een leerroute zoals Eva die ook volgt. **Je mag het zo doen, maar ook je eigen weg kiezen**: andere plekken of een andere volgorde, zolang je aan het eind beide patterns kunt aanwijzen, uitleggen en tekenen.
 - **Wie bevestigt.** Stefan.
 
@@ -79,7 +79,7 @@ Start na: de startsessie van 14 november
 - [x] **Lees de besluiten A-22 (`ApiResult` en jouw `ApiError`), A-23 (`AppNavigation.kt`), A-27 (`loginRequired`), A-29 (Koin) en A-30 (de plugin van Lonneke) in het FTD, en de [[instructie-koin-modules|instructie Koin]].**
   Waarom: deze besluiten zijn genomen of aangevuld na je vertrek op de startsessie. S1, S3, S4 en S5 bouwen erop. ([[draaiboek-sessie-2-android#Nalopen na zaterdag|Nalopen]])
 
-- [x] **Lees in het FTD [[FTD-restpartijen-android-app-v2_5#8.4 Navigatie|§8.4]], [[FTD-restpartijen-android-app-v2_5#8.5 Koppelvlakken tussen de features|§8.5]] en [[FTD-restpartijen-android-app-v2_5#11.2 Foutafhandeling|§11.2]].**
+- [x] **Lees in het FTD [[FTD-restpartijen-android-app-v2_6#8.4 Navigatie|§8.4]], [[FTD-restpartijen-android-app-v2_6#8.5 Koppelvlakken tussen de features|§8.5]] en [[FTD-restpartijen-android-app-v2_6#11.2 Foutafhandeling|§11.2]].**
   Waarom: het draaiboek verwijst ernaar. Je controleert of daar staat wat het draaiboek beweert, en je moet het straks zelf uitleggen.
   Verwacht: je kunt de tabel van §11.2 navertellen. Klopt iets niet met het draaiboek, dan gaat het naar de open vragen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|A-Stefan]])
 
@@ -122,7 +122,7 @@ Start na: phase 0 (wacht niet op Eva of Lonneke, zie A2)
   Waarom: dit is het hart van de navigatie. Naar een scherm gaan is een route op de stapel leggen; teruggaan is haar eraf halen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S1]])
 
 - [x] **Koppel in `AppNavigation.kt` elke route aan een scherm.**
-  Waarom: één plek moet alle schermen kennen, terwijl features elkaar niet mogen gebruiken ([[FTD-restpartijen-android-app-v2_5#8.3 Modules en packages (A-14)|§8.3]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S1]])
+  Waarom: één plek moet alle schermen kennen, terwijl features elkaar niet mogen gebruiken ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S1]])
 
 - [x] **Geef `NavDisplay` de twee decorators uit §8.4.**
   Waarom: dan krijgt elk scherm een eigen ViewModel, die verdwijnt als het scherm van de stapel gaat. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S1]])
@@ -158,7 +158,7 @@ Start na: phase 1
   Waarom: Eva, Lonneke en jij zetten later het eigen scherm op die plek. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
 - [x] **Zet de namen van de tabs in `strings.xml`, in NL en EN, en de iconen als XML in `composeResources/drawable/`.**
-  Waarom: teksten buiten de resources mogen niet (NFR-A1). Iconen volgen A-19 ([[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
+  Waarom: teksten buiten de resources mogen niet (NFR-A1). Iconen volgen A-19 ([[FTD-restpartijen-android-app-v2_6#8.6 Technische keuzes (A-08)|§8.6]]). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]])
 
 - [x] **Verberg de tab Mijn aanbod voor een afhaler, als beslissing 6 dat aan jou geeft. Lees de rol uit `SessionStore`; gebruik de nepversie.**
   Waarom: de tab is alleen zinvol voor een aanbieder. Een verborgen tab is geen beveiliging; de API beslist (§16.2). ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 6]])
@@ -180,33 +180,33 @@ Raakt: `shared/src/nl/restpartijen/app/core/network/`, `shared/test/nl/restparti
 Start na: phase 0, beslissing 1, en E1 en E5 van Eva
 
 ### Voordat je begint
-- [ ] De `HttpClient` en de fout-DTO van Eva staan op `main` of op haar branch. Controle: vraag het Eva, of kijk in `shared/src/nl/restpartijen/app/core/network/`.
+- [x] De `HttpClient` en de fout-DTO van Eva staan op `main` of op haar branch. Controle: vraag het Eva, of kijk in `shared/src/nl/restpartijen/app/core/network/`.
 
 ### To-do
 
-- [ ] **Schrijf eerst de tests met `MockEngine`: `400` met `field`, `401`, `409`, `500` en een time-out.**
+- [x] **Schrijf eerst de tests met `MockEngine`: `400` met `field`, `401`, `409`, `500` en een time-out.**
   Waarom: de tests leggen vast wat je verwacht, per rij van de tabel in §11.2. Het voorbeeld van Eva (E7) laat zien hoe zo'n test eruitziet.
   Verwacht: rood, want de omzetting bestaat nog niet. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 - [ ] **Beantwoord eerst de open vraag over `code` (O-17): het foutmodel van de API heeft een `code`, `ApiError.Http` niet. Zoek uit of de app `code` nodig heeft, hoe je het zou doen en waarom, en noteer je besluit.**
-  Waarom: verandert `ApiError`, dan raakt dat elke repository. Beslis het dus vóór je de omzetting bouwt. ([[FTD-restpartijen-android-app-v2_5#19.2 Open punten|O-17]])
+  Waarom: verandert `ApiError`, dan raakt dat elke repository. Beslis het dus vóór je de omzetting bouwt. ([[FTD-restpartijen-android-app-v2_6#19.2 Open punten|O-17]])
 
-- [ ] **Bouw de ene plek in `core/network/` die van een antwoord of een netwerkfout een `ApiResult` maakt: een fout van de server wordt `ApiError.Http(status, message, field)`, geen antwoord of een time-out `ApiError.Network` (A-22).**
+- [x] **Bouw de ene plek in `core/network/` die van een antwoord of een netwerkfout een `ApiResult` maakt: een fout van de server wordt `ApiError.Http(status, message, field)`, geen antwoord of een time-out `ApiError.Network` (A-22).**
   Waarom: elke repository geeft fouten dan op dezelfde manier door. Een time-out heeft geen statuscode en moet er ook doorheen. Let op: een `401` gaat onveranderd door de plugin van Lonneke heen; jij maakt er `ApiError.Http(401)` van.
   Verwacht: de tests zijn groen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
-- [ ] **Laat de `message` van de server naar de log gaan, en nergens anders heen.**
+- [x] **Laat de `message` van de server naar de log gaan, en nergens anders heen.**
   Waarom: de tekst van de server is Engels en niet voor de gebruiker bedoeld (§11.2). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 ### DoD
 
-- [ ] De vijf tests zijn groen en zijn één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
+- [x] De vijf tests zijn groen en zijn één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]])
 
 ---
 
 ## Phase 3b — Design patterns leren herkennen (je eigen weg mag ook)
 
-Basis: aanvulling [[#A4 Design patterns leren herkennen|A4]], [[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
+Basis: aanvulling [[#A4 Design patterns leren herkennen|A4]], [[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
 Raakt: geen code; een naslagnotitie in de vault
 Start na: phase 3, want dan heb je de omzetting zelf gebouwd
 
@@ -290,7 +290,7 @@ Start na: phase 1, phase 3, en beslissing 3
 
 ### To-do
 
-- [x] **Het ontwerp: hoe een ViewModel meldt dat inloggen nodig is, en hoe de actie daarna opnieuw start.** Besloten op 15 november (A-27, [[FTD-restpartijen-android-app-v2_5#8.5 Koppelvlakken tussen de features|§8.5]]): een veld `loginRequired` in de UiState; de ViewModel onthoudt de actie en voert haar uit zodra `SessionStore.session` weer een sessie geeft. Zie ook [[overdracht-stefan-startsessie]].
+- [x] **Het ontwerp: hoe een ViewModel meldt dat inloggen nodig is, en hoe de actie daarna opnieuw start.** Besloten op 15 november (A-27, [[FTD-restpartijen-android-app-v2_6#8.5 Koppelvlakken tussen de features|§8.5]]): een veld `loginRequired` in de UiState; de ViewModel onthoudt de actie en voert haar uit zodra `SessionStore.session` weer een sessie geeft. Zie ook [[overdracht-stefan-startsessie]].
 
 - [ ] **Bouw het: als een scherm `onLoginRequired()` aanroept, komt `LoginRoute` bovenop de back stack. Na een geslaagde login gaat zij er weer af; de ViewModel voert de actie alsnog uit.**
   Waarom: het scherm eronder blijft staan. Niemand hoeft te onthouden waar de gebruiker vandaan kwam (§8.5). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S5]])

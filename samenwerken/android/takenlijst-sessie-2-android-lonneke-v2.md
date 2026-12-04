@@ -7,7 +7,7 @@ aangemaakt: 2026-11-12
 gewijzigd: 2026-11-15
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
-  - "[[FTD-restpartijen-android-app-v2_5]]"
+  - "[[FTD-restpartijen-android-app-v2_6]]"
   - "[[literaire-onderbouwing-token-en-vingerafdruk]]"
   - "[[instructie-koin-modules]]"
   - "[[besluiten-ftd-app]]"
@@ -19,7 +19,7 @@ gerelateerd:
 
 Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo, alleen jouw deel. Plafond: alles wat het draaiboek van Lonneke vraagt, vóór, tijdens en direct na de sessie. De vingerafdruk (US-14) en de schermen Inloggen en Registreren horen bij fase 2 en staan niet in deze lijst.
 
-**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in: dat zoek je zelf uit, zodat je het kunt uitleggen. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, GB, K-A, O-, A- en W-A gaan naar het [[FTD-restpartijen-android-app-v2_5|FTD]] (v2.5).
+**Leeswijzer.** Elk item zegt *wat* je doet en *waarom*. Het *hoe* staat er bewust niet in: dat zoek je zelf uit, zodat je het kunt uitleggen. Elk item eindigt met een link naar de plek in het draaiboek, of met een verwijzing naar een aanvulling (A1..A4). Verwijzingen met §, GB, K-A, O-, A- en W-A gaan naar het [[FTD-restpartijen-android-app-v2_6|FTD]] (v2.5).
 
 ## Prioriteit: wat Eva en Stefan van jou nodig hebben
 
@@ -43,7 +43,7 @@ Jouw feature is klein, daarom is jouw deel van de gezamenlijke basis groot. Dat 
 
 ### A1 Rood vóór groen bij elke controle
 - **Wat het draaiboek niet zegt.** Het draaiboek vraagt alleen bij L7 om een test eerst te laten falen.
-- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_5#13. Teststrategie (A-17)|§13]]).
+- **Waarom de lijst het nodig heeft.** Een test die nooit rood is geweest, bewijst niets. Het FTD vraagt deze werkwijze ook ([[FTD-restpartijen-android-app-v2_6#13. Teststrategie (A-17)|§13]]).
 - **Wie bevestigt.** Lonneke.
 
 ### A2 Volgorde: eerst wat anderen nodig hebben
@@ -53,16 +53,16 @@ Jouw feature is klein, daarom is jouw deel van de gezamenlijke basis groot. Dat 
 
 ### A3 Geheimen blijven uit Git
 - **Wat het draaiboek niet zegt.** Het draaiboek zegt alleen dat de keystore en de wachtwoorden niet in Git staan, niet hoe je dat controleert.
-- **Waarom de lijst het nodig heeft.** Een geheim dat één keer is gecommit, staat voorgoed in de geschiedenis. Controleren vóór elke commit is de enige zekerheid ([[FTD-restpartijen-android-app-v2_5#16.5 Secrets en afhankelijkheden|§16.5]]).
+- **Waarom de lijst het nodig heeft.** Een geheim dat één keer is gecommit, staat voorgoed in de geschiedenis. Controleren vóór elke commit is de enige zekerheid ([[FTD-restpartijen-android-app-v2_6#16.5 Secrets en afhankelijkheden|§16.5]]).
 - **Wie bevestigt.** Lonneke.
 
 ### A4 Versies en documentatie nakijken
 - **Wat het draaiboek niet zegt.** Dat je de namen controleert in de documentatie van de versies die wij gebruiken.
-- **Waarom de lijst het nodig heeft.** Het FTD noemt DataStore 1.3.0 met `datastore-tink` en Tink 1.24.0 ([[FTD-restpartijen-android-app-v2_5#8.6 Technische keuzes (A-08)|§8.6]]). `datastore-tink` is nieuw; oudere voorbeelden en AI-tools gebruiken vaak `EncryptedSharedPreferences`, en die is afgeschaft.
+- **Waarom de lijst het nodig heeft.** Het FTD noemt DataStore 1.3.0 met `datastore-tink` en Tink 1.24.0 ([[FTD-restpartijen-android-app-v2_6#8.6 Technische keuzes (A-08)|§8.6]]). `datastore-tink` is nieuw; oudere voorbeelden en AI-tools gebruiken vaak `EncryptedSharedPreferences`, en die is afgeschaft.
 - **Wie bevestigt.** Lonneke.
 
 ### A5 Design patterns leren herkennen (optie)
-- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]]); jij koos State (zelf toegepast) en Builder (herkend in een library).
+- **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]]); jij koos State (zelf toegepast) en Builder (herkend in een library).
 - **Waarom de lijst het nodig heeft.** Phase 3b is een leerroute zoals Eva en Stefan die ook hebben. **Je mag het zo doen, maar ook je eigen weg kiezen**: andere plekken of een andere volgorde, zolang je aan het eind beide patterns kunt aanwijzen, uitleggen en tekenen.
 - **Wie bevestigt.** Lonneke.
 
@@ -100,7 +100,7 @@ Start na: de startsessie van 14 november
 - [ ] **Lees de besluiten A-13 (optie B, door jou bevestigd), A-26 (`src@android/`), A-28 (`formatPrice`), A-29 (Koin) en A-30 (jouw plugin) in het FTD, en de [[instructie-koin-modules|instructie Koin]].**
   Waarom: jouw antwoorden van stap 4.5 en de keuzes van 15 november staan daar nu als besluit. ([[draaiboek-sessie-2-android#Nalopen na zaterdag|Nalopen]])
 
-- [ ] **Lees in het FTD [[FTD-restpartijen-android-app-v2_5#16.1 Authenticatie en sessie|§16.1]], [[FTD-restpartijen-android-app-v2_5#16.3 Versleuteling|§16.3]] en [[FTD-restpartijen-android-app-v2_5#12.1 W-A1 https op de Ktor API|§12.1]], en het onderzoek [[literaire-onderbouwing-token-en-vingerafdruk]].**
+- [ ] **Lees in het FTD [[FTD-restpartijen-android-app-v2_6#16.1 Authenticatie en sessie|§16.1]], [[FTD-restpartijen-android-app-v2_6#16.3 Versleuteling|§16.3]] en [[FTD-restpartijen-android-app-v2_6#12.1 W-A1 https op de Ktor API|§12.1]], en het onderzoek [[literaire-onderbouwing-token-en-vingerafdruk]].**
   Waarom: het draaiboek verwijst ernaar. Je controleert of daar staat wat het draaiboek beweert, en je moet het straks zelf uitleggen.
   Verwacht: je kunt in drie zinnen zeggen wie wat versleutelt. Klopt iets niet met het draaiboek, dan gaat het naar de open vragen. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|A-Lonneke]])
 
@@ -191,7 +191,7 @@ Start na: phase 0b. Eigen tempo: niemand wacht hierop (zie "Prioriteit").
   Verwacht: nul treffers; het bestand is onleesbaar. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L1]])
 
 - [ ] **Bouw jouw besluit voor `isUsingKeystore()`: zegt Tink nee, dan bewaart `EncryptedSessionStore` niets op schijf, en leeft de sessie alleen in het geheugen tot de app sluit.**
-  Waarom: zo staat er nooit een onversleuteld token op het toestel (jouw antwoord op O-7 (e), 14 nov, [[FTD-restpartijen-android-app-v2_5#16.3 Versleuteling|§16.3]]). Kijk ook wat het antwoord op de emulator is. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L1]])
+  Waarom: zo staat er nooit een onversleuteld token op het toestel (jouw antwoord op O-7 (e), 14 nov, [[FTD-restpartijen-android-app-v2_6#16.3 Versleuteling|§16.3]]). Kijk ook wat het antwoord op de emulator is. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L1]])
 
 ### DoD
 
@@ -217,7 +217,7 @@ Start na: phase 1
   Verwacht: beide bestanden en beide verwijzingen staan in de uitvoer. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L2]])
 
 - [ ] **Wissel de fake voor de echte versie, in één pull request (zie de voorwaarde bij "Prioriteit"): meld `EncryptedSessionStore` aan in `corePlatformModule`, haal `FakeSessionStore` uit Koin, en verhuis hem naar `shared/test/nl/restpartijen/app/core/session/`.**
-  Waarom: Koin draait in strenge modus; twee aanmeldingen van `SessionStore` laten de app crashen bij het starten (A-29). En is de echte versie af, dan hoort de fake alleen nog bij de tests ([[FTD-restpartijen-android-app-v2_5#8.3 Modules en packages (A-14)|§8.3]]). Meld `SessionStore` nergens anders aan dan in `corePlatformModule` ([[instructie-koin-modules]]).
+  Waarom: Koin draait in strenge modus; twee aanmeldingen van `SessionStore` laten de app crashen bij het starten (A-29). En is de echte versie af, dan hoort de fake alleen nog bij de tests ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). Meld `SessionStore` nergens anders aan dan in `corePlatformModule` ([[instructie-koin-modules]]).
   Als het misgaat: gebruikt Stefan de fake nog in een test of een tijdelijk scherm, spreek dan af wanneer zij verhuist. ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L3]])
 
 - [ ] **Schrijf een test die controleert dat Koin voor `SessionStore` de echte versie geeft, niet `FakeSessionStore`.**
@@ -257,7 +257,7 @@ Start na: gebouwd vóór 15 november. Wat overblijft: het afmaken in phase 0b, e
 
 ## Phase 3b — Design patterns leren herkennen (optie, je eigen weg mag ook)
 
-Basis: aanvulling [[#A5 Design patterns leren herkennen (optie)|A5]], [[FTD-restpartijen-android-app-v2_5#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
+Basis: aanvulling [[#A5 Design patterns leren herkennen (optie)|A5]], [[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]], [[besluiten-ftd-app#Gekozen design patterns (14 nov)|gekozen patterns]]
 Raakt: geen code; een naslagnotitie in de vault
 Start na: wanneer het jou uitkomt. De plekken hieronder zijn **vragen om uit te zoeken** (Claude, niet nagekeken), geen vast antwoord.
 
@@ -315,7 +315,7 @@ Start na: phase 0b en beslissing 8. Als laatste: niemand wacht hierop, en het ma
   Als het misgaat: staat er toch een geheim in een commit, stop dan en meld het aan de groep. Los het niet alleen op. (aanvulling, [[#A3 Geheimen blijven uit Git|A3]])
 
 - [ ] **Zet het certificaat (niet de sleutel) in de app, en laat de debug-build het vertrouwen.**
-  Waarom: Android vertrouwt een zelfondertekend certificaat niet vanzelf. Alleen de debug-build vertrouwt het; dat is een bewuste keuze ([[FTD-restpartijen-android-app-v2_5#11.3 Https|§11.3]]). ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L6]])
+  Waarom: Android vertrouwt een zelfondertekend certificaat niet vanzelf. Alleen de debug-build vertrouwt het; dat is een bewuste keuze ([[FTD-restpartijen-android-app-v2_6#11.3 Https|§11.3]]). ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L6]])
 
 - [ ] **Zet samen met Eva http uit in de netwerkregels, en verander het adres van de server naar https.**
   Waarom: de netwerkregels en het adres zijn van Eva (E2, E3). Na W-A1 staat http nergens meer aan.
