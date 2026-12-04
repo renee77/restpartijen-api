@@ -1,4 +1,4 @@
-package nl.restpartijen.app.core.session
+package nl.restpartijen.app.core.navigation
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -6,14 +6,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.app.core.session.FakeSessionStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 // The four steps of K-A3 (A-27, FTD §8.5): the ViewModel asks for login and remembers the action, the screen opens
-// LoginRoute and says so, and the action runs once a new session arrives. Plus decision 2 of S5: backing out of the
-// login screen drops the action.
+// LoginRoute and says so, and the action runs once a session arrives. Plus two choices of #106: a 401 while there is
+// a session runs the action once more at once, and going back from the login screen drops the action.
 // runCurrent() is still experimental in kotlinx-coroutines-test, but it is the way to let waiting coroutines run
 // without moving the virtual clock.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,28 +65,76 @@ class LoginRetryTest {
         assertEquals(1, runs)
     }
 
-    // A 401 with a session: Lonneke's plugin clears it, maybe after require(). The old session must not count as a
-    // login, or the action would run again at once and get the next 401.
+    // Lonneke's plugin clears the session before the 401 reaches the ViewModel, but only if the request carried the
+    // token of the current session (A-30). A session at require() means the 401 belonged to an older token: no login
+    // is needed, the action runs once more, now with the current token.
     @Test
-    fun waitsForANewSessionWhenTheOldOneIsStillThere() = runTest {
-        val store = FakeSessionStore(session)
-        val retry = retryWith(store)
+    fun runsTheActionAgainAtOnceWhenThereIsASession() = runTest {
+        val retry = retryWith(FakeSessionStore(session))
 
         retry.require(action)
         runCurrent()
-        assertEquals(0, runs)
 
-        store.clear()
-        // A StateFlow passes on only its latest value. In the app the user taps a login button between clear() and
-        // save(), so the helper sees the null; runCurrent() is that pause.
-        runCurrent()
-        store.save(session)
+        assertEquals(1, runs)
+        assertFalse(retry.loginRequired.value)
+    }
+
+    // Eva's case from the review of #145: the session goes straight from old to new, without null in between. The
+    // action must have run once, not wait forever.
+    @Test
+    fun runsOnceWhenTheSessionIsReplacedWithoutALogout() = runTest {
+        val store = FakeSessionStore(Session("old-token", Role.COLLECTOR, supplierId = null))
+        val retry = retryWith(store)
+
+        retry.require(action)
+        retry.loginHandled()
+        store.save(Session("new-token", Role.COLLECTOR, supplierId = null))
         runCurrent()
 
         assertEquals(1, runs)
     }
 
-    // Decision 2: the screen is visible again without a session, so the user went back instead of logging in.
+    // If the app never sends the token to our API (a wrong host or protocol, A-30), the plugin never clears the
+    // session, and every attempt gets a 401 with a session. Without a limit the action would run again forever.
+    @Test
+    fun givesUpWhenTheActionGetsA401AgainWithASession() = runTest {
+        val retry = retryWith(FakeSessionStore(session))
+        var gaveUp = false
+        lateinit var reserve: suspend () -> Unit
+        // Every attempt gets a 401, so the action asks again, like a ViewModel does.
+        reserve = {
+            runs++
+            if (!retry.require(reserve)) gaveUp = true
+        }
+
+        retry.require(reserve)
+        runCurrent()
+
+        assertEquals(1, runs)
+        assertTrue(gaveUp)
+        assertFalse(retry.loginRequired.value)
+    }
+
+    // The limit is per action: a new tap after giving up gets its own direct retry.
+    @Test
+    fun aNewActionAfterGivingUpRunsAgain() = runTest {
+        val retry = retryWith(FakeSessionStore(session))
+        lateinit var reserve: suspend () -> Unit
+        reserve = {
+            runs++
+            retry.require(reserve)
+        }
+        retry.require(reserve)
+        runCurrent()
+
+        retry.require(action)
+        runCurrent()
+
+        assertEquals(2, runs)
+    }
+
+    // Going back from the login screen: the screen is visible again without a session, so the user went back instead
+    // of logging in (#106).
     @Test
     fun dropsTheActionWhenTheScreenIsShownLoggedOut() = runTest {
         val store = FakeSessionStore()

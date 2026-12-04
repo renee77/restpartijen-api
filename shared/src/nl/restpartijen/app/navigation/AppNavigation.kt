@@ -76,7 +76,7 @@ fun AppNavigation() {
             )
         }
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
-        // a login that screen retries its action; after back it drops it (S5, decision 2).
+        // a login that screen retries its action; after back it drops it (#106).
         entry<LoginRoute> {
             LoginScreen(onLoggedIn = navigator::goBack, onBack = navigator::goBack)
         }

@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nl.restpartijen.app.core.navigation.LoginRetry
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
-import nl.restpartijen.app.core.session.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -67,17 +67,21 @@ class TemporaryReserveViewModel(private val sessionStore: SessionStore) : ViewMo
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TemporaryReserveUiState())
 
     fun reserve(productId: Long) {
-        viewModelScope.launch {
-            val result = fakeReserve()
-            when {
-                result is ApiResult.Success -> message.value = "Gereserveerd: product $productId"
+        viewModelScope.launch { reserveNow(productId) }
+    }
 
-                // Step 1 of K-A3: remember the action and ask for a login.
-                result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401 ->
-                    loginRetry.require { reserve(productId) }
+    // A suspend function, and require() gets it as the action: a second 401 inside the retry then reaches require()
+    // while the retry runs, so require() can give up instead of trying forever.
+    private suspend fun reserveNow(productId: Long) {
+        val result = fakeReserve()
+        when {
+            result is ApiResult.Success -> message.value = "Gereserveerd: product $productId"
 
-                else -> message.value = "Reserveren mislukt"
-            }
+            // Step 1 of K-A3: hand the action to LoginRetry; false means it already retried, so show an error.
+            result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401 ->
+                if (!loginRetry.require { reserveNow(productId) }) message.value = "Reserveren mislukt"
+
+            else -> message.value = "Reserveren mislukt"
         }
     }
 
@@ -164,7 +168,7 @@ fun TemporaryProductDetailScreen(
     val reserveState by reserveViewModel.uiState.collectAsStateWithLifecycle()
 
     // Step 4 of K-A3: each time the screen is shown again, so a way back from the login without a session drops the
-    // waiting reservation (S5, decision 2). The screen leaves the composition while LoginRoute is on top.
+    // waiting reservation (#106). The screen leaves the composition while LoginRoute is on top.
     LaunchedEffect(Unit) { reserveViewModel.onShown() }
 
     // Step 2 of K-A3: open the login, then tell the ViewModel, or LoginRoute would be added again (§8.5).
