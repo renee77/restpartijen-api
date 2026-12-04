@@ -31,10 +31,12 @@ import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.navigation.DiscoverRoute
+import nl.restpartijen.app.core.navigation.LoginRoute
 import nl.restpartijen.app.core.navigation.MyOfferRoute
 import nl.restpartijen.app.core.navigation.ProductDetailRoute
 import nl.restpartijen.app.core.navigation.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.security.ui.LoginScreen
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -68,8 +70,15 @@ fun AppNavigation() {
             TemporaryProductDetailScreen(
                 productId = route.productId,
                 onNextProduct = { navigator.navigate(ProductDetailRoute(route.productId + 1)) },
+                // K-A3: the login opens on top of the current tab, so the screen and its ViewModel stay below it.
+                onLoginRequired = { navigator.navigate(LoginRoute) },
                 onBack = navigator::goBack,
             )
+        }
+        // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
+        // a login that screen retries its action; after back it drops it (S5, decision 2).
+        entry<LoginRoute> {
+            LoginScreen(onLoggedIn = navigator::goBack, onBack = navigator::goBack)
         }
         entry<ReservationsRoute> {
             TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
