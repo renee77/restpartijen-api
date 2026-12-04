@@ -292,15 +292,15 @@ Start na: phase 1, phase 3, en beslissing 3
 
 - [x] **Het ontwerp: hoe een ViewModel meldt dat inloggen nodig is, en hoe de actie daarna opnieuw start.** Besloten op 15 november (A-27, [[FTD-restpartijen-android-app-v2_6#8.5 Koppelvlakken tussen de features|§8.5]]): een veld `loginRequired` in de UiState; de ViewModel onthoudt de actie en voert haar uit zodra `SessionStore.session` weer een sessie geeft. Zie ook [[overdracht-stefan-startsessie]].
 
-- [ ] **Bouw het: als een scherm `onLoginRequired()` aanroept, komt `LoginRoute` bovenop de back stack. Na een geslaagde login gaat zij er weer af; de ViewModel voert de actie alsnog uit.**
+- [x] **Bouw het: als een scherm `onLoginRequired()` aanroept, komt `LoginRoute` bovenop de back stack. Na een geslaagde login gaat zij er weer af; de ViewModel voert de actie alsnog uit.**
   Waarom: het scherm eronder blijft staan. Niemand hoeft te onthouden waar de gebruiker vandaan kwam (§8.5). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S5]])
 
-- [ ] **Controleer op de emulator, met de nepversie van `SessionStore` en het tijdelijke scherm van beslissing 3.**
+- [x] **Controleer op de emulator, met de nepversie van `SessionStore` en het tijdelijke scherm van beslissing 3.**
   Verwacht: een actie zonder sessie opent de inlogroute. Na het inloggen sta je op hetzelfde scherm en is de actie uitgevoerd. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S5]])
 
 ### DoD
 
-- [ ] De vier stappen van K-A3 werken op de emulator. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S5]])
+- [x] De vier stappen van K-A3 werken op de emulator. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S5]])
 - [ ] Je kunt het ontwerp van A-27 in eigen woorden uitleggen, en Lonneke herkent het in haar plugin.
 
 ---
