@@ -1,17 +1,16 @@
 package nl.restpartijen.app.core.network
 
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import nl.restpartijen.app.core.session.FakeSessionStore
 
 /**
  * A fake API for repository tests: the real createHttpClient and ApiClient of the app, with a MockEngine in
  * place of the network (FTD §13). Every repository test uses this one, so all of them test the same settings.
+ * Built on [TestHttpClients], which the tests of the network layer itself use.
  *
  * Shared on purpose, and meant to grow. Does your test need something it cannot do yet, such as checking the
  * body of a POST or answering two requests differently? Add it here, instead of writing your own version in
@@ -28,13 +27,13 @@ class FakeApi {
     var lastRequest: HttpRequestData? = null
         private set
 
+    private val clients = TestHttpClients()
+
     // The Content-Type header tells ContentNegotiation that the body is JSON; without it, nothing is read.
-    private val engine = MockEngine { request ->
+    private val httpClient = clients.create { request ->
         lastRequest = request
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
-
-    private val httpClient = createHttpClient(engine, FakeSessionStore())
 
     /** The ApiClient that a repository gets from Koin in the app, here in front of the fake server. */
     val apiClient = ApiClient(httpClient)
@@ -45,9 +44,6 @@ class FakeApi {
         this.body = body
     }
 
-    /** Closes the client and the engine: the client does not close an engine it was given (manageEngine = false). */
-    fun close() {
-        httpClient.close()
-        engine.close()
-    }
+    /** Closes the client and its engine. */
+    fun close() = clients.close()
 }

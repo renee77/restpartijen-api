@@ -1,8 +1,6 @@
 package nl.restpartijen.app.core.network
 
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.logging.Logger
@@ -12,7 +10,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.session.FakeSessionStore
 import java.net.ConnectException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -31,29 +28,21 @@ class ApiCallTest {
 
     private val recorder = RecordingLogger()
 
-    private val clients = mutableListOf<HttpClient>()
-
     // The real client of the app, so expectSuccess turns an error status into an exception, as in a repository.
-    private fun clientWith(engine: MockEngine) = createHttpClient(engine, FakeSessionStore()).also { clients += it }
+    private val clients = TestHttpClients()
 
     // A server that always gives this answer. The body is JSON unless the test says otherwise.
     private fun clientAnswering(
         status: HttpStatusCode,
         body: String,
         type: ContentType = ContentType.Application.Json,
-    ) = clientWith(MockEngine { respond(body, status, headersOf(HttpHeaders.ContentType, type.toString())) })
+    ) = clients.create { respond(body, status, headersOf(HttpHeaders.ContentType, type.toString())) }
 
     // A request that never gets an answer: the engine throws what Ktor throws in that case.
-    private fun clientFailingWith(error: Throwable) = clientWith(MockEngine { throw error })
+    private fun clientFailingWith(error: Throwable) = clients.create { throw error }
 
-    // The client does not close an engine it was given (manageEngine = false), so close both.
     @AfterTest
-    fun closeClients() {
-        clients.forEach {
-            it.close()
-            it.engine.close()
-        }
-    }
+    fun closeClients() = clients.close()
 
     @Test
     fun turnsA400WithAFieldIntoAnHttpErrorWithThatField() = runTest {

@@ -1,8 +1,6 @@
 package nl.restpartijen.app.core.network
 
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.request.get
@@ -11,7 +9,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.session.FakeSessionStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,24 +26,17 @@ class ApiClientTest {
 
     private val recorder = RecordingLogger()
 
-    private val clients = mutableListOf<HttpClient>()
+    private val clients = TestHttpClients()
 
-    // The real client of the app, behind a server that always gives this answer.
-    private fun httpClientAnswering(status: HttpStatusCode, body: String) = createHttpClient(
-        MockEngine {
-            respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
-        },
-        FakeSessionStore(),
-    ).also { clients += it }
+    // The real client of the app, behind a server that always gives this answer. No logger here: the test gives its
+    // own logger to ApiClient, so the log only holds what apiCall writes.
+    private fun httpClientAnswering(status: HttpStatusCode, body: String) = clients.create {
+        respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+    }
 
     // ApiClient keeps its HttpClient private, so the test closes the one it passed in, and its engine.
     @AfterTest
-    fun closeClients() {
-        clients.forEach {
-            it.close()
-            it.engine.close()
-        }
-    }
+    fun closeClients() = clients.close()
 
     @Test
     fun givesTheBodyOfAGoodAnswer() = runTest {

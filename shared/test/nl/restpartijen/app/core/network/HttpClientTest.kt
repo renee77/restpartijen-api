@@ -1,8 +1,6 @@
 package nl.restpartijen.app.core.network
 
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.RedirectResponseException
@@ -18,7 +16,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
-import nl.restpartijen.app.core.session.FakeSessionStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,32 +32,23 @@ class HttpClientTest {
     // The last request that reached the engine; the tests look at its URL and headers.
     private var lastRequest: HttpRequestData? = null
 
-    private val clients = mutableListOf<HttpClient>()
+    private val clients = TestHttpClients()
 
     private fun clientAnswering(
         status: HttpStatusCode = HttpStatusCode.OK,
         body: String = "{}",
-        store: FakeSessionStore = FakeSessionStore(),
-    ) = createHttpClient(
-        MockEngine { request ->
-            lastRequest = request
-            respond(
-                content = body,
-                status = status,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
-        },
-        store,
-    ).also { clients += it }
-
-    // The client does not close an engine it was given (manageEngine = false), so close both.
-    @AfterTest
-    fun closeClients() {
-        clients.forEach {
-            it.close()
-            it.engine.close()
-        }
+        session: Session? = null,
+    ) = clients.create(session) { request ->
+        lastRequest = request
+        respond(
+            content = body,
+            status = status,
+            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+        )
     }
+
+    @AfterTest
+    fun closeClients() = clients.close()
 
     private fun authorization() = lastRequest?.headers?.get(HttpHeaders.Authorization)
 
@@ -95,7 +83,7 @@ class HttpClientTest {
     // with the API host as allowedHost.
     @Test
     fun sendsTheTokenToTheApi() = runTest {
-        clientAnswering(store = FakeSessionStore(session)).get("products")
+        clientAnswering(session = session).get("products")
 
         assertEquals("Bearer test-token", authorization())
     }
@@ -104,17 +92,14 @@ class HttpClientTest {
     @Test
     fun doesNotFollowARedirect() = runTest {
         var requests = 0
-        val client = createHttpClient(
-            MockEngine {
-                requests++
-                respond(
-                    content = "",
-                    status = HttpStatusCode.Found,
-                    headers = headersOf(HttpHeaders.Location, "https://other.example.test/products"),
-                )
-            },
-            FakeSessionStore(session),
-        ).also { clients += it }
+        val client = clients.create(session) {
+            requests++
+            respond(
+                content = "",
+                status = HttpStatusCode.Found,
+                headers = headersOf(HttpHeaders.Location, "https://other.example.test/products"),
+            )
+        }
 
         assertFailsWith<RedirectResponseException> { client.get("products") }
         assertEquals(1, requests)
@@ -122,7 +107,7 @@ class HttpClientTest {
 
     @Test
     fun sendsNoTokenToAnotherHost() = runTest {
-        clientAnswering(store = FakeSessionStore(session)).get("https://other.example.test/products")
+        clientAnswering(session = session).get("https://other.example.test/products")
 
         assertNull(authorization())
     }
@@ -135,7 +120,7 @@ class HttpClientTest {
         val otherProtocol = if (apiUrl.protocol == URLProtocol.HTTPS) URLProtocol.HTTP else URLProtocol.HTTPS
         val otherUrl = URLBuilder(apiUrl).apply { protocol = otherProtocol }.buildString()
 
-        clientAnswering(store = FakeSessionStore(session)).get("${otherUrl}products")
+        clientAnswering(session = session).get("${otherUrl}products")
 
         assertNull(authorization())
     }
