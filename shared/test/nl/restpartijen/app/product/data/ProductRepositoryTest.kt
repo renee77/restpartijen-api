@@ -25,7 +25,7 @@ class ProductRepositoryTest {
 
     // US-02: after a scan, the form is filled in with the name and allergens from the lookup (FTD §5.1).
     @Test
-    fun givesTheSuggestionForABarcode() = runTest {
+    fun givesTheLookupForABarcode() = runTest {
         api.answers(
             HttpStatusCode.OK,
             """{"name":"Goudse kaas","allergens":["MILK","EGGS"],"manualEntryRequired":false}""",
@@ -36,7 +36,7 @@ class ProductRepositoryTest {
         assertEquals(HttpMethod.Get, api.lastRequest?.method)
         assertEquals("${ApiConfig.BASE_URL}products/lookup/8712345678901", api.lastRequest?.url.toString())
         val expected =
-            ProductSuggestion("Goudse kaas", setOf(Allergen.MILK, Allergen.EGGS), manualEntryRequired = false)
+            ProductLookup("Goudse kaas", setOf(Allergen.MILK, Allergen.EGGS), manualEntryRequired = false)
         assertEquals(ApiResult.Success(expected), result)
     }
 
