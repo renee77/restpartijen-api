@@ -1,0 +1,52 @@
+package nl.restpartijen.app.product.data
+
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.runTest
+import nl.restpartijen.app.core.network.ApiConfig
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.network.FakeApi
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+// The example for every repository test (FTD §13, #97): the real client of the app behind FakeApi, with one good
+// answer and one error in the error model of the API. Each status of §11.2 is already tested in ApiCallTest, so a
+// repository test only checks what the repository adds: the request it sends and the model it makes of the answer.
+class ProductRepositoryTest {
+    private val api = FakeApi()
+
+    // Typed as the interface, the way a ViewModel sees it.
+    private val repository: ProductRepository = KtorProductRepository(api.apiClient)
+
+    @AfterTest
+    fun closeApi() = api.close()
+
+    // US-02: after a scan, the form is filled in with the name and allergens from the lookup (FTD §5.1).
+    @Test
+    fun givesTheSuggestionForABarcode() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            """{"name":"Goudse kaas","allergens":["MILK","EGGS"],"manualEntryRequired":false}""",
+        )
+
+        val result = repository.lookup("8712345678901")
+
+        assertEquals(HttpMethod.Get, api.lastRequest?.method)
+        assertEquals("${ApiConfig.BASE_URL}products/lookup/8712345678901", api.lastRequest?.url.toString())
+        val expected =
+            ProductSuggestion("Goudse kaas", setOf(Allergen.MILK, Allergen.EGGS), manualEntryRequired = false)
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // An unknown barcode gives 404 (FTD v3 B-60). The repository returns it as a Failure, not as an exception (A-22).
+    @Test
+    fun givesAFailureForAnUnknownBarcode() = runTest {
+        api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"No product found for this barcode"}""")
+
+        val result = repository.lookup("8712345678901")
+
+        assertEquals(ApiResult.Failure(ApiError.Http(404, "No product found for this barcode")), result)
+    }
+}
