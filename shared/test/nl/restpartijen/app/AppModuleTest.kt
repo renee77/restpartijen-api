@@ -6,6 +6,8 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.logging.Logger
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.pluginOrNull
 import io.ktor.client.request.get
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -13,9 +15,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.network.ApiClient
+import nl.restpartijen.app.core.network.RecordingLogger
 import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.core.session.SessionStore
-import org.koin.core.Koin
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -53,24 +55,25 @@ class AppModuleTest {
     // Its behaviour is tested in ApiClientTest, ApiCallTest and HttpClientTest.
     @Test
     fun providesTheApiClient() {
-        withApiFrom(releaseModules) { _, _ -> }
+        withApiFrom(releaseModules) { }
     }
 
-    // Release: koinModules has no Logger, so coreModule's getOrNull() gives null and nothing is logged (#96).
+    // Release: koinModules has no Logger, so the client of the ApiClient must have no Logging plugin (FTD §16.6, #96).
+    // Checks the result, not only that Koin has no Logger: a fallback such as `getOrNull() ?: Logger.SIMPLE` in
+    // coreModule would make a release build log every URL, and only this test would catch it.
     @Test
-    fun theReleaseListHasNoLogger() {
-        withApiFrom(releaseModules) { _, koin -> assertNull(koin.getOrNull<Logger>()) }
+    fun theApiClientHasNoLoggingWithoutTheDebugModule() {
+        withApiFrom(releaseModules) { assertNull(it.client.pluginOrNull(Logging)) }
     }
 
     // Debug: RestpartijenApplication adds debugModule to koinModules.
     @Test
-    fun theDebugListHasALogger() {
-        withApiFrom(debugModules) { _, koin -> assertNotNull(koin.getOrNull<Logger>()) }
+    fun theApiClientLogsWithTheDebugModule() {
+        withApiFrom(debugModules) { assertNotNull(it.client.pluginOrNull(Logging)) }
     }
 
-    // The HttpClient is private in ApiClient, so this checks by behaviour that coreModule gives Koin's Logger to
-    // both: the HttpClient logs the request, apiCall the server's message. A recording Logger replaces
-    // Logger.ANDROID, whose output a JVM test cannot read.
+    // Checks by behaviour that coreModule gives Koin's Logger to both: the HttpClient logs the request, apiCall the
+    // server's message. A recording Logger replaces Logger.ANDROID, whose output a JVM test cannot read.
     @Test
     fun theApiClientLogsToTheLoggerOfKoin() {
         val recorder = RecordingLogger()
@@ -87,7 +90,7 @@ class AppModuleTest {
             }
         }
 
-        withApiFrom(debugModules + overrides) { api, _ ->
+        withApiFrom(debugModules + overrides) { api ->
             runTest { api.call { get("products/7").body<String>() } }
         }
 
@@ -116,28 +119,25 @@ class AppModuleTest {
 
     // Builds the ApiClient from the given modules. The real SessionStore needs an Android Context, which a JVM
     // test does not have, so the fake one overrides it.
-    private fun withApiFrom(loaded: List<Module>, check: (ApiClient, Koin) -> Unit) {
+    private fun withApiFrom(loaded: List<Module>, check: (ApiClient) -> Unit) {
         val app = koinApplication {
             allowOverride(true)
             modules(loaded + module { single<SessionStore> { FakeSessionStore() } })
         }
 
         try {
-            check(app.koin.get<ApiClient>(), app.koin)
+            // Outside the inner try: if Koin cannot build the ApiClient, that error is what the test reports.
+            val api = app.koin.get<ApiClient>()
+            try {
+                check(api)
+            } finally {
+                // The client does not close an engine it was given (manageEngine = false), so close both: the ones
+                // this ApiClient really got, not a new engine from Koin.
+                api.client.close()
+                api.client.engine.close()
+            }
         } finally {
-            // The HttpClient does not close an engine it was given (manageEngine = false). The HttpClient is private
-            // in ApiClient, so the test closes the engine it gets from Koin.
-            app.koin.get<HttpClientEngine>().close()
             app.close()
-        }
-    }
-
-    // Collects every logged line, like the RecordingLogger in HttpClientLoggingTest.
-    private class RecordingLogger : Logger {
-        val lines = mutableListOf<String>()
-
-        override fun log(message: String) {
-            lines += message
         }
     }
 }

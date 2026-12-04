@@ -5,7 +5,6 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.request.get
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -20,15 +19,6 @@ import kotlin.test.assertEquals
 
 // One test per row of FTD §11.2 that reaches the app as an exception of Ktor (S3, #104).
 class ApiCallTest {
-    // Collects every logged line, like the RecordingLogger in HttpClientLoggingTest.
-    private class RecordingLogger : Logger {
-        val lines = mutableListOf<String>()
-
-        override fun log(message: String) {
-            lines += message
-        }
-    }
-
     private val recorder = RecordingLogger()
 
     private val clients = mutableListOf<HttpClient>()
