@@ -1,4 +1,4 @@
-package nl.restpartijen.app.core.navigation
+package nl.restpartijen.app.core.session
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.core.session.SessionStore
 
 /**
  * K-A3 for one ViewModel (A-27, FTD §8.5): remembers the action that needs a login and runs it once the user has
