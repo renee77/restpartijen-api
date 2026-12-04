@@ -31,15 +31,6 @@ import kotlin.test.assertTrue
 
 // Request logging only in debug, without token or body (FTD §16.6, #96).
 class HttpClientLoggingTest {
-    // Collects every logged line, the way Ktor tests its own log format (OkHttpFormatTest, Ktor 3.6.0).
-    private class RecordingLogger : Logger {
-        val lines = mutableListOf<String>()
-
-        override fun log(message: String) {
-            lines += message.lines()
-        }
-    }
-
     private val recorder = RecordingLogger()
 
     // The last request that reached the engine, so a test can check what was really sent.

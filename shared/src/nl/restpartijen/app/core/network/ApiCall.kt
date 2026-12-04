@@ -11,12 +11,12 @@ import kotlinx.io.IOException
  * Runs one call to the API and turns its outcome into an [ApiResult] (A-22). The one place where the exceptions of
  * Ktor become an [ApiError], so no repository has to handle them itself.
  *
- * A repository wraps its call: `apiCall(logger) { client.get("products").body<List<ProductDto>>() }`.
+ * A repository does not call this itself: it uses [ApiClient.call], which passes the client and the logger (A-34).
  * Any other exception, such as a cancelled coroutine, is not caught: it passes through unchanged.
  *
- * @param logger gets the server's message of an error response. The app has one only in a debug build: a repository
- *   takes a `Logger?` and Koin gives it with `getOrNull()`, as coreModule does for the HttpClient (#96). Without one
- *   (the default, and what a release build gets), nothing is logged.
+ * @param logger gets the server's message of an error response. [ApiClient] passes the one it got from Koin: only a
+ *   debug build has one (debugModule, #96). Without one (the default, and what a release build gets), nothing is
+ *   logged.
  */
 suspend fun <T> apiCall(logger: Logger? = null, call: suspend () -> T): ApiResult<T> = try {
     ApiResult.Success(call())
