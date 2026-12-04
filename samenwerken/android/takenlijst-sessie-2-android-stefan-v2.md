@@ -313,19 +313,19 @@ Start na: phase 4
 
 ### To-do
 
-- [ ] **Laat `ProductDetailRoute(productId)` een tijdelijk scherm openen dat het `productId` toont.**
+- [x] **Laat `ProductDetailRoute(productId)` een tijdelijk scherm openen dat het `productId` toont.**
   Waarom: dit is K-A1. Lonneke zet hier later het echte scherm neer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
 
-- [ ] **Schrijf één test waarin een fout van `MockEngine` tot aan de gekozen tekst loopt.**
+- [x] **Schrijf één test waarin een fout van `MockEngine` tot aan de gekozen tekst loopt.**
   Waarom: dit is het voorbeeld dat Eva en Lonneke nadoen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
 
-- [ ] **Breek één regel van de omzetting, bijvoorbeeld `409` krijgt de tekst van `404`. Kijk of de test faalt. Zet het terug.**
+- [x] **Breek één regel van de omzetting, bijvoorbeeld `409` krijgt de tekst van `404`. Kijk of de test faalt. Zet het terug.**
   Waarom: de controle van S6. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
 
 ### DoD
 
-- [ ] De route met een gegeven werkt op de emulator. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
-- [ ] De test is groen en is één keer rood geweest. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
+- [x] De route met een gegeven werkt op de emulator. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
+- [x] De test is groen en is één keer rood geweest. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]])
 
 ---
 
