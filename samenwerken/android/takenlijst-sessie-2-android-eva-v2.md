@@ -4,7 +4,7 @@ tags: [werk-in-uitvoering, proftaak, periode-2, android, sessie-2, takenlijst]
 status: actueel
 oorsprong: samenwerking-eva-en-claude
 aangemaakt: 2026-11-12
-gewijzigd: 2026-11-15
+gewijzigd: 2026-12-04
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
   - "[[FTD-restpartijen-android-app-v2_6]]"
@@ -41,6 +41,11 @@ Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo,
 - **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]]); jij koos Strategy (zelf toegepast) en Chain of Responsibility (herkend in een library).
 - **Waarom de lijst het nodig heeft.** Design patterns zijn nieuw voor je. In E1 zitten ze allebei al, in de Ktor Client: de engine is een Strategy, de plugins vormen een Chain of Responsibility. Daar leer je ze herkennen vóór je ze zelf toepast in je eigen feature. Je doel is 2×2: elk pattern zelf toepassen én in een library aanwijzen.
 - **Wie bevestigt.** Eva (15 nov).
+
+### A5 Eén gedeelde testhelper voor repository-tests
+- **Wat het draaiboek niet zegt.** Waar de voorbeeldtest van E7 staat, en hoe Stefan en Lonneke haar opzet overnemen zonder die te kopiëren.
+- **Waarom de lijst het nodig heeft.** De test hoort bij `ProductRepository`, dus in `test/` onder `product/data/`: `test/` volgt de packages van `src/` ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). De opzet "echte `HttpClient` achter een `MockEngine`" staat al vier keer in de tests van `core/network/`. Eén helper in `test/` onder `core/network/` geeft elke repository-test dezelfde instellingen. Stefan en Lonneke breiden de helper uit als hun test iets nodig heeft wat hij nog niet kan, in plaats van een eigen versie te schrijven. Daarna gebruiken ook de vier bestaande tests de helper.
+- **Wie bevestigt.** Eva (4 dec).
 
 ## Begrippen
 
@@ -323,13 +328,19 @@ Start na: phase 1. De vorm van Koin is besloten en gebouwd in E0 (A-29).
 ## Phase 5 — E7: jouw eigen voorbeeld
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]]
-Raakt: `shared/test/nl/restpartijen/app/core/network/`
+Raakt: `shared/test/nl/restpartijen/app/product/data/` en `shared/test/nl/restpartijen/app/core/network/` (A5)
 Start na: phase 1 en beslissing 1
 
 ### To-do
 
 - [ ] **Schrijf één test die de echte instellingen van de `HttpClient` gebruikt met een `MockEngine`: een goed antwoord, en een fout in de vorm van E5.**
-  Waarom: dit is het voorbeeld voor elke repository-test van Stefan en Lonneke. Het FTD vraagt per repository minimaal één zo'n test (§13). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+  Waarom: dit is het voorbeeld voor elke repository-test van Stefan en Lonneke. Het FTD vraagt per repository minimaal één zo'n test (§13). De test hoort bij `ProductRepository` en staat in `product/data/` (A5). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+
+- [ ] **Zet de opzet van die test in één gedeelde helper in `core/network/`, met in de KDoc dat Stefan en Lonneke hem uitbreiden als ze iets missen.**
+  Waarom: zo test elke repository dezelfde instellingen, en schrijft niemand een eigen kopie. (A5)
+
+- [ ] **Laat de vier bestaande tests in `core/network/` die een `MockEngine` gebruiken de helper gebruiken.**
+  Waarom: de opzet staat nu vier keer in de code; daarna op één plek. De tests blijven groen, want het gedrag verandert niet. (A5)
 
 - [ ] **Breek één instelling bewust, en kijk of de test faalt. Zet haar terug.**
   Waarom: de controle van E7. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
