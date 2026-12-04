@@ -118,7 +118,7 @@ Gekozen in de startsessie (A-15, O-4). Geen dubbele. Waar een pattern precies in
 | Wie | Eigen code | Waar | Herkend in een library | Waar |
 |---|---|---|---|---|
 | Lonneke | State | Nog aan te vullen door Lonneke | Builder | Nog aan te vullen door Lonneke |
-| Stefan | Adapter | Nog aan te vullen door Stefan | Facade | Nog aan te vullen door Stefan |
+| Stefan | Adapter | `ApiClient` en `apiCall` in `core/network/`: zetten de excepties van Ktor om naar een `ApiResult` (#104, #144). Uitgewerkt in [[naslag-design-patterns-stefan]] | Facade | `NavDisplay` van Navigation 3, gebruikt in `AppNavigation.kt`: één composable boven back stack en decorators, scenes, terug en animatie (GB-2). Uitgewerkt in [[naslag-design-patterns-stefan]] |
 | Eva | Strategy | Een barcode scannen of handmatig invoeren: twee manieren achter één interface (F1) | Chain of Responsibility | De plugins van de Ktor-client (GB-1) |
 
 Eva koos Adapter niet, omdat Stefan die al had. Dat was in de inspiratielijst haar voorbeeld (ML Kit-resultaat naar ons barcode-model).

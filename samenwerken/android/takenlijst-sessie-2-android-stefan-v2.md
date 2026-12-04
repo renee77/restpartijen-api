@@ -225,7 +225,7 @@ Per pattern dezelfde vijf stappen. De plekken hieronder zijn **vragen om uit te 
 - [ ] **3. Voelen. Bedenk wat er zonder jouw omzetting zou gebeuren: waar zouden de repository's dan zelf met Ktor-exceptions moeten werken?**
   Waarom: dat is de meerwaarde. Noteer het in drie zinnen.
 
-- [ ] **4. Vastleggen. Maak een klassendiagram en een sequencediagram, en schrijf drie zinnen meerwaarde, in een naslagnotitie.**
+- [x] **4. Vastleggen. Maak een klassendiagram en een sequencediagram, en schrijf drie zinnen meerwaarde, in een naslagnotitie.**
   Waarom: A-15, §1.5.
 
 - [ ] **5. Navertellen. Leg het in sessie 2 uit aan Eva of Lonneke.** ([[draaiboek-sessie-2-android#De toets of het is overgekomen|De toets]])
@@ -240,17 +240,17 @@ Per pattern dezelfde vijf stappen. De plekken hieronder zijn **vragen om uit te 
   Waarom: dit zijn ideeën, nog niet nagekeken in de documentatie (Claude). Kijk in de docs wat het onderdeel verbergt.
   Verwacht: je kunt zeggen welk ingewikkeld geheel erachter zit, en welke eenvoudige ingang jij gebruikt.
 
-- [ ] **3. Voelen. Bedenk wat jij zelf had moeten doen zonder die Facade.**
+- [x] **3. Voelen. Bedenk wat jij zelf had moeten doen zonder die Facade.**
 
-- [ ] **4. Vastleggen. Een klassen- en een sequencediagram, en drie zinnen meerwaarde, in dezelfde naslagnotitie.**
+- [x] **4. Vastleggen. Een klassen- en een sequencediagram, en drie zinnen meerwaarde, in dezelfde naslagnotitie.**
 
 - [ ] **5. Navertellen. Leg het in sessie 2 uit aan Eva of Lonneke.**
 
 ### DoD
 
 - [ ] Je kunt bij beide patterns de plek in de code aanwijzen en de meerwaarde in eigen woorden zeggen. (aanvulling, [[#A4 Design patterns leren herkennen|A4]])
-- [ ] De naslagnotitie bestaat, met per pattern een klassen- en een sequencediagram. (A-15)
-- [ ] In [[besluiten-ftd-app#Gekozen design patterns (14 nov)|de besluitennotitie]] staat bij jou waar beide patterns te zien zijn.
+- [x] De naslagnotitie bestaat, met per pattern een klassen- en een sequencediagram. (A-15)
+- [x] In [[besluiten-ftd-app#Gekozen design patterns (14 nov)|de besluitennotitie]] staat bij jou waar beide patterns te zien zijn.
 
 ---
 
