@@ -40,16 +40,17 @@ Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_6.md`, tabel 
 | A-28 | Prijsweergave | Altijd euro; notatie volgt de taal: EN `€2.39`, NL `€ 2,39`; `formatPrice` in `core` (Lonneke) | Startsessie, 14 nov; eigenaar 15 nov |
 | A-29 | Koin-modules | Een module per feature, `platformModule` voor Android-code, strenge modus | Eva, 15 nov |
 | A-30 | Token en `401` | Eigen plugin `SessionAuthorization`: token alleen naar de eigen host; sessie wissen bij `401` met het huidige token | Eva, 15 nov |
+| A-34 | `ApiClient` | Een repository bereikt de API alleen via `ApiClient.call`; Koin heeft `ApiClient`, niet de `HttpClient`. Zo dwingt de code A-22 af in plaats van de review | Stefan, akkoord Eva, 3 dec (#140) |
 
 ## Wie doet wat (sessie 2-afspraken die blijven gelden)
 
 | Afspraak | Wie | Wanneer |
 |---|---|---|
-| Een antwoord van de API wordt een `ApiResult` in één functie in `core/network/`. Stefan bouwt die (#104); Eva levert de `HttpClient` en de fout-DTO (#94) | Stefan, Eva | 21 nov (#104) |
+| Een antwoord van de API wordt een `ApiResult` in `apiCall` in `core/network/`; een repository gebruikt die via `ApiClient.call` (A-34). Stefan bouwt beide (#104, #140); Eva levert de `HttpClient` en de fout-DTO (#94) | Stefan, Eva | 21 nov (#104), 3 dec (#140) |
 | Eva installeert de plugin `SessionAuthorization` van Lonneke in haar `HttpClient`, met `allowedHost` | Eva | 21 nov (PR #117) |
 | Eva bouwt de vraag om toestemming voor het lokale netwerk (GB-1) | Eva | 15 nov |
 | Lonneke bouwt `formatPrice` | Lonneke | 15 nov |
-| De fout-DTO houdt `code` (O-17), maar alleen voor de logs. `ApiError.Http` krijgt geen `code`: elke status heeft precies één code (FTD v3 §10.2), dus de app beslist op de status. Stefan meldt niets aan in `coreModule` | Stefan, Eva | 22 nov (#104) |
+| De fout-DTO houdt `code` (O-17), maar alleen voor de logs. `ApiError.Http` krijgt geen `code`: elke status heeft precies één code (FTD v3 §10.2), dus de app beslist op de status | Stefan, Eva | 22 nov (#104) |
 | Achter `LoginRoute` staat in fase 1 een tijdelijk scherm met één knop die een testsessie opslaat (via `FakeSessionStore`). Zo kun je schermen testen met een sessie zonder echte inlog. Het scherm gaat vóór inlevering weg. Lonneke bouwt het; Stefan kan S-5 al maken met een lege entry | Lonneke, Stefan | 22 nov (#120) |
 
 ## Werkafspraken
