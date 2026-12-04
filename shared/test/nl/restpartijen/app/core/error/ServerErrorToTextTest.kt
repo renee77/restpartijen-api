@@ -16,7 +16,6 @@ import nl.restpartijen.app.core.session.FakeSessionStore
 import shared.generated.resources.Res
 import shared.generated.resources.error_conflict
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 // The example for every repository test (S6, #107): one error from the server, the whole way to the text the screen
@@ -42,7 +41,7 @@ class ServerErrorToTextTest {
 
             // What a ViewModel does with a failure: choose the text, never the server's message (FTD §11.2).
             val failure = assertIs<ApiResult.Failure>(result)
-            assertEquals(ErrorMessage(Res.string.error_conflict), failure.error.toErrorMessage())
+            assertErrorMessage(ErrorMessage(Res.string.error_conflict), failure.error.toErrorMessage())
         } finally {
             // The client does not close an engine it was given (manageEngine = false), so close both.
             httpClient.close()
