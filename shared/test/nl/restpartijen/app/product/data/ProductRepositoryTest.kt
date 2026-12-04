@@ -40,6 +40,17 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Success(expected), result)
     }
 
+    // Without a usable answer from Open Food Facts (a time-out, or the limit reached), the API still gives 200, with
+    // no name, no allergens and manualEntryRequired (FTD v3 B-60). The only case where name is null.
+    @Test
+    fun givesAManualEntryWhenThereIsNoSuggestion() = runTest {
+        api.answers(HttpStatusCode.OK, """{"name":null,"allergens":[],"manualEntryRequired":true}""")
+
+        val result = repository.lookup("8712345678901")
+
+        assertEquals(ApiResult.Success(ProductLookup(null, emptySet(), manualEntryRequired = true)), result)
+    }
+
     // An unknown barcode gives 404 (FTD v3 B-60). The repository returns it as a Failure, not as an exception (A-22).
     @Test
     fun givesAFailureForAnUnknownBarcode() = runTest {
