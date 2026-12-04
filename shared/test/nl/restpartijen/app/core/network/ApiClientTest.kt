@@ -4,7 +4,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.request.get
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -19,14 +18,6 @@ import kotlin.test.assertEquals
 // ApiClient is the only way a repository reaches the API (A-34). Each outcome is tested in ApiCallTest; these tests
 // only check that call() runs the request on its own client and hands it to apiCall with its own logger.
 class ApiClientTest {
-    private class RecordingLogger : Logger {
-        val lines = mutableListOf<String>()
-
-        override fun log(message: String) {
-            lines += message
-        }
-    }
-
     private val recorder = RecordingLogger()
 
     private val clients = mutableListOf<HttpClient>()

@@ -10,11 +10,13 @@ import io.ktor.client.plugins.logging.Logger
  * A repository asks Koin for it and wraps each request in [call]:
  * `api.call { get("products").body<List<ProductDto>>() }`.
  *
- * @param client the one client of the app, from [createHttpClient] (FTD §8.6). Private, so nobody gets around [call].
+ * @param client the one client of the app, from [createHttpClient] (FTD §8.6). Only for tests: AppModuleTest checks
+ *   on it that a release build has no logging (§16.6). `internal` does not hide it from code in the same module, so a
+ *   repository could reach it; never do that, always use [call] (A-34).
  * @param logger gets the server's message of an error response, via [apiCall]. Koin gives one only in a debug build
  *   (debugModule, #96).
  */
-class ApiClient(private val client: HttpClient, private val logger: Logger? = null) {
+class ApiClient(internal val client: HttpClient, private val logger: Logger? = null) {
     /** Runs [request] on the client of the app and turns its outcome into an [ApiResult]. */
     suspend fun <T> call(request: suspend HttpClient.() -> T): ApiResult<T> = apiCall(logger) { client.request() }
 }
