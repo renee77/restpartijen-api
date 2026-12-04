@@ -214,15 +214,15 @@ Per pattern dezelfde vijf stappen. De plekken hieronder zijn **vragen om uit te 
 
 ### To-do: Adapter (zelf toegepast)
 
-- [ ] **1. Begrijpen. Lees wat Adapter is: welk probleem het oplost en welke rollen het heeft (Client, Target, Adaptee, Adapter).**
+- [x] **1. Begrijpen. Lees wat Adapter is: welk probleem het oplost en welke rollen het heeft (Client, Target, Adaptee, Adapter).**
   Bron: Refactoring.Guru (z.j.-a).
   Verwacht: je kunt in twee zinnen zeggen welk probleem Adapter oplost.
 
-- [ ] **2. Herkennen. Is jouw omzetting uit S3 een Adapter? Mogelijke lezing: het antwoord en de fouten van Ktor (`HttpResponse`, exceptions) zijn de Adaptee, `ApiResult` is de Target, jouw omzetting is de Adapter, en de repository is de Client.**
+- [x] **2. Herkennen. Is jouw omzetting uit S3 een Adapter? Mogelijke lezing: het antwoord en de fouten van Ktor (`HttpResponse`, exceptions) zijn de Adaptee, `ApiResult` is de Target, jouw omzetting is de Adapter, en de repository is de Client.**
   Waarom: dit is een plek waar je het pattern zelf toepast. Klopt de lezing niet, zoek dan een andere plek, bijvoorbeeld een DTO die je omzet naar een app-model in je eigen feature.
   Verwacht: je wijst bij elke rol het bestand en de regel aan.
 
-- [ ] **3. Voelen. Bedenk wat er zonder jouw omzetting zou gebeuren: waar zouden de repository's dan zelf met Ktor-exceptions moeten werken?**
+- [x] **3. Voelen. Bedenk wat er zonder jouw omzetting zou gebeuren: waar zouden de repository's dan zelf met Ktor-exceptions moeten werken?**
   Waarom: dat is de meerwaarde. Noteer het in drie zinnen.
 
 - [ ] **4. Vastleggen. Maak een klassendiagram en een sequencediagram, en schrijf drie zinnen meerwaarde, in een naslagnotitie.**
@@ -262,23 +262,23 @@ Start na: phase 3
 
 ### To-do
 
-- [ ] **Werk uit welke tekst bij welke statuscode en welk veld hoort. Schrijf het op als een tabel.**
+- [x] **Werk uit welke tekst bij welke statuscode en welk veld hoort. Schrijf het op als een tabel.**
   Waarom: het FTD geeft het gedrag per statuscode, maar niet de teksten. Dat is jouw deel (§11.2). ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Schrijf eerst een test per rij van de tabel in §11.2.**
+- [x] **Schrijf eerst een test per rij van de tabel in §11.2.**
   Verwacht: rood. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Bouw de ene plek in `core/error/` die bij een fout de tekst kiest. Zet de teksten in `strings.xml`, in NL en EN.**
+- [x] **Bouw de ene plek in `core/error/` die bij een fout de tekst kiest. Zet de teksten in `strings.xml`, in NL en EN.**
   Waarom: twee talen is een toetsvoorwaarde. Eén plek voorkomt dat elk scherm zijn eigen foutteksten verzint.
   Verwacht: de tests zijn groen. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
-- [ ] **Schrijf een test die laat zien dat de `message` van de server nooit de tekst op het scherm wordt.**
+- [x] **Schrijf een test die laat zien dat de `message` van de server nooit de tekst op het scherm wordt.**
   Waarom: dit is het besluit van 12 november, en het geldt ook bij `409` en bij een onbekende fout. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
 
 ### DoD
 
-- [ ] Er is een test per rij van §11.2, groen. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
-- [ ] De tabel met teksten staat op een plek waar Eva hem in het FTD kan zetten. ([[draaiboek-sessie-2-android#Blok 6. Vastleggen (15 min)|Blok 6]])
+- [x] Er is een test per rij van §11.2, groen. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]])
+- [x] De tabel met teksten staat op een plek waar Eva hem in het FTD kan zetten. ([[draaiboek-sessie-2-android#Blok 6. Vastleggen (15 min)|Blok 6]])
 
 ---
 
