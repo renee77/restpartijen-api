@@ -139,12 +139,23 @@ In de proef van S1 telde het tijdelijke productscherm met twee tellers: één in
 
 **Mijn antwoord.** `apiCall` krijgt een fout, die daar wordt opgevangen.
 
-**Aanvulling: de hele weg.**
+**Aanvulling: de hele weg.** Per stap de plek in de code.
+
 1. **De server** antwoordt `409` met het foutmodel, bijvoorbeeld `{"code":"CONFLICT","message":"Product is no longer available"}`.
+   - 📁 De vorm van het foutmodel in de app: `core/network/ErrorResponseDto.kt:15`.
 2. **De `HttpClient`** gooit een `ClientRequestException` (een `ResponseException`), omdat `expectSuccess` aan staat: elke `3xx`, `4xx` en `5xx` wordt een exceptie.
+   - 📁 `core/network/CreateHttpClient.kt:83`: `expectSuccess = true`.
 3. **`apiCall`** vangt de `ResponseException` op. `toHttpError()` leest het foutmodel (`ErrorResponseDto`) en maakt er `ApiError.Http(409, message)` van. Het resultaat is `ApiResult.Failure`, geen exceptie (A-22). Een repository komt hier via `ApiClient.call` (A-34).
+   - 📁 `core/network/ApiClient.kt:21`: `call()` geeft het verzoek door aan `apiCall`.
+   - 📁 `core/network/ApiCall.kt:23`: `catch (e: ResponseException)`; `:29` de servermelding naar de log (alleen in debug); `:30` `ApiResult.Failure(error)`.
+   - 📁 `core/network/ApiCall.kt:38`–`:47`: `toHttpError()` leest het foutmodel.
 4. **De ViewModel** krijgt de `Failure` en kiest de tekst met `toErrorMessage()`. Die beslist op de status: `409` wordt `ErrorMessage(Res.string.error_conflict)`.
-5. **Het scherm** maakt er woorden van met `stringResource(...)`, in de taal van het toestel, en kan hem tonen met `ErrorMessage` uit `core/ui`, met de knop Opnieuw.
+   - 📁 `core/error/ErrorMessage.kt:29`: `toErrorMessage()`; `:48`: `status == 409 -> error_conflict`.
+5. **Het scherm** maakt er woorden van met `stringResource(...)`, in de taal van het toestel, en kan hem tonen met `ErrorMessage` uit `core/ui`, met de knop Opnieuw. Nog geen echt scherm doet dit; dat komt met de eerste ViewModels.
+   - 📁 `composeResources/values-nl/strings.xml:17` (NL) en `values/strings.xml:17` (EN): de tekst.
+   - 📁 `core/ui/ErrorMessage.kt:18`: de composable met de tekst en de knop Opnieuw.
+
+📁 **De hele weg in één test:** `core/error/ServerErrorToTextTest.kt:26`, van een `409` van `FakeApi` tot `error_conflict`.
 
 **Waar staat de tekst?** In `strings.xml`: "Dit is intussen veranderd. Kijk het nog even na." (NL) en "This has changed in the meantime. Please check it again." (EN). De keuze per status staat in `fouttekst-tabel.md`.
 
@@ -154,12 +165,7 @@ In de proef van S1 telde het tijdelijke productscherm met twee tellers: één in
 - De app beslist op de status, en elke status heeft één tekst (O-17, besluit Eva 12 november). `neverUsesTheServerMessage` bewijst dat: twee verschillende `message`s met dezelfde status geven precies dezelfde tekst.
 - De `message` is niet weg: in een debug-build gaat hij naar de log.
 
-**In de code.**
-- `core/network/ApiCall.kt:23`: `catch (e: ResponseException)`; `:29` de log; `:38`–`:47` `toHttpError()`.
-- `core/error/ErrorMessage.kt:29` (`toErrorMessage`) en `:48` (`status == 409 -> error_conflict`).
-- `composeResources/values/strings.xml:17` en `values-nl/strings.xml:17`.
-- `core/ui/ErrorMessage.kt:18`: de composable met de tekst en de knop Opnieuw.
-- Tests: `ServerErrorToTextTest.kt:26` (de hele weg), `ErrorMessageTest.kt:61` (`409`) en `:115` (`neverUsesTheServerMessage`).
+**Tests bij de servermelding.** `core/error/ErrorMessageTest.kt:61` (`409` geeft `error_conflict`) en `:115` (`neverUsesTheServerMessage`).
 
 ---
 
