@@ -7,7 +7,6 @@ aangemaakt: 2026-12-05
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
   - "[[takenlijst-sessie-2-android-stefan-v2]]"
-  - "[[naslag-design-patterns-stefan]]"
 ---
 
 # Antwoorden sessie 2 — Stefan
@@ -43,7 +42,7 @@ De regelnummers gelden voor `main` op 5 december. Paden in de tabellen zijn rela
 | `@Serializable` | Op elke route, zodat Navigation 3 de back stack kan bewaren en die het draaien van het scherm overleeft. | De regel boven elke route |
 | Back stack | Een lijst routes. Wij hebben er één per tab, met de wortel van die tab als eerste route. | `navigation/AppNavigation.kt:51`: `rememberNavBackStack(it.root)` |
 | Naar een scherm, en terug | `navigate` zet een route bovenop, `goBack` haalt de bovenste eraf. | `navigation/TabNavigator.kt:35` (`navigate`), `:40` (`goBack`) |
-| `NavDisplay` | Krijgt de entries van de back stacks en `onBack`, en doet de rest: het bovenste scherm tonen, terug opvangen (ook predictive back) en de overgang animeren. Dat is de Facade uit mijn [[naslag-design-patterns-stefan\|naslagnotitie]]: één ingang boven vier deelsystemen. | `navigation/AppNavigation.kt:128` |
+| `NavDisplay` | Krijgt de entries van de back stacks en `onBack`, en doet de rest: het bovenste scherm tonen, terug opvangen (ook predictive back) en de overgang animeren. Dat is een Facade: één ingang boven vier deelsystemen. | `navigation/AppNavigation.kt:128` |
 
 ---
 
