@@ -1,4 +1,4 @@
-package nl.restpartijen.app.core.navigation
+package nl.restpartijen.app.core.route
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable

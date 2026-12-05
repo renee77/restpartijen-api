@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.core.navigation.LoginRetry
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject

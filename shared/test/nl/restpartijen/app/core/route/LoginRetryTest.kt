@@ -1,4 +1,4 @@
-package nl.restpartijen.app.core.navigation
+package nl.restpartijen.app.core.route
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
