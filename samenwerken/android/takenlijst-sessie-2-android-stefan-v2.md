@@ -339,19 +339,23 @@ Start na: phase 1 tot en met 6
 
 - [ ] **Draai ktlint en de build.**
   Verwacht: nul meldingen en geen warnings (NFR-A2). ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
+  Gedaan op 5 december, op de code van `main` (`a324857`): `./kotlin build` slaagt zonder warnings. ktlint geeft één melding in onze eigen code: de volgorde van de imports in `core/network/CreateHttpClient.kt:3` (`standard:import-ordering`). Die regel komt uit `gb-3-https` (`cef78f6`), niet uit GB-2. De overige meldingen staan in gegenereerde code onder `build/`. Open tot die ene melding op `main` is opgelost.
 
-- [ ] **Draai `./kotlin test -m shared`.**
+- [x] **Draai `./kotlin test -m shared`.**
   Verwacht: alles groen. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
+  Gedaan op 5 december, op de code van `main` (`a324857`): 157 tests geslaagd, 0 mislukt.
 
-- [ ] **Maak een pull request naar `main` en vraag een review van Eva en Lonneke allebei.**
+- [x] **Maak een pull request naar `main` en vraag een review van Eva en Lonneke allebei.**
+  Gedaan in vijf pull requests: #141, #142, #144, #145 en #147.
   Waarom: wat niet op `main` staat, bestaat voor de anderen niet. Je raakt `core/`, `App.kt` en `AppNavigation.kt`, dus de afgesproken reviewregel vraagt twee reviews. Meld je onderdelen aan in `reservationModule`, niet in `AppModule.kt` ([[instructie-koin-modules]]). ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
 
-- [ ] **Verwerk de opmerkingen en laat een ander mergen.**
+- [x] **Verwerk de opmerkingen en laat een ander mergen.**
   Waarom: je merget je eigen pull request niet. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
+  Eva heeft alle vijf pull requests gemerged.
 
 ### DoD
 
-- [ ] GB-2 staat op `main`. Bewijs: de gemergede pull request. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
+- [x] GB-2 staat op `main`. Bewijs: de gemergede pull requests #141, #142, #144, #145 en #147. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
 - [ ] De app start vanaf `main`. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
 
 ---
@@ -367,7 +371,7 @@ Start na: phase 7
 - [x] **Beantwoord de tien vragen voor Stefan in eigen woorden, en noteer bij elk antwoord het bestand en de regel.**
   Waarom: in blok 3 wijs je de plek in de code aan. Voorlezen mag niet. ([[draaiboek-sessie-2-android#Vragen voor Stefan|Vragen voor Stefan]])
 
-- [ ] **Lees de vragen voor Eva en Lonneke.**
+- [x] **Lees de vragen voor Eva en Lonneke.**
   Waarom: jij vertelt in blok 2 of 4 één punt van hen na. ([[draaiboek-sessie-2-android#De toets of het is overgekomen|De toets]])
 
 ### DoD
