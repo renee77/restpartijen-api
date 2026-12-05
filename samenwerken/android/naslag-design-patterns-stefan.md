@@ -1,7 +1,7 @@
 ---
 onderwerp: naslagnotitie van Stefan over zijn twee design patterns, Adapter (zelf toegepast) en Facade (herkend in een library)
 tags: [proftaak, periode-2, android, sessie-2, design-patterns]
-status: concept
+status: actueel
 oorsprong: samenwerking-stefan-en-claude
 aangemaakt: 2026-12-04
 gerelateerd:
@@ -14,7 +14,7 @@ gerelateerd:
 
 Het FTD vraagt per student twee design patterns, elk met een klassen- en een sequencediagram (A-15). Stefan koos in de startsessie Adapter (zelf toegepast) en Facade (herkend in een library). Dit is de naslag bij Phase 3b van de [[takenlijst-sessie-2-android-stefan-v2|takenlijst]] en issue #108.
 
-De regelnummers gelden voor de stand van 4 december. `ApiClient` staat in PR #144 en is nog niet gemerged; de diagrammen tekenen de code zoals die na die merge is.
+De regelnummers gelden voor `main` op 5 december, na de merge van #142, #144, #145 en #146.
 
 ## Adapter: `ApiClient` en `apiCall` (zelf toegepast)
 
@@ -24,7 +24,7 @@ De regelnummers gelden voor de stand van 4 december. `ApiClient` staat in PR #14
 
 | Rol | In onze code | Plek |
 |---|---|---|
-| Client | De repository's, bijvoorbeeld `KtorProductRepository` van Eva (#146) | `product/data/KtorProductRepository.kt` |
+| Client | De repository's, bijvoorbeeld `KtorProductRepository` van Eva (#146) | `product/data/KtorProductRepository.kt:9`, de aanroep op `:12` |
 | Target | "Een aanroep geeft een `ApiResult` en gooit niet": `ApiResult` met `ApiError` | `core/network/ApiResult.kt:7`, `ApiError.kt:4` |
 | Adapter | `ApiClient.call`, die het werk doorgeeft aan `apiCall` | `core/network/ApiClient.kt:19` en `:21`; `ApiCall.kt:21` |
 | Adaptee | De `HttpClient` van Ktor, met `expectSuccess` | `core/network/CreateHttpClient.kt:83` |
@@ -128,14 +128,14 @@ Daarna kiest de ViewModel de tekst met `toErrorMessage()`: `error_conflict`. De 
 
 | Rol | In onze code | Plek |
 |---|---|---|
-| Client | `AppNavigation` | `navigation/AppNavigation.kt:47` |
-| Facade | `NavDisplay` (Navigation 3, versie 1.2.0) | `AppNavigation.kt:119` |
-| Deelsysteem: entries en decorators | `rememberDecoratedNavEntries`, met de decorators voor saveable state en ViewModels | `AppNavigation.kt:94` |
+| Client | `AppNavigation` | `navigation/AppNavigation.kt:49` |
+| Facade | `NavDisplay` (Navigation 3, versie 1.2.0) | `AppNavigation.kt:128` |
+| Deelsysteem: entries en decorators | `rememberDecoratedNavEntries`, met de decorators voor saveable state en ViewModels | `AppNavigation.kt:103` |
 | Deelsysteem: scenes | `rememberSceneState`, `SinglePaneSceneStrategy` | in de library |
 | Deelsysteem: terug | `NavigationBackHandler`, ook predictive back | in de library |
 | Deelsysteem: animatie | `AnimatedContent` | in de library |
 
-Wij geven `NavDisplay` alleen de entries en `onBack = navigator::goBack` (`:121`, `:122`). Scenes, terug en animatie gebruiken we zonder er code voor te schrijven.
+Wij geven `NavDisplay` alleen de entries en `onBack = navigator::goBack` (`:130`, `:131`). Scenes, terug en animatie gebruiken we zonder er code voor te schrijven.
 
 **Langs de Facade.** Voor de back stack per tab (Phase 2) roepen we `rememberDecoratedNavEntries` zelf aan, één keer per tab, omdat de eenvoudigste ingang van `NavDisplay` maar één back stack kent. Dat mag: een Facade biedt een eenvoudige ingang, maar verbiedt niet om een laag lager te werken.
 
