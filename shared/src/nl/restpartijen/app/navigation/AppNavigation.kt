@@ -30,11 +30,11 @@ import nl.restpartijen.app.TemporaryProductDetailScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
-import nl.restpartijen.app.core.navigation.DiscoverRoute
-import nl.restpartijen.app.core.navigation.LoginRoute
-import nl.restpartijen.app.core.navigation.MyOfferRoute
-import nl.restpartijen.app.core.navigation.ProductDetailRoute
-import nl.restpartijen.app.core.navigation.ReservationsRoute
+import nl.restpartijen.app.core.route.DiscoverRoute
+import nl.restpartijen.app.core.route.LoginRoute
+import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.ProductDetailRoute
+import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.security.ui.LoginScreen
 import org.jetbrains.compose.resources.painterResource
