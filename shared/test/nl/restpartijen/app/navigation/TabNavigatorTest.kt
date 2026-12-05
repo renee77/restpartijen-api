@@ -2,10 +2,10 @@ package nl.restpartijen.app.navigation
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
-import nl.restpartijen.app.core.navigation.DiscoverRoute
-import nl.restpartijen.app.core.navigation.MyOfferRoute
-import nl.restpartijen.app.core.navigation.ProductDetailRoute
-import nl.restpartijen.app.core.navigation.ReservationsRoute
+import nl.restpartijen.app.core.route.DiscoverRoute
+import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.ProductDetailRoute
+import nl.restpartijen.app.core.route.ReservationsRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
