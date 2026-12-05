@@ -364,7 +364,7 @@ Start na: phase 7
 
 ### To-do
 
-- [ ] **Beantwoord de tien vragen voor Stefan in eigen woorden, en noteer bij elk antwoord het bestand en de regel.**
+- [x] **Beantwoord de tien vragen voor Stefan in eigen woorden, en noteer bij elk antwoord het bestand en de regel.**
   Waarom: in blok 3 wijs je de plek in de code aan. Voorlezen mag niet. ([[draaiboek-sessie-2-android#Vragen voor Stefan|Vragen voor Stefan]])
 
 - [ ] **Lees de vragen voor Eva en Lonneke.**
@@ -372,7 +372,7 @@ Start na: phase 7
 
 ### DoD
 
-- [ ] Bij elke vraag staat een antwoord en een plek in de code. ([[draaiboek-sessie-2-android#Vragen voor Stefan|Vragen voor Stefan]])
+- [x] Bij elke vraag staat een antwoord en een plek in de code. ([[draaiboek-sessie-2-android#Vragen voor Stefan|Vragen voor Stefan]])
 
 ---
 
