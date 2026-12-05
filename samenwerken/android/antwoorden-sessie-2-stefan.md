@@ -12,9 +12,9 @@ gerelateerd:
 
 # Antwoorden sessie 2 — Stefan
 
-De tien vragen voor Stefan uit [[draaiboek-sessie-2-android#Vragen voor Stefan|deel B]]. Per vraag eerst mijn eigen antwoord, dan een aanvulling met wat we eerder uitzochten, en de plek in de code. In blok 3 wijs ik de plek aan; voorlezen mag niet.
+De tien vragen voor Stefan uit [[draaiboek-sessie-2-android#Vragen voor Stefan|deel B]]. Per vraag eerst het antwoord in één of twee zinnen, dan een tabel met de uitleg en de plek in de code naast elkaar. In blok 3 wijs ik de plek aan; voorlezen mag niet.
 
-De regelnummers gelden voor `main` op 5 december.
+De regelnummers gelden voor `main` op 5 december. Paden in de tabellen zijn relatief aan `shared/src/nl/restpartijen/app/`, tenzij anders vermeld.
 
 | # | Onderwerp | Kernwoorden |
 |---|---|---|
@@ -33,189 +33,169 @@ De regelnummers gelden voor `main` op 5 december.
 
 ## 1. Wat is een route, wat is de back stack, en wat doet `NavDisplay`?
 
-**Mijn antwoord.** Een route is het adres van een scherm. Een scherm zonder gegevens kan een `object` zijn, want er hoeft er maar één van te bestaan. Een scherm dat gegevens nodig heeft, is een `class` met parameters. De back stack (bij ons één per tab) is een stapel met de sleutels van de schermen. `NavDisplay` regelt alles om van een sleutel een zichtbaar scherm te maken.
+**Kort.** Een route is het adres van een scherm. De back stack is een stapel routes; de bovenste zie je. `NavDisplay` maakt van de bovenste route een zichtbaar scherm.
 
-**Aanvulling.**
-- **Route.** Een route is een `NavKey`: een klein object dat zegt wélk scherm, met de gegevens die het nodig heeft. `DiscoverRoute` heeft niets nodig, dus een `data object`. `ProductDetailRoute` moet weten welk product, dus een `data class` met `productId`: elk product is een eigen route. Elke route is `@Serializable`, zodat Navigation 3 de back stack kan bewaren en die het draaien van het scherm overleeft.
-- **Back stack.** Een lijst van routes; de bovenste is het scherm dat je ziet. Naar een scherm gaan zet een route bovenop (`navigate`), terug haalt de bovenste eraf (`goBack`). Wij hebben er één per tab, elk met de wortel van die tab als eerste route.
-- **`NavDisplay`.** Krijgt de entries van de back stacks en een callback `onBack`, en doet de rest: het bovenste scherm tonen, terug opvangen (ook predictive back) en de overgang animeren. Dat is de Facade uit mijn [[naslag-design-patterns-stefan|naslagnotitie]]: één ingang boven vier deelsystemen.
-
-**In de code.**
-- `core/navigation/DiscoverRoute.kt:12` (`data object`) en `ProductDetailRoute.kt:11` (`data class` met `productId`), met `@Serializable` op de regel erboven.
-- `navigation/AppNavigation.kt:51`: één back stack per tab, `rememberNavBackStack(it.root)`.
-- `navigation/TabNavigator.kt:35` (`navigate`) en `:40` (`goBack`).
-- `navigation/AppNavigation.kt:128`: `NavDisplay(…)`.
+| Onderdeel | Uitleg | In de code |
+|---|---|---|
+| Route | Een `NavKey`: een klein object dat zegt wélk scherm, met de gegevens die het nodig heeft. | `core/navigation/` |
+| Route zonder gegevens | Een `data object`: er hoeft er maar één van te bestaan. `DiscoverRoute` heeft niets nodig. | `core/navigation/DiscoverRoute.kt:12` |
+| Route met gegevens | Een `data class` met parameters. `ProductDetailRoute` moet weten welk product, dus elk product is een eigen route. | `core/navigation/ProductDetailRoute.kt:11` |
+| `@Serializable` | Op elke route, zodat Navigation 3 de back stack kan bewaren en die het draaien van het scherm overleeft. | De regel boven elke route |
+| Back stack | Een lijst routes. Wij hebben er één per tab, met de wortel van die tab als eerste route. | `navigation/AppNavigation.kt:51`: `rememberNavBackStack(it.root)` |
+| Naar een scherm, en terug | `navigate` zet een route bovenop, `goBack` haalt de bovenste eraf. | `navigation/TabNavigator.kt:35` (`navigate`), `:40` (`goBack`) |
+| `NavDisplay` | Krijgt de entries van de back stacks en `onBack`, en doet de rest: het bovenste scherm tonen, terug opvangen (ook predictive back) en de overgang animeren. Dat is de Facade uit mijn [[naslag-design-patterns-stefan\|naslagnotitie]]: één ingang boven vier deelsystemen. | `navigation/AppNavigation.kt:128` |
 
 ---
 
 ## 2. Waarom staan er twee decorators op `NavDisplay`? Wat gaat er mis zonder?
 
-**Mijn antwoord.** Ze zorgen ervoor dat de toestand van een scherm en zijn ViewModel blijft bestaan als je van scherm wisselt.
+**Kort.** Ze bewaren de toestand van een scherm en zijn ViewModel terwijl het scherm op de stapel staat. Elke decorator zorgt voor een andere soort toestand.
 
-**Aanvulling.** Het zijn twee verschillende soorten toestand, en elke decorator zorgt voor één:
-- **`rememberSaveableStateHolderNavEntryDecorator`** bewaart de UI-toestand van een scherm (`rememberSaveable`, zoals een scrollpositie of een half ingevuld formulier). Gaat het scherm van beeld, dan wordt die toestand bewaard; komt het terug, dan staat alles er weer. Zonder deze decorator is die toestand weg zodra je terugkomt.
-- **`rememberViewModelStoreNavEntryDecorator`** geeft elk scherm op de stapel een eigen ViewModel. Die leeft zolang het scherm op de stapel staat en wordt opgeruimd als het eraf gaat. Zonder deze decorator hoort de ViewModel bij de Activity: twee productschermen delen dan dezelfde ViewModel, en een ViewModel wordt nooit opgeruimd.
+| Decorator | Wat hij doet | Zonder hem | In de code |
+|---|---|---|---|
+| `rememberSaveableStateHolderNavEntryDecorator` | Bewaart de UI-toestand van een scherm (`rememberSaveable`, zoals een scrollpositie of een half ingevuld formulier) als het van beeld gaat, en zet die terug als het terugkomt. | Die toestand is weg zodra je terugkomt. | `navigation/AppNavigation.kt:106` |
+| `rememberViewModelStoreNavEntryDecorator` | Geeft elk scherm op de stapel een eigen ViewModel. Die leeft zolang het scherm op de stapel staat en wordt opgeruimd als het eraf gaat. | De ViewModel hoort bij de Activity: twee productschermen delen dezelfde ViewModel, en een ViewModel wordt nooit opgeruimd. | `navigation/AppNavigation.kt:107` |
 
-In de proef van S1 telde het tijdelijke productscherm met twee tellers: één in een ViewModel en één met `rememberSaveable`. Zo zie je per decorator wat er verandert als je hem weghaalt.
-
-**Waarom dit belangrijk is (Facade).** Zonder deze decorators had ik zelf moeten bijhouden welke toestand bij welk scherm hoort, en die bewaren, terugzetten en opruimen. K-A3 werkt juist dankzij de tweede decorator: de ViewModel van het productscherm blijft bestaan terwijl het inlogscherm erbovenop staat, en kan de reservering daarna alsnog uitvoeren (zie vraag 9).
-
-**In de code.**
-- `navigation/AppNavigation.kt:106`: `rememberSaveableStateHolderNavEntryDecorator`.
-- `navigation/AppNavigation.kt:107`: `rememberViewModelStoreNavEntryDecorator`.
-- `TemporaryScreens.kt`, `TemporaryProductDetailScreen`: de tellers "ViewModel" en "rememberSaveable" uit de proef.
+| Waarom dit telt | Uitleg | In de code |
+|---|---|---|
+| De proef van S1 | Het tijdelijke productscherm telt met twee tellers: één in een ViewModel en één met `rememberSaveable`. Zo zie je per decorator wat er verandert als je hem weghaalt. | `TemporaryScreens.kt`, `TemporaryProductDetailScreen` |
+| Facade | Zonder decorators moest ik zelf bijhouden welke toestand bij welk scherm hoort, en die bewaren, terugzetten en opruimen. | `navigation/AppNavigation.kt:106`–`107` |
+| K-A3 | Werkt dankzij de tweede decorator: de ViewModel van het productscherm blijft bestaan terwijl het inlogscherm erbovenop staat (vraag 9). | `core/navigation/LoginRetry.kt` |
 
 ---
 
 ## 3. Waar staan de routes, en waar staat welk scherm bij welke route hoort? Waarom daar?
 
-**Mijn antwoord.** Alle routes staan in `core/navigation`, elk in een eigen bestand om conflicten te voorkomen. De koppeling van scherm aan route staat in de `entryProvider`.
+**Kort.** Alle routes staan in `core/navigation`, elk in een eigen bestand. De koppeling van route aan scherm staat in de `entryProvider` in `AppNavigation.kt`, buiten `core`. Dat is besluit A-23.
 
-**Aanvulling: waarom daar (A-23).**
-- **De routes staan in `core`,** omdat elke feature ze moet kunnen gebruiken. Een feature mag alleen `core` gebruiken, nooit een andere feature (FTD §8.3). Zo kan Ontdekken naar `ProductDetailRoute` gaan zonder iets van de feature van Lonneke te kennen. Een bestand per route betekent ook dat twee mensen die elk een route toevoegen, niet in hetzelfde bestand werken.
-- **De koppeling staat buiten `core`,** in `AppNavigation.kt` in `nl.restpartijen.app.navigation`. Om route aan scherm te koppelen, moet je alle schermen kennen, dus alle features. Dat mag `core` niet: dan zou `core` afhangen van de features, terwijl de features van `core` afhangen. `AppNavigation` is daarom de enige plek die alle features kent, zoals `module()` op de server.
-- **Een scherm krijgt alleen waarden en callbacks,** nooit de back stack (zie vraag 6). De `entryProvider` is de plek waar een callback van een scherm een `navigate` of `goBack` wordt.
-
-**In de code.**
-- `core/navigation/`: alle routes, elk in een eigen bestand (`DiscoverRoute.kt`, `ProductDetailRoute.kt`, `LoginRoute.kt`, …).
-- `navigation/AppNavigation.kt:65`: de `entryProvider`, met per route een `entry<…>`, bijvoorbeeld `entry<ProductDetailRoute>` op `:69`.
-- A-23 in het FTD; het package `nl.restpartijen.app.navigation` sinds PR #135.
+| Wat | Waar | Waarom daar | In de code |
+|---|---|---|---|
+| De routes | `core/navigation/`, één bestand per route | Elke feature moet ze kunnen gebruiken, en een feature mag alleen `core` gebruiken, nooit een andere feature (FTD §8.3). Een eigen bestand per route voorkomt dat twee mensen in hetzelfde bestand werken. | `core/navigation/DiscoverRoute.kt`, `ProductDetailRoute.kt`, `LoginRoute.kt`, … |
+| Route aan scherm koppelen | `navigation/AppNavigation.kt`, package `nl.restpartijen.app.navigation` (sinds PR #135) | Om te koppelen moet je alle schermen kennen, dus alle features. Dat mag `core` niet: dan hangt `core` af van de features, terwijl de features van `core` afhangen. `AppNavigation` is de enige plek die alle features kent, zoals `module()` op de server. | `navigation/AppNavigation.kt:65`: de `entryProvider`; per route een `entry<…>`, bijvoorbeeld `:69` |
+| Callbacks naar navigatie | De `entryProvider` | Een scherm krijgt alleen waarden en callbacks, nooit de back stack (vraag 6). Hier wordt een callback een `navigate` of `goBack`. | `navigation/AppNavigation.kt:69`–`75` |
 
 ---
 
 ## 4. Een feature mag een andere feature niet gebruiken. Hoe komt Ontdekken dan bij Productdetail (K-A1)?
 
-**Mijn antwoord.** De route staat in de lambda van de entry van Ontdekken.
+**Kort.** Ontdekken weet níet waar het heen gaat. Het meldt alleen "op dit product is getikt", met het `productId`. Pas de lambda in de entry van Ontdekken, in `AppNavigation`, maakt daar een route van.
 
-**Aanvulling.** Het scherm Ontdekken weet juist **niet** waar het heen gaat. Het meldt alleen "op dit product is getikt", met het `productId`, via zijn callback `onProductClick: (Long) -> Unit`. Pas in `AppNavigation` wordt die melding een route: de lambda in `entry<DiscoverRoute>` maakt er `navigator.navigate(ProductDetailRoute(productId))` van.
-- Ontdekken kent zo alleen een `Long`, niet het scherm van Lonneke en niet de back stack.
-- Productdetail krijgt alleen het `productId` mee, niets anders (K-A1). De route `ProductDetailRoute` staat in `core`, zodat beide features hem kunnen gebruiken zonder elkaar te kennen (vraag 3).
-- Wil iemand later dat een tik iets anders opent, dan verandert alleen `AppNavigation`, niet het scherm.
-
-**In de code.**
-- `TemporaryScreens.kt:101`: `TemporaryDiscoverScreen(onProductClick: (Long) -> Unit)`.
-- `navigation/AppNavigation.kt:66`–`67`: `entry<DiscoverRoute> { TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) } }`.
-- `core/navigation/ProductDetailRoute.kt:11`.
+| Stap | Uitleg | In de code |
+|---|---|---|
+| 1. Ontdekken meldt een tik | Via de callback `onProductClick: (Long) -> Unit`. Ontdekken kent zo alleen een `Long`, niet het scherm van Lonneke en niet de back stack. | `TemporaryScreens.kt:101` |
+| 2. `AppNavigation` maakt er een route van | De lambda in `entry<DiscoverRoute>` maakt van de tik `navigator.navigate(ProductDetailRoute(productId))`. | `navigation/AppNavigation.kt:66`–`67` |
+| 3. Productdetail krijgt het `productId` | Alleen het `productId`, niets anders (K-A1). De route staat in `core`, dus beide features gebruiken hem zonder elkaar te kennen (vraag 3). | `core/navigation/ProductDetailRoute.kt:11` |
+| Voordeel | Moet een tik later iets anders openen, dan verandert alleen `AppNavigation`, niet het scherm. | `navigation/AppNavigation.kt:67` |
 
 ---
 
 ## 5. Wat gebeurt er met de back stack als je van tab wisselt?
 
-**Mijn antwoord.** De nieuwe tab heeft een eigen back stack, en die van de vorige tab blijft bewaard. Wissel je terug, dan krijg je weer de back stack van die tab.
+**Kort.** Niets. Elke tab heeft een eigen back stack, en wisselen verandert alleen welke tab actief is. Wissel je terug, dan sta je weer waar je was. Dit is de recipe "multiple back stacks" van Navigation 3 (FTD §8.4).
 
-**Aanvulling.**
-- **Elke tab heeft vanaf de start een eigen back stack,** niet pas als je hem opent. Wisselen verandert alleen welke tab actief is (`selectTab`); geen enkele stack verandert. Zo sta je na terugwisselen weer op het scherm waar je was, bijvoorbeeld een product binnen Reserveringen. Dit is de recipe "multiple back stacks" van Navigation 3 (FTD §8.4).
-- **Terug op de wortel van een tab sluit de app níet.** Op de wortel van Reserveringen of Mijn aanbod gaat terug eerst naar Ontdekken ("exit through home"). Alleen terug op de wortel van Ontdekken sluit de app. Daarom geeft `tabsInUse` aan `NavDisplay` altijd Ontdekken mee, onder de huidige tab.
-- **Een tab die verdwijnt, verliest zijn stack** (A-33). Logt een aanbieder uit en wordt hij afhaler, dan verdwijnt Mijn aanbod. `showOnly` maakt de stack van die tab leeg tot de wortel, en staat de gebruiker op die tab, dan gaat de app naar Ontdekken.
-- De actieve tab en de stacks zijn saveable, dus ze overleven ook het draaien van het scherm.
-
-**In de code.**
-- `navigation/AppNavigation.kt:51`: één back stack per tab, allemaal bij de start.
-- `navigation/TabNavigator.kt:30`: `selectTab`, wisselt alleen de actieve tab.
-- `navigation/TabNavigator.kt:40`–`45`: `goBack`, met op de wortel van een andere tab naar Ontdekken.
-- `navigation/TabNavigator.kt:22`: `tabsInUse`, Ontdekken altijd eronder.
-- `navigation/TabNavigator.kt:53`: `showOnly`, een verborgen tab verliest zijn stack.
+| Situatie | Wat er gebeurt | In de code |
+|---|---|---|
+| Bij de start | Elke tab krijgt meteen een eigen back stack, niet pas als je hem opent. | `navigation/AppNavigation.kt:51` |
+| Van tab wisselen | `selectTab` verandert alleen de actieve tab; geen enkele stack verandert. Je staat na terugwisselen weer op hetzelfde scherm, bijvoorbeeld een product binnen Reserveringen. | `navigation/TabNavigator.kt:30` |
+| Terug op de wortel van een tab | Sluit de app níet. Op de wortel van Reserveringen of Mijn aanbod gaat terug naar Ontdekken ("exit through home"). Alleen terug op de wortel van Ontdekken sluit de app. | `navigation/TabNavigator.kt:40`–`45` |
+| Wat `NavDisplay` krijgt | `tabsInUse` geeft altijd Ontdekken mee, onder de huidige tab. Daardoor werkt terug naar Ontdekken. | `navigation/TabNavigator.kt:22` |
+| Een tab verdwijnt (A-33) | Logt een aanbieder uit en wordt hij afhaler, dan verdwijnt Mijn aanbod. `showOnly` maakt de stack van die tab leeg tot de wortel; staat de gebruiker op die tab, dan gaat de app naar Ontdekken. | `navigation/TabNavigator.kt:53` |
+| Het scherm draait | De actieve tab en de stacks zijn saveable, dus ze blijven bewaard. | `navigation/AppNavigation.kt:51` |
 
 ---
 
 ## 6. Waarom krijgt een scherm een `onBack` mee en niet de back stack?
 
-**Mijn antwoord.** Het scherm kent alleen `onBack` en nooit de back stack.
+**Kort.** Een scherm meldt alleen dát de gebruiker terug wil; `AppNavigation` beslist wat dat betekent. Zo beslist één plek over navigatie (A-23).
 
-**Aanvulling: waarom (A-23).**
-- **Eén plek beslist over navigatie.** Wat "terug" betekent, is niet altijd "de bovenste eraf": op de wortel van een tab gaat terug naar Ontdekken (vraag 5). Die regel staat in `TabNavigator`. Kreeg elk scherm de back stack, dan moest elk scherm die regel zelf goed doen, en kon één fout scherm de stapel van een ander kapotmaken.
-- **Een scherm is los te testen.** Een UI-test geeft het scherm een lege lambda of een die bijhoudt dat hij is aangeroepen. Met de back stack als parameter moest de test een hele navigatie opbouwen.
-- **Een scherm is overal te gebruiken.** `LoginScreen` van Lonneke weet niet of hij boven een product, een tab of iets anders staat. Hij roept alleen `onLoggedIn` of `onBack` aan; `AppNavigation` beslist dat beide `goBack` worden.
-- **Gegevens gaan naar beneden, gebeurtenissen naar boven.** Dat is hoe Compose werkt (unidirectional data flow, state hoisting): een scherm krijgt waarden en geeft gebeurtenissen terug via callbacks. Dezelfde regel geldt voor `onProductClick` (vraag 4) en `onLoginRequired` (vraag 9).
-
-**In de code.**
-- `TemporaryScreens.kt:156`: `TemporaryProductDetailScreen(productId, onNextProduct, onLoginRequired, onBack)`, alleen waarden en callbacks.
-- `navigation/AppNavigation.kt:69`–`75`: de entry maakt van elke callback een `navigate` of `goBack`.
-- `navigation/AppNavigation.kt:80`–`81`: `LoginScreen(onLoggedIn = navigator::goBack, onBack = navigator::goBack)`.
+| Reden | Uitleg | In de code |
+|---|---|---|
+| Eén plek beslist over navigatie | "Terug" is niet altijd "de bovenste eraf": op de wortel van een tab gaat terug naar Ontdekken (vraag 5). Die regel staat in `TabNavigator`. Kreeg elk scherm de back stack, dan moest elk scherm die regel zelf goed doen, en kon één fout scherm de stapel van een ander kapotmaken. | `navigation/TabNavigator.kt:40`–`45` |
+| Een scherm is los te testen | Een UI-test geeft een lege lambda, of een die bijhoudt dat hij is aangeroepen. Met de back stack als parameter moest de test een hele navigatie opbouwen. | `TemporaryScreens.kt:156`: alleen waarden en callbacks |
+| Een scherm is overal te gebruiken | `LoginScreen` van Lonneke weet niet of hij boven een product, een tab of iets anders staat. Hij roept alleen `onLoggedIn` of `onBack` aan; `AppNavigation` maakt van beide `goBack`. | `navigation/AppNavigation.kt:80`–`81` |
+| Zo werkt Compose | Gegevens gaan naar beneden, gebeurtenissen naar boven (unidirectional data flow, state hoisting). Dezelfde regel geldt voor `onProductClick` (vraag 4) en `onLoginRequired` (vraag 9). | `navigation/AppNavigation.kt:69`–`75`: van elke callback een `navigate` of `goBack` |
 
 ---
 
 ## 7. Volg een `409` van de API tot aan de tekst op het scherm. Waar staat die tekst? Waarom tonen wij nooit de `message` van de server?
 
-**Mijn antwoord.** `apiCall` krijgt een fout, die daar wordt opgevangen.
+**Kort.** `apiCall` vangt de fout op en maakt er een `ApiError.Http` met status `409` van. De ViewModel kiest daarbij de tekst met `toErrorMessage()`, en die tekst staat in `strings.xml`. De `message` van de server tonen we nooit: die is Engels en voor ontwikkelaars.
 
-**Aanvulling: de hele weg.** Per stap de plek in de code.
+**De hele weg:**
 
-1. **De server** antwoordt `409` met het foutmodel, bijvoorbeeld `{"code":"CONFLICT","message":"Product is no longer available"}`.
-   - 📁 De vorm van het foutmodel in de app: `core/network/ErrorResponseDto.kt:15`.
-2. **De `HttpClient`** gooit een `ClientRequestException` (een `ResponseException`), omdat `expectSuccess` aan staat: elke `3xx`, `4xx` en `5xx` wordt een exceptie.
-   - 📁 `core/network/CreateHttpClient.kt:83`: `expectSuccess = true`.
-3. **`apiCall`** vangt de `ResponseException` op. `toHttpError()` leest het foutmodel (`ErrorResponseDto`) en maakt er `ApiError.Http(409, message)` van. Het resultaat is `ApiResult.Failure`, geen exceptie (A-22). Een repository komt hier via `ApiClient.call` (A-34).
-   - 📁 `core/network/ApiClient.kt:21`: `call()` geeft het verzoek door aan `apiCall`.
-   - 📁 `core/network/ApiCall.kt:23`: `catch (e: ResponseException)`; `:29` de servermelding naar de log (alleen in debug); `:30` `ApiResult.Failure(error)`.
-   - 📁 `core/network/ApiCall.kt:38`–`:47`: `toHttpError()` leest het foutmodel.
-4. **De ViewModel** krijgt de `Failure` en kiest de tekst met `toErrorMessage()`. Die beslist op de status: `409` wordt `ErrorMessage(Res.string.error_conflict)`.
-   - 📁 `core/error/ErrorMessage.kt:29`: `toErrorMessage()`; `:48`: `status == 409 -> error_conflict`.
-5. **Het scherm** maakt er woorden van met `stringResource(...)`, in de taal van het toestel, en kan hem tonen met `ErrorMessage` uit `core/ui`, met de knop Opnieuw. Nog geen echt scherm doet dit; dat komt met de eerste ViewModels.
-   - 📁 `composeResources/values-nl/strings.xml:17` (NL) en `values/strings.xml:17` (EN): de tekst.
-   - 📁 `core/ui/ErrorMessage.kt:18`: de composable met de tekst en de knop Opnieuw.
-
-📁 **De hele weg in één test:** `core/error/ServerErrorToTextTest.kt:26`, van een `409` van `FakeApi` tot `error_conflict`.
+| Stap | Wat er gebeurt | In de code |
+|---|---|---|
+| 1. De server | Antwoordt `409` met het foutmodel, bijvoorbeeld `{"code":"CONFLICT","message":"Product is no longer available"}`. | `core/network/ErrorResponseDto.kt:15`: de vorm van het foutmodel in de app |
+| 2. De `HttpClient` | Gooit een `ClientRequestException` (een `ResponseException`), omdat `expectSuccess` aan staat: elke `3xx`, `4xx` en `5xx` wordt een exceptie. | `core/network/CreateHttpClient.kt:83` |
+| 3a. Ingang voor een repository | Een repository komt bij `apiCall` via `ApiClient.call` (A-34). | `core/network/ApiClient.kt:21` |
+| 3b. `apiCall` vangt op | Vangt de `ResponseException` op. De servermelding gaat naar de log, alleen in debug. Het resultaat is `ApiResult.Failure`, geen exceptie (A-22). | `core/network/ApiCall.kt:23` (`catch`), `:29` (log), `:30` (`Failure`) |
+| 3c. Het foutmodel lezen | `toHttpError()` leest het foutmodel en maakt er `ApiError.Http(409, message)` van. | `core/network/ApiCall.kt:38`–`47` |
+| 4. De ViewModel | Krijgt de `Failure` en kiest de tekst met `toErrorMessage()`. Die beslist op de status: `409` wordt `error_conflict`. | `core/error/ErrorMessage.kt:29` (`toErrorMessage()`), `:48` (`409`) |
+| 5a. De tekst | `stringResource(...)` maakt er woorden van, in de taal van het toestel. | `composeResources/values-nl/strings.xml:17` (NL), `values/strings.xml:17` (EN) |
+| 5b. Het scherm | Kan de tekst tonen met `ErrorMessage` uit `core/ui`, met de knop Opnieuw. Nog geen echt scherm doet dit; dat komt met de eerste ViewModels. | `core/ui/ErrorMessage.kt:18` |
+| De hele weg in één test | Van een `409` van `FakeApi` tot `error_conflict`. | `core/error/ServerErrorToTextTest.kt:26` |
 
 **Waar staat de tekst?** In `strings.xml`: "Dit is intussen veranderd. Kijk het nog even na." (NL) en "This has changed in the meantime. Please check it again." (EN). De keuze per status staat in `fouttekst-tabel.md`.
 
 **Waarom nooit de `message` van de server?**
-- De `message` is Engels. De app moet elke tekst in het Nederlands en het Engels tonen; dat is een toetsvoorwaarde (FTD §1.3, §11.2).
-- De `message` is voor ontwikkelaars, niet voor gebruikers. Hij kan technisch zijn, en de server kan hem veranderen zonder dat de app het weet.
-- De app beslist op de status, en elke status heeft één tekst (O-17, besluit Eva 12 november). `neverUsesTheServerMessage` bewijst dat: twee verschillende `message`s met dezelfde status geven precies dezelfde tekst.
-- De `message` is niet weg: in een debug-build gaat hij naar de log.
 
-**Tests bij de servermelding.** `core/error/ErrorMessageTest.kt:61` (`409` geeft `error_conflict`) en `:115` (`neverUsesTheServerMessage`).
+| Reden | Uitleg | In de code |
+|---|---|---|
+| Hij is Engels | De app moet elke tekst in het Nederlands en het Engels tonen; dat is een toetsvoorwaarde (FTD §1.3, §11.2). | `values-nl/strings.xml`, `values/strings.xml` |
+| Hij is voor ontwikkelaars | Hij kan technisch zijn, en de server kan hem veranderen zonder dat de app het weet. | `core/network/ErrorResponseDto.kt:15` |
+| De app beslist op de status | Elke status heeft één tekst (O-17, besluit Eva 12 november). `neverUsesTheServerMessage` bewijst dat: twee verschillende `message`s met dezelfde status geven precies dezelfde tekst. | `core/error/ErrorMessageTest.kt:61` (`409` geeft `error_conflict`), `:115` (`neverUsesTheServerMessage`) |
+| Hij is niet weg | In een debug-build gaat hij naar de log. | `core/network/ApiCall.kt:29` |
 
 ---
 
 ## 8. Hoe komt een time-out, die geen statuscode heeft, door `ApiError` heen?
 
-**Mijn antwoord.** In `apiCall` komt er geen goed antwoord en geen foutstatus. De time-out wordt opgevangen als `IOException`, en dat wordt een netwerkfout.
+**Kort.** Er komt geen antwoord en dus geen status. `apiCall` vangt de time-out op als `IOException` en maakt er `ApiError.Network` van: een eigen soort fout, zonder status.
 
-**Aanvulling.**
-- **Waar de time-out vandaan komt.** De `HttpClient` heeft `HttpTimeout`: 5 seconden om verbinding te maken, 15 seconden voor het hele verzoek. Duurt het langer, dan gooit Ktor een `HttpRequestTimeoutException`. Staat de server uit, dan komt er een `ConnectException`.
-- **Waarom `IOException`.** Beide zijn een `IOException`. `apiCall` vangt die op en geeft `ApiResult.Failure(ApiError.Network)`.
-- **Waarom een eigen soort fout.** Er is geen antwoord, dus ook geen status. Daarom heeft `ApiError` twee soorten: `Http`, met een status, voor als de server antwoordde, en `Network`, zonder status, voor als er geen antwoord kwam. Omdat `ApiError` `sealed` is, moet `toErrorMessage()` beide afhandelen; een vergeten geval geeft een compileerfout.
-- **De tekst.** `ApiError.Network` wordt `error_network`: "Geen verbinding met de server. Controleer je verbinding en probeer het opnieuw."
-- Een geannuleerde coroutine (`CancellationException`) wordt níet opgevangen; die gaat ongewijzigd door.
-
-**In de code.**
-- `core/network/CreateHttpClient.kt:46`–`48`: `HttpTimeout`, 5 s en 15 s.
-- `core/network/ApiCall.kt:31`–`33`: `catch (e: IOException)` wordt `ApiError.Network`.
-- `core/network/ApiError.kt`: `Http` met status, `Network` zonder.
-- `core/error/ErrorMessage.kt:30`: `ApiError.Network -> error_network`.
-- Tests: `ApiCallTest.kt:51` (time-out), en de test voor een geweigerde verbinding in hetzelfde bestand.
+| Stap | Uitleg | In de code |
+|---|---|---|
+| 1. Waar de time-out vandaan komt | De `HttpClient` heeft `HttpTimeout`: 5 seconden om verbinding te maken, 15 seconden voor het hele verzoek. Duurt het langer, dan gooit Ktor een `HttpRequestTimeoutException`. Staat de server uit, dan komt er een `ConnectException`. | `core/network/CreateHttpClient.kt:46`–`48` |
+| 2. `apiCall` vangt op | Beide zijn een `IOException`. `apiCall` vangt die op en geeft `ApiResult.Failure(ApiError.Network)`. | `core/network/ApiCall.kt:31`–`33` |
+| 3. Een eigen soort fout | `ApiError` heeft twee soorten: `Http`, met status, als de server antwoordde, en `Network`, zonder status, als er geen antwoord kwam. Omdat `ApiError` `sealed` is, moet `toErrorMessage()` beide afhandelen; een vergeten geval geeft een compileerfout. | `core/network/ApiError.kt` |
+| 4. De tekst | `ApiError.Network` wordt `error_network`: "Geen verbinding met de server. Controleer je verbinding en probeer het opnieuw." | `core/error/ErrorMessage.kt:30` |
+| Uitzondering | Een geannuleerde coroutine (`CancellationException`) wordt níet opgevangen; die gaat ongewijzigd door. | `core/network/ApiCall.kt` |
+| Tests | De time-out, en een geweigerde verbinding. | `ApiCallTest.kt:51`, en de test voor een geweigerde verbinding in hetzelfde bestand |
 
 ---
 
 ## 9. Loop de vier stappen van K-A3 langs in de code. Waarom is "inloggen nodig" een toestand en geen losse gebeurtenis? Hoe weet de ViewModel dat de actie opnieuw moet?
 
-**De vier stappen,** met de tijdelijke knop Reserveer als voorbeeld:
-1. **De ViewModel krijgt een `401`** en geeft de actie aan `LoginRetry.require { reserveNow(productId) }`. Is er geen sessie, dan had de plugin van Lonneke de sessie al gewist: het token was verlopen. `loginRequired` wordt `true` in de UiState.
-2. **Het scherm ziet `loginRequired`,** roept `onLoginRequired()` aan, en meldt de ViewModel daarna met `loginHandled()` dat het is afgehandeld. `AppNavigation` zet `LoginRoute` bovenop de stapel van de huidige tab.
-3. **De gebruiker logt in.** Het inlogscherm bewaart een sessie en roept `onLoggedIn` aan; `AppNavigation` haalt `LoginRoute` weer van de stapel. De gebruiker staat weer op hetzelfde product.
-4. **De ViewModel voert de actie uit.** `LoginRetry` wachtte op de eerste sessie en start nu `reserveNow` opnieuw. Dat kan, omdat de ViewModel onder het inlogscherm bleef bestaan, dankzij de decorators (vraag 2).
+**Kort.** De ViewModel geeft de actie aan `LoginRetry`, die onthoudt hem en zet `loginRequired` in de UI-state. Het scherm opent daarop het inlogscherm. Na het inloggen voert `LoginRetry` de actie alsnog uit.
 
-**Waarom een toestand en geen gebeurtenis?** Google raadt aan een gebeurtenis uit de ViewModel altijd als update van de UI-state te geven, en noemt een `Channel` daarvoor een anti-pattern: de gebeurtenis kan verloren gaan, bijvoorbeeld als het scherm net draait of niet zichtbaar is (A-27, FTD §8.5). Een toestand blijft staan tot iemand hem afhandelt. Daarom is stap 2 nodig: zonder `loginHandled()` blijft `loginRequired` `true`, en zet het scherm `LoginRoute` bij elke keer zichtbaar worden opnieuw op de stapel.
+**De vier stappen,** met de tijdelijke knop Reserveer als voorbeeld:
+
+| Stap | Wat er gebeurt | In de code |
+|---|---|---|
+| 1. De ViewModel krijgt een `401` | Geeft de actie aan `LoginRetry.require { reserveNow(productId) }`. Was het token verlopen, dan had de plugin van Lonneke de sessie al gewist. `loginRequired` wordt `true` in de UiState. | `TemporaryScreens.kt:82`; `core/navigation/LoginRetry.kt:56` (`require()`) |
+| 2. Het scherm ziet `loginRequired` | Roept `onLoginRequired()` aan, en meldt de ViewModel daarna met `loginHandled()` dat het is afgehandeld. `AppNavigation` zet `LoginRoute` bovenop de stapel van de huidige tab. | `TemporaryScreens.kt:175`–`177`; `core/navigation/LoginRetry.kt:75`; `navigation/AppNavigation.kt:74` |
+| 3. De gebruiker logt in | Het inlogscherm bewaart een sessie en roept `onLoggedIn` aan; `AppNavigation` haalt `LoginRoute` van de stapel. De gebruiker staat weer op hetzelfde product. | `navigation/AppNavigation.kt:80`–`81` |
+| 4. De ViewModel voert de actie uit | `LoginRetry` wachtte op de eerste sessie en start nu `reserveNow` opnieuw. Dat kan, omdat de ViewModel onder het inlogscherm bleef bestaan dankzij de decorators (vraag 2). | `core/navigation/LoginRetry.kt:67` |
+
+**Waarom een toestand en geen gebeurtenis?** Google raadt aan een gebeurtenis uit de ViewModel als update van de UI-state te geven, en noemt een `Channel` daarvoor een anti-pattern: de gebeurtenis kan verloren gaan, bijvoorbeeld als het scherm net draait of niet zichtbaar is (A-27, FTD §8.5). Een toestand blijft staan tot iemand hem afhandelt. Daarom is `loginHandled()` in stap 2 nodig: zonder blijft `loginRequired` `true`, en zet het scherm `LoginRoute` elke keer dat het zichtbaar wordt opnieuw op de stapel.
 
 **Hoe weet de ViewModel dat de actie opnieuw moet?** `LoginRetry` onthoudt de actie en kijkt bij `require()` één keer naar `SessionStore.session`:
-- **Geen sessie:** om inloggen vragen en wachten tot er een sessie is; dan de actie uitvoeren.
-- **Wel een sessie:** de `401` hoorde bij een ouder token, want de plugin wist de sessie alleen als het verzoek het huidige token meedroeg (A-30). Dan is inloggen niet nodig, en wordt de actie meteen nog één keer uitgevoerd, met het huidige token. Dat is veilig: de server weigerde het eerste verzoek, dus er is niets dubbel gereserveerd. Geeft die nieuwe poging weer een `401`, dan geeft `require()` `false` terug en toont de ViewModel een fout, zodat een fout in de instellingen niet eindeloos herhaalt.
+
+| Situatie bij `require()` | Wat `LoginRetry` doet | In de code |
+|---|---|---|
+| Geen sessie | Om inloggen vragen, wachten tot er een sessie is, dan de actie uitvoeren. | `core/navigation/LoginRetry.kt:67` |
+| Wel een sessie | De `401` hoorde bij een ouder token, want de plugin wist de sessie alleen als het verzoek het huidige token meedroeg (A-30). Inloggen is niet nodig: de actie gaat meteen nog één keer, met het huidige token. Dat is veilig, want de server weigerde het eerste verzoek, dus er is niets dubbel gereserveerd. | `core/navigation/LoginRetry.kt:56` |
+| Weer een `401` | `require()` geeft `false` terug en de ViewModel toont een fout, zodat een fout in de instellingen niet eindeloos herhaalt. | `TemporaryScreens.kt:82` |
 
 **Twee keuzes uit #106** (nog voor het FTD):
-- Gaat de gebruiker terug vanaf het inlogscherm, dan vervalt de actie. Het scherm meldt `onShown()` elke keer dat het zichtbaar wordt; is er dan nog geen sessie, terwijl het inlogscherm open was, dan ging de gebruiker terug. Zo gaat een reservering niet later onverwacht door.
-- Een nieuwe tik vervangt een actie die nog wacht, zodat er nooit twee reserveringen tegelijk wachten.
 
-Deze uitwerking is ontstaan uit de review van Eva op #145: mijn eerste versie wachtte op "eerst geen sessie, dan een nieuwe", tegen een race die niet kan optreden, en bleef daardoor hangen als de sessie direct van oud naar nieuw ging.
+| Keuze | Uitleg | In de code |
+|---|---|---|
+| Terug vanaf het inlogscherm laat de actie vervallen | Het scherm meldt `onShown()` elke keer dat het zichtbaar wordt. Is er dan nog geen sessie, terwijl het inlogscherm open was, dan ging de gebruiker terug. Zo gaat een reservering niet later onverwacht door. | `core/navigation/LoginRetry.kt:81`; `TemporaryScreens.kt:172` |
+| Een nieuwe tik vervangt een wachtende actie | Er wachten nooit twee reserveringen tegelijk. | `core/navigation/LoginRetry.kt:56` |
 
-**In de code.**
-- `core/navigation/LoginRetry.kt:56`: `require()`, met `:67` het wachten op de eerste sessie.
-- `core/navigation/LoginRetry.kt:75`: `loginHandled()`; `:81`: `onShown()`.
-- `TemporaryScreens.kt:82`: de ViewModel geeft de actie aan `require()`, en toont een fout bij `false`.
-- `TemporaryScreens.kt:172`: `onShown()`; `:175`–`177`: `loginRequired` geeft `onLoginRequired()` en daarna `loginHandled()`.
-- `navigation/AppNavigation.kt:74`: `onLoginRequired = { navigator.navigate(LoginRoute) }`; `:80`–`81`: de entry met het inlogscherm.
-- Test: `LoginRetryTest.kt`, één test per gedrag.
+Deze uitwerking komt uit de review van Eva op #145: mijn eerste versie wachtte op "eerst geen sessie, dan een nieuwe", tegen een race die niet kan optreden, en bleef daardoor hangen als de sessie direct van oud naar nieuw ging.
+
+**Test:** `LoginRetryTest.kt`, één test per gedrag.
 
 ---
 
@@ -223,28 +203,29 @@ Deze uitwerking is ontstaan uit de review van Eva op #145: mijn eerste versie wa
 
 **Een nieuw scherm**, bijvoorbeeld Partij toevoegen van Eva:
 
-| Stap | Bestand | In `core` of gedeeld? |
-|---|---|---|
-| 1. Route (alleen als het scherm nieuw te openen is) | `core/navigation/<Naam>Route.kt`, een eigen bestand | Ja |
-| 2. Scherm en ViewModel | `<feature>/ui/`, bijvoorbeeld `product/ui/` | Nee |
-| 3. De ViewModel aanmelden | `<feature>/<Feature>Module.kt`, bijvoorbeeld `productModule` (A-29) | Nee |
-| 4. Route aan scherm koppelen | `navigation/AppNavigation.kt`: één `entry<…>` met de callbacks | Ja, gedeeld |
-| 5. Teksten | `composeResources/values/strings.xml` en `values-nl/strings.xml` | Ja, gedeeld |
-| 6. Alleen bij een nieuwe tab | `navigation/TopLevelTab.kt`, plus een icoon | Ja, gedeeld |
+| Stap | Bestand | In `core` of gedeeld? | Voorbeeld in de code |
+|---|---|---|---|
+| 1. Route (alleen als het scherm nieuw te openen is) | `core/navigation/<Naam>Route.kt`, een eigen bestand | Ja | `core/navigation/ProductDetailRoute.kt:11` |
+| 2. Scherm en ViewModel | `<feature>/ui/`, bijvoorbeeld `product/ui/` | Nee | `TemporaryScreens.kt:156` (tijdelijk) |
+| 3. De ViewModel aanmelden | `<feature>/<Feature>Module.kt`, bijvoorbeeld `productModule` (A-29) | Nee | `security/SecurityModule.kt:9` |
+| 4. Route aan scherm koppelen | `navigation/AppNavigation.kt`: één `entry<…>` met de callbacks | Ja, gedeeld | `navigation/AppNavigation.kt:65` |
+| 5. Teksten | `composeResources/values/strings.xml` en `values-nl/strings.xml` | Ja, gedeeld | `values-nl/strings.xml:17` |
+| 6. Alleen bij een nieuwe tab | `navigation/TopLevelTab.kt`, plus een icoon | Ja, gedeeld | `navigation/TopLevelTab.kt` |
 
-Het scherm krijgt alleen waarden en callbacks (vraag 6). Heeft het een fout te tonen, dan gebruikt de ViewModel `toErrorMessage()`, en het scherm `ErrorMessage` uit `core/ui`. Moet het om inloggen kunnen vragen, dan gebruikt de ViewModel `LoginRetry`, en krijgt het scherm `onLoginRequired`.
+Wat het scherm verder nodig heeft:
+
+| Als het scherm… | Dan gebruikt… | In de code |
+|---|---|---|
+| alleen waarden en callbacks mag krijgen | — altijd zo (vraag 6) | `navigation/AppNavigation.kt:69`–`75` |
+| een fout moet tonen | de ViewModel `toErrorMessage()`, het scherm `ErrorMessage` uit `core/ui` | `core/error/ErrorMessage.kt:29`, `core/ui/ErrorMessage.kt:18` |
+| om inloggen moet kunnen vragen | de ViewModel `LoginRetry`, het scherm `onLoginRequired` | `core/navigation/LoginRetry.kt:56` |
 
 **Een nieuwe melding:**
 
-| Geval | Bestand |
-|---|---|
-| Een bestaande fout tonen | Niets nieuws: de ViewModel roept `toErrorMessage()` aan, het scherm toont de tekst |
-| Een eigen tekst voor een eigen veld of geval, zoals een bezet e-mailadres | `strings.xml` (NL en EN), en de keuze in de eigen ViewModel |
-| Een nieuwe status of een andere tekst voor alle schermen | `core/error/ErrorMessage.kt`, een test in `ErrorMessageTest.kt`, `strings.xml` (NL en EN), en een rij in `samenwerken/android/fouttekst-tabel.md` |
+| Geval | Bestanden | In de code |
+|---|---|---|
+| Een bestaande fout tonen | Niets nieuws: de ViewModel roept `toErrorMessage()` aan, het scherm toont de tekst. | `core/error/ErrorMessage.kt:29` |
+| Een eigen tekst voor een eigen veld of geval, zoals een bezet e-mailadres | `strings.xml` (NL en EN), en de keuze in de eigen ViewModel. | `composeResources/values*/strings.xml` |
+| Een nieuwe status of een andere tekst voor alle schermen | `core/error/ErrorMessage.kt`, een test in `ErrorMessageTest.kt`, `strings.xml` (NL en EN), en een rij in `samenwerken/android/fouttekst-tabel.md`. | `core/error/ErrorMessage.kt:48` als voorbeeld van één regel |
 
 **Waarom dit telt voor de review.** Raakt een pull request `core/`, `AppNavigation.kt` of `strings.xml`, dan reviewen beide anderen (`afspraken-app.md`). Een nieuw scherm raakt bijna altijd `AppNavigation.kt` en `strings.xml`, dus twee reviews. Een scherm zonder nieuwe route of teksten kan met één.
-
-**In de code.**
-- `core/navigation/` (routes), `navigation/AppNavigation.kt:65` (de `entryProvider`).
-- `security/SecurityModule.kt:9`: een ViewModel aangemeld in de eigen module.
-- `core/error/ErrorMessage.kt`, `core/ui/ErrorMessage.kt:18`, `core/navigation/LoginRetry.kt`.
