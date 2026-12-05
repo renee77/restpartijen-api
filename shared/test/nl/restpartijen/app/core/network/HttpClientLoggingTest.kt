@@ -1,7 +1,5 @@
 package nl.restpartijen.app.core.network
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.logging.Logger
@@ -19,7 +17,6 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
-import nl.restpartijen.app.core.session.FakeSessionStore
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -31,44 +28,26 @@ import kotlin.test.assertTrue
 
 // Request logging only in debug, without token or body (FTD §16.6, #96).
 class HttpClientLoggingTest {
-    // Collects every logged line, the way Ktor tests its own log format (OkHttpFormatTest, Ktor 3.6.0).
-    private class RecordingLogger : Logger {
-        val lines = mutableListOf<String>()
-
-        override fun log(message: String) {
-            lines += message.lines()
-        }
-    }
-
     private val recorder = RecordingLogger()
 
     // The last request that reached the engine, so a test can check what was really sent.
     private var lastRequest: HttpRequestData? = null
 
-    private val clients = mutableListOf<HttpClient>()
+    private val clients = TestHttpClients()
 
+    // The logger goes into the HttpClient itself: the log of the client is what these tests are about.
     private fun clientAnswering(
         status: HttpStatusCode = HttpStatusCode.OK,
         body: String = "{}",
         session: Session? = null,
         logger: Logger? = recorder,
-    ) = createHttpClient(
-        MockEngine { request ->
-            lastRequest = request
-            respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-        },
-        FakeSessionStore(session),
-        logger = logger,
-    ).also { clients += it }
-
-    // The client does not close an engine it was given (manageEngine = false), so close both.
-    @AfterTest
-    fun closeClients() {
-        clients.forEach {
-            it.close()
-            it.engine.close()
-        }
+    ) = clients.create(session, logger) { request ->
+        lastRequest = request
+        respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
     }
+
+    @AfterTest
+    fun closeClients() = clients.close()
 
     private fun log() = recorder.lines.joinToString("\n")
 
@@ -120,11 +99,7 @@ class HttpClientLoggingTest {
     // A request without an answer (no network, time-out) still shows what was sent, then why it failed.
     @Test
     fun logsARequestThatGetsNoAnswer() = runTest {
-        val client = createHttpClient(
-            MockEngine { throw IOException("no network") },
-            FakeSessionStore(),
-            logger = recorder,
-        ).also { clients += it }
+        val client = clients.create(logger = recorder) { throw IOException("no network") }
 
         assertFailsWith<IOException> { client.get("products") }
 

@@ -4,7 +4,7 @@ tags: [werk-in-uitvoering, proftaak, periode-2, android, sessie-2, takenlijst]
 status: actueel
 oorsprong: samenwerking-eva-en-claude
 aangemaakt: 2026-11-12
-gewijzigd: 2026-11-15
+gewijzigd: 2026-12-04
 gerelateerd:
   - "[[draaiboek-sessie-2-android]]"
   - "[[FTD-restpartijen-android-app-v2_6]]"
@@ -41,6 +41,11 @@ Bron: [[draaiboek-sessie-2-android]] (bijgewerkt op 15 november). Variant: solo,
 - **Wat het draaiboek niet zegt.** Waar en hoe je jouw twee design patterns gebruikt. Het FTD eist per student twee patterns met een klassen- en een sequencediagram ([[FTD-restpartijen-android-app-v2_6#Besluiten|A-15]]); jij koos Strategy (zelf toegepast) en Chain of Responsibility (herkend in een library).
 - **Waarom de lijst het nodig heeft.** Design patterns zijn nieuw voor je. In E1 zitten ze allebei al, in de Ktor Client: de engine is een Strategy, de plugins vormen een Chain of Responsibility. Daar leer je ze herkennen vóór je ze zelf toepast in je eigen feature. Je doel is 2×2: elk pattern zelf toepassen én in een library aanwijzen.
 - **Wie bevestigt.** Eva (15 nov).
+
+### A5 Gedeelde testopzet voor repository- en netwerktests
+- **Wat het draaiboek niet zegt.** Waar de voorbeeldtest van E7 staat, en hoe Stefan en Lonneke haar opzet overnemen zonder die te kopiëren.
+- **Waarom de lijst het nodig heeft.** De test hoort bij `ProductRepository`, dus in `test/` onder `product/data/`: `test/` volgt de packages van `src/` ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). De opzet "echte `HttpClient` achter een `MockEngine`" stond vier keer in de tests van `core/network/`. Die opzet staat nu op één plek, in twee lagen in `test/` onder `core/network/`. `TestHttpClients` bouwt de echte client op een `MockEngine` en ruimt hem op; de vier netwerktests gebruiken hem, en houden zelf zichtbaar wat ze testen (het antwoord, de sessie, de logger). `FakeApi` is daarop gebouwd en is de ingang voor elke repository-test. Stefan en Lonneke breiden `FakeApi` uit als hun test iets nodig heeft wat hij nog niet kan, in plaats van een eigen versie te schrijven. De verdeling volgt Kuefler (2020): deel de routineopzet, en laat de details die het gedrag van een test bepalen in de test zelf.
+- **Wie bevestigt.** Eva (4 dec); de onderlaag na advies van ChatGPT en Claude, de naam `TestHttpClients` gekozen door Eva.
 
 ## Begrippen
 
@@ -323,25 +328,36 @@ Start na: phase 1. De vorm van Koin is besloten en gebouwd in E0 (A-29).
 ## Phase 5 — E7: jouw eigen voorbeeld
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]]
-Raakt: `shared/test/nl/restpartijen/app/core/network/`
+Raakt: `shared/test/nl/restpartijen/app/product/data/` en `shared/test/nl/restpartijen/app/core/network/` (A5)
 Start na: phase 1 en beslissing 1
 
 ### To-do
 
-- [ ] **Schrijf één test die de echte instellingen van de `HttpClient` gebruikt met een `MockEngine`: een goed antwoord, en een fout in de vorm van E5.**
-  Waarom: dit is het voorbeeld voor elke repository-test van Stefan en Lonneke. Het FTD vraagt per repository minimaal één zo'n test (§13). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+- [x] **Schrijf één test die de echte instellingen van de `HttpClient` gebruikt met een `MockEngine`: een goed antwoord, en een fout in de vorm van E5.**
+  Waarom: dit is het voorbeeld voor elke repository-test van Stefan en Lonneke. Het FTD vraagt per repository minimaal één zo'n test (§13). De test hoort bij `ProductRepository` en staat in `product/data/` (A5). ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+  Gedaan: `ProductRepositoryTest`, rood in `3e22ed7`, groen in `3208a53` (4 dec).
 
-- [ ] **Breek één instelling bewust, en kijk of de test faalt. Zet haar terug.**
+- [x] **Zet de opzet van die test in één gedeelde helper in `core/network/`, met in de KDoc dat Stefan en Lonneke hem uitbreiden als ze iets missen.**
+  Waarom: zo test elke repository dezelfde instellingen, en schrijft niemand een eigen kopie. (A5)
+  Gedaan: `FakeApi`, `b4de9b9` (4 dec).
+
+- [x] **Laat de vier bestaande tests in `core/network/` die een `MockEngine` gebruiken de gedeelde opzet gebruiken.**
+  Waarom: de opzet stond vier keer in de code; nu op één plek. De tests blijven groen, want het gedrag verandert niet. (A5)
+  Gedaan: via de onderlaag `TestHttpClients`, `9ebbb8e` (4 dec). Na de omzetting 131 van 131 groen.
+
+- [x] **Breek één instelling bewust, en kijk of de test faalt. Zet haar terug.**
   Waarom: de controle van E7. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+  Gedaan: `expectSuccess` tijdelijk uit (4 dec). `givesAFailureForAnUnknownBarcode` faalde, net als 13 tests in `core/network/`; na terugzetten 131 van 131 groen. Na de omzetting naar `TestHttpClients` herhaald: dezelfde 14 tests faalden.
 
-- [ ] **Haal je tijdelijke aanroep weg.**
+- [x] **Haal je tijdelijke aanroep weg.**
   Waarom: het voorbeeldscherm sluiten wij in blok 5 samen aan. Wat tijdelijk is, komt niet op `main`.
   Verwacht: `git status` laat geen wijziging in `example/` zien. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+  Gedaan: er is geen tijdelijke aanroep gemaakt; `git diff origin/main..HEAD` laat geen wijziging in `example/` zien (4 dec).
 
 ### DoD
 
-- [ ] De test is groen en is één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
-- [ ] Er staat geen tijdelijke aanroep in je branch. Bewijs: de diff van je pull request. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]])
+- [x] De test is groen en is één keer rood geweest. Bewijs: de testuitvoer. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]]) Rood: `3e22ed7`, groen: `3208a53`.
+- [x] Er staat geen tijdelijke aanroep in je branch. Bewijs: de diff van je pull request. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]]) Gecontroleerd met `git diff origin/main..HEAD` op 4 dec; nog te herhalen op de diff van de PR.
 
 ---
 
