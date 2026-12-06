@@ -32,6 +32,7 @@ Let op:
 ## Definition of Done (FTD §7)
 
 - [ ] Alle teksten staan in `strings.xml`, in het Nederlands en het Engels
+- [ ] Raakt de PR een scherm: van elk gewijzigd scherm staat hieronder een screenshot, en het scherm is nagelopen op NFR-A7 (elk icoon een `contentDescription`, decoratief `null`; elk aanraakdoel minstens 48 dp)
 - [ ] Het FTD is bijgewerkt waar nodig (A-02)
 - [ ] Geen geheimen in de PR: geen `.env`, keystore of wachtwoord
 
