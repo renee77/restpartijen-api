@@ -71,12 +71,13 @@ class HttpClientTest {
         assertEquals(ErrorResponseDto("NOT_FOUND", "Item not found"), error.response.body<ErrorResponseDto>())
     }
 
-    // Built from ApiConfig on purpose: the test must keep passing when HOST changes for a real phone.
+    // The client holds no address of its own: it sends to the host it was given (testApiConfig here, the
+    // emulator's address in the Android app). The URL is written out, so the port and the path are checked too.
     @Test
-    fun sendsARelativePathToTheApiBaseUrl() = runTest {
+    fun sendsARelativePathToTheApiAddressItWasGiven() = runTest {
         clientAnswering().get("products")
 
-        assertEquals("${ApiConfig.BASE_URL}products", lastRequest?.url.toString())
+        assertEquals("https://api.example.test:8443/api/v1/products", lastRequest?.url.toString())
     }
 
     // SessionAuthorization itself is tested in SessionAuthorizationTest; these two check that it is installed
@@ -113,10 +114,10 @@ class HttpClientTest {
     }
 
     // The same host and port as the API, but the other protocol: http if the API is https, and the other way round.
-    // Built from ApiConfig, so the test keeps working when the API gets https.
+    // Built from testApiConfig, so the test keeps working if the protocol of the API changes.
     @Test
     fun sendsNoTokenOverTheOtherProtocol() = runTest {
-        val apiUrl = Url(ApiConfig.BASE_URL)
+        val apiUrl = Url(testApiConfig.baseUrl)
         val otherProtocol = if (apiUrl.protocol == URLProtocol.HTTPS) URLProtocol.HTTP else URLProtocol.HTTPS
         val otherUrl = URLBuilder(apiUrl).apply { protocol = otherProtocol }.buildString()
 

@@ -18,11 +18,11 @@ import nl.restpartijen.app.core.session.SessionStore
 /**
  * Creates the one HttpClient that every repository uses (FTD §8.6).
  *
- * The engine and the session store come from the caller: OkHttp and the real store in the app,
- * MockEngine and a fake store in tests. So a test checks exactly the settings the app uses.
- * The caller owns the engine: closing the client does not close it.
+ * The engine, the session store and the address of the API come from the caller: OkHttp, the real store and
+ * the emulator's address in the app; MockEngine, a fake store and a test address in tests. So a test checks
+ * exactly the settings the app uses. The caller owns the engine: closing the client does not close it.
  *
- * The client sends a relative path such as `get("products")` to [ApiConfig.BASE_URL], adds the token of
+ * The client sends a relative path such as `get("products")` to [ApiConfig.baseUrl], adds the token of
  * the current session for the API host only, reads JSON into @Serializable classes, ignores fields it
  * does not know, does not follow redirects, and throws for a 3xx, 4xx or 5xx response.
  *
@@ -30,11 +30,16 @@ import nl.restpartijen.app.core.session.SessionStore
  * for a request that gets no answer, the exception text; never headers or bodies. Without one (the default, and
  * what a release build passes), it logs nothing.
  */
-fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore, logger: Logger? = null): HttpClient =
+fun createHttpClient(
+    engine: HttpClientEngine,
+    sessionStore: SessionStore,
+    apiConfig: ApiConfig,
+    logger: Logger? = null,
+): HttpClient =
     HttpClient(engine) {
         // The base URL lives here, so no repository knows the address of the API.
         defaultRequest {
-            url(ApiConfig.BASE_URL)
+            url(apiConfig.baseUrl)
         }
 
         install(ContentNegotiation) {
@@ -52,8 +57,8 @@ fun createHttpClient(engine: HttpClientEngine, sessionStore: SessionStore, logge
         // any other host and from plain http; without them, every host and protocol would get it.
         install(SessionAuthorization) {
             this.sessionStore = sessionStore
-            allowedHost = ApiConfig.HOST
-            allowedProtocol = Url(ApiConfig.BASE_URL).protocol
+            allowedHost = apiConfig.host
+            allowedProtocol = Url(apiConfig.baseUrl).protocol
         }
 
         // Request logging only in debug: the app passes a logger only then, so a release build does not even

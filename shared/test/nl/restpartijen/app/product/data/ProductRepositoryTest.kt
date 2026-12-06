@@ -4,10 +4,10 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.network.ApiConfig
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
+import nl.restpartijen.app.core.network.testApiConfig
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,7 +36,7 @@ class ProductRepositoryTest {
         val result = repository.lookup("8712345678901")
 
         assertEquals(HttpMethod.Get, api.lastRequest?.method)
-        assertEquals("${ApiConfig.BASE_URL}products/lookup/8712345678901", api.lastRequest?.url.toString())
+        assertEquals("${testApiConfig.baseUrl}products/lookup/8712345678901", api.lastRequest?.url.toString())
         val expected =
             ProductLookup("Goudse kaas", setOf(Allergen.MILK, Allergen.EGGS), manualEntryRequired = false)
         assertEquals(ApiResult.Success(expected), result)

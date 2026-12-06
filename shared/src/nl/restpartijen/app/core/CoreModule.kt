@@ -9,10 +9,11 @@ import org.koin.dsl.module
 val coreModule = module {
     // One client for the whole app, so every repository uses the same settings (FTD §8.6). Koin has only the
     // ApiClient, not the HttpClient inside it, so a repository cannot skip ApiClient.call (A-34).
-    // The engine and the SessionStore come from corePlatformModule. The Logger comes from debugModule, which only
-    // a debug build loads; in release there is none, so getOrNull() gives null and nothing is logged (#96).
+    // The engine, the SessionStore and the ApiConfig come from corePlatformModule. The Logger comes from
+    // debugModule, which only a debug build loads; in release there is none, so getOrNull() gives null and
+    // nothing is logged (#96).
     single {
         val logger = getOrNull<Logger>()
-        ApiClient(createHttpClient(get(), get(), logger), logger)
+        ApiClient(createHttpClient(get(), get(), get(), logger), logger)
     }
 }
