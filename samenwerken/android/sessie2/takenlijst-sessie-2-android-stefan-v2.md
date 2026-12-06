@@ -116,7 +116,7 @@ Start na: de startsessie van 14 november
   Verwacht: je kunt de tabel van §11.2 navertellen. Klopt iets niet met het draaiboek, dan gaat het naar de open vragen.
   ([[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|A-Stefan]])
 
-- [x] **Zoek in `../../../libs.versions.toml` op welke versie van Navigation 3 en van `lifecycle-viewmodel-navigation3`
+- [x] **Zoek in `libs.versions.toml` op welke versie van Navigation 3 en van `lifecycle-viewmodel-navigation3`
   op `main` staat.**
   Waarom: de volgende stap controleert de documentatie van precies die versie.
   (aanvulling, [[#A3 De documentatie van Navigation 3 nakijken|A3]])
@@ -158,7 +158,7 @@ Start na: de startsessie van 14 november
 ## Phase 1 — S1: `NavDisplay` en de routes
 
 Basis: [[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S1]]
-Raakt: `../../../shared/src/nl/restpartijen/app/App.kt`, `shared/src/nl/restpartijen/app/AppNavigation.kt`,
+Raakt: `shared/src/nl/restpartijen/app/App.kt`, `shared/src/nl/restpartijen/app/AppNavigation.kt`,
 `shared/src/nl/restpartijen/app/core/navigation/`
 Start na: phase 0 (wacht niet op Eva of Lonneke, zie A2)
 
@@ -201,7 +201,7 @@ Start na: phase 0 (wacht niet op Eva of Lonneke, zie A2)
 ## Phase 2 — S2: de drie tabs
 
 Basis: [[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S2]]
-Raakt: `../../../shared/src/nl/restpartijen/app/App.kt`, `shared/src/nl/restpartijen/app/AppNavigation.kt`,
+Raakt: `shared/src/nl/restpartijen/app/App.kt`, `shared/src/nl/restpartijen/app/AppNavigation.kt`,
 `shared/composeResources/values/strings.xml`, `shared/composeResources/values-nl/strings.xml`,
 `shared/composeResources/drawable/`
 Start na: phase 1
@@ -242,13 +242,13 @@ Start na: phase 1
 ## Phase 3 — S3: van antwoord naar `ApiResult`
 
 Basis: [[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S3]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/network`, `shared/test/nl/restpartijen/app/core/network/`
+Raakt: `shared/src/nl/restpartijen/app/core/network/`, `shared/test/nl/restpartijen/app/core/network/`
 Start na: phase 0, beslissing 1, en E1 en E5 van Eva
 
 ### Voordat je begint
 
 - [x] De `HttpClient` en de fout-DTO van Eva staan op `main` of op haar branch. Controle: vraag het Eva, of kijk in
-  `../../../shared/src/nl/restpartijen/app/core/network`.
+  `shared/src/nl/restpartijen/app/core/network/`.
 
 ### To-do
 
@@ -346,7 +346,7 @@ een betere plek, gebruik die dan, en noteer waarom.
 ## Phase 4 — S4: van fout naar melding
 
 Basis: [[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S4]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/error`, `shared/test/nl/restpartijen/app/core/error/`,
+Raakt: `shared/src/nl/restpartijen/app/core/error/`, `shared/test/nl/restpartijen/app/core/error/`,
 `shared/composeResources/values/strings.xml`, `shared/composeResources/values-nl/strings.xml`
 Start na: phase 3
 
@@ -410,7 +410,7 @@ Start na: phase 1, phase 3, en beslissing 3
 ## Phase 6 — S6: jouw eigen voorbeeld
 
 Basis: [[draaiboek-sessie-2-android#A-Stefan. Navigatie en foutafhandeling (GB-2)|S6]]
-Raakt: `shared/src/nl/restpartijen/app/AppNavigation.kt`, `../../../shared/test/nl/restpartijen/app/core`
+Raakt: `shared/src/nl/restpartijen/app/AppNavigation.kt`, `shared/test/nl/restpartijen/app/core/`
 Start na: phase 4
 
 ### To-do
@@ -449,7 +449,7 @@ Start na: phase 1 tot en met 6
   Gedaan op 5 december, op de code van `main` (`a324857`): `./kotlin build` slaagt zonder warnings. ktlint geeft één
   melding in onze eigen code: de volgorde van de imports in `core/network/CreateHttpClient.kt:3`
   (`standard:import-ordering`). Die regel komt uit `gb-3-https` (`cef78f6`), niet uit GB-2. De overige meldingen staan
-  in gegenereerde code onder `../../../build`. Open tot die ene melding op `main` is opgelost.
+  in gegenereerde code onder `build/`. Open tot die ene melding op `main` is opgelost.
 
 - [x] **Draai `./kotlin test -m shared`.**
   Verwacht: alles groen. ([[draaiboek-sessie-2-android#A-Allen. Het staat op main|A-Allen]])
@@ -499,7 +499,7 @@ Start na: phase 7
 ## Phase 9 — De sessie
 
 Basis: [[draaiboek-sessie-2-android#Deel C — De sessie|Deel C]]
-Raakt: `../../../shared/src/nl/restpartijen/app/example`
+Raakt: `shared/src/nl/restpartijen/app/example/`
 Start na: phase 8, en de datum van sessie 2
 
 ### To-do

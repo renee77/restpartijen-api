@@ -156,7 +156,7 @@ Start na: de startsessie van 14 november
   Waarom: de proef staat op een branch die niet naar GitHub gaat. Jij kunt er dus niet zelf bij.
   ([[draaiboek-sessie-2-android#Open vragen|open vraag 1]])
 
-- [ ] **Zoek in `../../../libs.versions.toml` op of DataStore, `datastore-tink` en Tink er al staan, en met welke
+- [ ] **Zoek in `libs.versions.toml` op of DataStore, `datastore-tink` en Tink er al staan, en met welke
   versie.**
   Waarom: de volgende stap controleert de documentatie van precies die versies. Staan ze er niet, dan voeg je ze in
   phase 1 toe. (aanvulling, [[#A4 Versies en documentatie nakijken|A4]])
@@ -199,7 +199,7 @@ Start na: de startsessie van 14 november
 
 Basis: "Prioriteit"
 bovenaan, [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L4 en L5]], [[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 3 en 10]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core` (de plek van `formatPrice`),
+Raakt: `shared/src/nl/restpartijen/app/core/` (de plek van `formatPrice`),
 `shared/test/nl/restpartijen/app/core/`, de branch `gb-3-401-clears-session`
 Start na: phase 0
 
@@ -235,7 +235,7 @@ Start na: phase 0
 ## Phase 1 — L1: de echte `SessionStore` (prio 2)
 
 Basis: [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L1]]
-Raakt: `../../../shared/src@android/nl/restpartijen/app/core/session` (A-26), `shared/module.yaml`,
+Raakt: `shared/src@android/nl/restpartijen/app/core/session/` (A-26), `shared/module.yaml`,
 `libs.versions.toml`, `shared/test/nl/restpartijen/app/core/session/`
 Start na: phase 0b. Eigen tempo: niemand wacht hierop (zie "Prioriteit").
 
@@ -243,7 +243,7 @@ Start na: phase 0b. Eigen tempo: niemand wacht hierop (zie "Prioriteit").
 
 - [ ] **Voeg DataStore, `datastore-tink` en Tink toe, als ze er nog niet staan. Met een vaste versie.**
   Waarom: versies staan altijd vast, nooit `latest`. Dan bouwt iedereen met dezelfde versie.
-  Als het misgaat: een wijziging in `../../../libs.versions.toml` of `module.yaml` vraagt een review van beide anderen.
+  Als het misgaat: een wijziging in `libs.versions.toml` of `module.yaml` vraagt een review van beide anderen.
   ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L1]])
 
 - [ ] **Bouw `EncryptedSessionStore` in `src@android/…/core/session/`: de implementatie van `SessionStore` die de sessie
@@ -283,7 +283,7 @@ Start na: phase 0b. Eigen tempo: niemand wacht hierop (zie "Prioriteit").
 ## Phase 2 — L2 en L3: de back-up, en de echte versie in de app (prio 2)
 
 Basis: [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L2]], [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L3]]
-Raakt: `../../../android/res/xml/data_extraction_rules.xml`, `android/res/xml/backup_rules.xml`,
+Raakt: `android/res/xml/data_extraction_rules.xml`, `android/res/xml/backup_rules.xml`,
 `android/src/AndroidManifest.xml`, `shared/src@android/nl/restpartijen/app/core/CorePlatformModule.kt`,
 `shared/test/nl/restpartijen/app/core/session/FakeSessionStore.kt`, `shared/test/nl/restpartijen/app/core/session/`
 Start na: phase 1
@@ -296,14 +296,14 @@ Start na: phase 1
   (§16.3). ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L2]])
 
 - [ ] **Draai `./kotlin clean`, bouw opnieuw en controleer met `aapt2` of beide regels in de APK zitten.**
-  Waarom: zonder `clean` komt een wijziging in het manifest of in `../../../android/res` niet in de app. Dat is de
+  Waarom: zonder `clean` komt een wijziging in het manifest of in `android/res/` niet in de app. Dat is de
   valkuil uit de proef.
   Verwacht: beide bestanden en beide verwijzingen staan in de uitvoer.
   ([[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L2]])
 
 - [ ] **Wissel de fake voor de echte versie, in één pull request (zie de voorwaarde bij "Prioriteit"): meld
   `EncryptedSessionStore` aan in `corePlatformModule`, haal `FakeSessionStore` uit Koin, en verhuis hem naar
-  `../../../shared/test/nl/restpartijen/app/core/session`.**
+  `shared/test/nl/restpartijen/app/core/session/`.**
   Waarom: Koin draait in strenge modus; twee aanmeldingen van `SessionStore` laten de app crashen bij het starten
   (A-29). En is de echte versie af, dan hoort de fake alleen nog bij de tests
   ([[FTD-restpartijen-android-app-v2_6#8.3 Modules en packages (A-14)|§8.3]]). Meld `SessionStore` nergens anders aan
@@ -331,7 +331,7 @@ Start na: phase 1
 ## Phase 3 — L4 en L5: het token in de header, en weg bij `401`
 
 Basis: [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L4]], [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L5]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/network`, `shared/test/nl/restpartijen/app/core/network/`
+Raakt: `shared/src/nl/restpartijen/app/core/network/`, `shared/test/nl/restpartijen/app/core/network/`
 Start na: gebouwd vóór 15 november. Wat overblijft: het afmaken in phase 0b, en de controle in Logcat.
 
 ### To-do
@@ -399,7 +399,7 @@ vast antwoord.
 ## Phase 4 — L6: https op de Ktor API (W-A1) (prio 3)
 
 Basis: [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L6]]
-Raakt: `../../../server` (de connector en de configuratie), `.env.example`, `README.md`,
+Raakt: `server/` (de connector en de configuratie), `.env.example`, `README.md`,
 `android/res/xml/network_security_config.xml`, het certificaat in de app
 Start na: phase 0b en beslissing 8. Als laatste: niemand wacht hierop, en het mag naar fase 2 schuiven als beslissing 8
 dat zegt.
@@ -470,7 +470,7 @@ dat zegt.
 ## Phase 5 — L7: jouw eigen voorbeeld
 
 Basis: [[draaiboek-sessie-2-android#A-Lonneke. Sessie en beveiliging (GB-3)|L7]]
-Raakt: `../../../shared/test/nl/restpartijen/app/core/network`
+Raakt: `shared/test/nl/restpartijen/app/core/network/`
 Start na: phase 3
 
 ### To-do
@@ -553,7 +553,7 @@ Start na: phase 6
 ## Phase 8 — De sessie
 
 Basis: [[draaiboek-sessie-2-android#Deel C — De sessie|Deel C]]
-Raakt: `../../../shared/src/nl/restpartijen/app/example`
+Raakt: `shared/src/nl/restpartijen/app/example/`
 Start na: phase 7, en de datum van sessie 2
 
 ### To-do

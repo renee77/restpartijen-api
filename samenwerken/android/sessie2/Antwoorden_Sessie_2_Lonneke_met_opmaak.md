@@ -13,7 +13,7 @@
 | 6  | Wat gebeurt er bij een `401`?          | `store.clear()`, `LoginRoute`                   |
 | 7  | Sessie buiten de back-up               | `backup_rules.xml`, `data_extraction_rules.xml` |
 | 8  | Zelfondertekend certificaat            | `keytool`, `.p12`, `.crt`                       |
-| 9  | Keystore en wachtwoorden van de server | `HTTPS_*`, `../../../.gitignore`                |
+| 9  | Keystore en wachtwoorden van de server | `HTTPS_*`, `.gitignore`                |
 | 10 | Wat verandert er voor Eva en Stefan?   | https, `ApiConfig.BASE_URL`                     |
 | 11 | Vingerafdruk (nog niet gebouwd)        | `BiometricPrompt`, `CryptoObject`               |
 | 12 | `formatPrice`                          | centen, taal van het toestel                    |
@@ -259,7 +259,7 @@ Eén vergelijking (`sentAuthorization == bearer(current.token)`) dekt drie geval
 | 2 | Een verzoek naar een andere host                             | Kreeg nooit een header                                                               |
 | 3 | Een oud verzoek dat pas na opnieuw inloggen een `401` krijgt | Het token in zijn header is niet meer het huidige, dus het nieuwe token blijft staan |
 
-📁 **Plek in de code.** `../../../shared/src/nl/restpartijen/app/core/network/SessionAuthorization.kt` (de plugin en
+📁 **Plek in de code.** `shared/src/nl/restpartijen/app/core/network/SessionAuthorization.kt` (de plugin en
 `SessionAuthorizationConfig`) en `CreateHttpClient.kt` (waar de instellingen worden gezet).
 
 🧪 **Tests**
@@ -385,7 +385,7 @@ Na `./kotlin clean` en een nieuwe build liet `aapt2 dump xmltree` zien:
 | `data_extraction_rules`                            | ✅ Dezelfde twee regels onder zowel `cloud-backup` als `device-transfer`, dus vier regels                  |
 | Echte back-up met terugzetten op een ander toestel | ❌ **Niet getest.** Het FTD zegt dat zelf ook, en jij schreef het in je PR onder "Bekend en geaccepteerd". |
 
-📁 **Plek in de code.** `../../../android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml` en
+📁 **Plek in de code.** `android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml` en
 `android/src/AndroidManifest.xml`.
 
 📚 **Bron.** Android-documentatie "Back up user data with Auto Backup".
@@ -444,7 +444,7 @@ Dat is een bewuste keuze van Eva (12 november, FTD §11.3 en §19.1).
 > 💡 **Algemene reden (niet uit het FTD).** Een release-build mag geen certificaat vertrouwen waarvan de sleutel op
 > laptops van ontwikkelaars staat.
 
-📁 **Plek in de code.** `../../../server/resources/application.yaml`, `android/res/xml/network_security_config.xml`,
+📁 **Plek in de code.** `server/resources/application.yaml`, `android/res/xml/network_security_config.xml`,
 `android/res/raw/restpartijen.crt` (nog te maken ⬜).
 
 ---
@@ -495,7 +495,7 @@ commit is dus **gelekt**. De ingeleverde zip mag ook geen `.env` bevatten (FTD �
 
 | Bestandstype                                        | In Git?                               | Waarom                        |
 |-----------------------------------------------------|---------------------------------------|-------------------------------|
-| `.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem` | ❌ Genegeerd in `../../../.gitignore` | Sleutel- en keystorebestanden |
+| `.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem` | ❌ Genegeerd in `.gitignore` | Sleutel- en keystorebestanden |
 | `.crt`                                              | ✅ Niet genegeerd                     | Gaat in de app                |
 | `.env`                                              | ❌ Niet in de ingeleverde zip         | FTD §16.5                     |
 
@@ -621,4 +621,4 @@ De prijs moet er uitzien zoals de gebruiker hem gewend is. Elke prijs in de app 
 zien er hetzelfde uit (A-28). De taal komt als parameter binnen: de aanroeper (het scherm) geeft de taal van het toestel
 mee. Zo blijft de functie **puur** en makkelijk te testen.
 
-📁 **Plek in de code.** `../../../shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.
+📁 **Plek in de code.** `shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.

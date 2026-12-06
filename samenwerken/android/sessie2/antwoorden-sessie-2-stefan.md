@@ -16,7 +16,7 @@ De tien vragen voor Stefan uit [[draaiboek-sessie-2-android#Vragen voor Stefan|d
 voorlezen mag niet.
 
 De regelnummers gelden voor `main` op 5 december. Paden in de tabellen zijn relatief aan
-`../../../shared/src/nl/restpartijen/app`, tenzij anders vermeld.
+`shared/src/nl/restpartijen/app/`, tenzij anders vermeld.
 
 | #  | Onderwerp                                             | Kernwoorden                              |
 |----|-------------------------------------------------------|------------------------------------------|
@@ -146,7 +146,7 @@ Engels en voor ontwikkelaars.
 | De hele weg in één test        | Van een `409` van `FakeApi` tot `error_conflict`.                                                                                                | `core/error/ServerErrorToTextTest.kt:26`                                       |
 
 **Waar staat de tekst?** In `strings.xml`: "Dit is intussen veranderd. Kijk het nog even na." (NL) en "This has changed
-in the meantime. Please check it again." (EN). De keuze per status staat in `../fouttekst-tabel.md`.
+in the meantime. Please check it again." (EN). De keuze per status staat in `fouttekst-tabel.md`.
 
 **Waarom nooit de `message` van de server?**
 
@@ -245,7 +245,7 @@ Wat het scherm verder nodig heeft:
 |---------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | Een bestaande fout tonen                                                  | Niets nieuws: de ViewModel roept `toErrorMessage()` aan, het scherm toont de tekst.                                               | `core/error/ErrorMessage.kt:29`                             |
 | Een eigen tekst voor een eigen veld of geval, zoals een bezet e-mailadres | `strings.xml` (NL en EN), en de keuze in de eigen ViewModel.                                                                      | `composeResources/values*/strings.xml`                      |
-| Een nieuwe status of een andere tekst voor alle schermen                  | `core/error/ErrorMessage.kt`, een test in `ErrorMessageTest.kt`, `strings.xml` (NL en EN), en een rij in `../fouttekst-tabel.md`. | `core/error/ErrorMessage.kt:48` als voorbeeld van één regel |
+| Een nieuwe status of een andere tekst voor alle schermen                  | `core/error/ErrorMessage.kt`, een test in `ErrorMessageTest.kt`, `strings.xml` (NL en EN), en een rij in `samenwerken/android/fouttekst-tabel.md`. | `core/error/ErrorMessage.kt:48` als voorbeeld van één regel |
 
 **Waarom dit telt voor de review.** Raakt een pull request `core/`, `AppNavigation.kt` of `strings.xml`, dan reviewen
 beide anderen (`afspraken-app.md`). Een nieuw scherm raakt bijna altijd `AppNavigation.kt` en `strings.xml`, dus twee

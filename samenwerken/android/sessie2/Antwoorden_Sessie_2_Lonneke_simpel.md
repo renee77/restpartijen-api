@@ -202,7 +202,7 @@ niet getest):
 | De sleutelset (met of zonder sessiebestand) | De hoofdsleutel om de set te openen ontbreekt. De app valt terug op `MemorySessionStore` en bewaart de sessie nooit meer. Dat herstelt **niet** vanzelf.                             |
 | Geen van beide                              | Er is niets om te mislukken. Dit is het doel.                                                                                                                                        |
 
-**In de code:** `../../../android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml`,
+**In de code:** `android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml`,
 `android/src/AndroidManifest.xml`.
 
 **Bron:** Android-documentatie "Back up user data with Auto Backup".
@@ -244,7 +244,7 @@ niet. Dat is een bewuste keuze van Eva (12 november, FTD §11.3 en §19.1).
 **Algemene reden (niet uit het FTD):** een release-build mag geen certificaat vertrouwen waarvan de sleutel op laptops
 van ontwikkelaars staat.
 
-**In de code:** `../../../server/resources/application.yaml`, `android/res/xml/network_security_config.xml`,
+**In de code:** `server/resources/application.yaml`, `android/res/xml/network_security_config.xml`,
 `android/res/raw/restpartijen.crt` (nog te maken).
 
 ---
@@ -282,7 +282,7 @@ Je hebt het bericht met instructies naar Eva en Stefan gestuurd.
 sleutel of wachtwoord in een commit is dus gelekt. De ingeleverde zip mag ook geen `.env` bevatten (FTD §16.5). Daarom:
 
 - staat de keystore buiten de projectmap;
-- negeert je `../../../.gitignore` keystore- en sleutelbestanden (`.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem`),
+- negeert je `.gitignore` keystore- en sleutelbestanden (`.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem`),
   maar **niet** `.crt`, want dat gaat in de app;
 - check je vóór elke commit `git status` en voeg je bestanden één voor één toe.
 
@@ -357,4 +357,4 @@ is.
 plek, dus ze zien er overal hetzelfde uit (A-28). De taal komt als parameter binnen (het scherm geeft de taal van het
 toestel mee), zodat de functie puur en makkelijk te testen blijft.
 
-**In de code:** `../../../shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.
+**In de code:** `shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.

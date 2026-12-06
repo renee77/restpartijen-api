@@ -125,7 +125,7 @@ Start na: de startsessie van 14 november
   Verwacht: elke paragraaf zegt wat het draaiboek ervan zegt. Zo niet, dan gaat het naar de open vragen.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|A-Eva]])
 
-- [ ] **Zoek in `../../../libs.versions.toml` en `shared/module.yaml` op welke versies van Ktor en Koin op `main`
+- [ ] **Zoek in `libs.versions.toml` en `shared/module.yaml` op welke versies van Ktor en Koin op `main`
   staan.**
   Waarom: de volgende stap controleert de documentatie van precies die versies.
   (aanvulling, [[#A3 Versies en documentatie nakijken|A3]])
@@ -181,7 +181,7 @@ Raakt: `shared/src/.../AppModule.kt`, `shared/src/.../<feature>/<Feature>Module.
 ### To-do
 
 - [x] **Proef: `expect`/`actual` tussen `src/` en `src@android/`.** Werkt in de build, maar IntelliJ kleurt het rood;
-  daarom niet gebruikt (`../../../docs/tooling-issues`).
+  daarom niet gebruikt (`docs/tooling-issues/`).
 - [x] **Een Koin-module per feature, `appModule` met `includes()`, `platformModule` in `src@android/`, strenge modus.**
   (A-29)
 - [x] **`AppModuleTest`: `verify()` en `noTypeIsDefinedTwice`, allebei één keer rood geweest.**
@@ -197,7 +197,7 @@ Raakt: `shared/src/.../AppModule.kt`, `shared/src/.../<feature>/<Feature>Module.
 ## Phase 1 — E5 en E1: de fout van de API en de `HttpClient`
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E1]], [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E5]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/network`, `shared/src/nl/restpartijen/app/core/CoreModule.kt`,
+Raakt: `shared/src/nl/restpartijen/app/core/network/`, `shared/src/nl/restpartijen/app/core/CoreModule.kt`,
 `shared/module.yaml`, `shared/test/nl/restpartijen/app/core/network/`
 Start na: phase 0. Stefan en Lonneke wachten op deze phase; doe haar dus eerst.
 
@@ -212,11 +212,11 @@ Start na: phase 0. Stefan en Lonneke wachten op deze phase; doe haar dus eerst.
   Waarom: Stefan zet deze vorm in GB-2 om naar een melding.
   Verwacht: de test is groen. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E5]])
 
-- [ ] **Voeg aan `../../../shared/module.yaml` toe wat E1 nog nodig heeft: `$ktor.client.okhttp`,
+- [ ] **Voeg aan `shared/module.yaml` toe wat E1 nog nodig heeft: `$ktor.client.okhttp`,
   `$ktor.client.contentNegotiation`, `$ktor.serialization.kotlinx.json` en `$ktor.client.logging`.**
   Waarom: Lonneke zette `settings.ktor` (3.6.0), `$ktor.client.core` en `$ktor.client.mock` er al in (PR #90). De versie
   komt uit de Ktor-BOM, zoals in de proef (stap 4); geen versie per regel.
-  Als het misgaat: een wijziging in `../../../libs.versions.toml` of `module.yaml` vraagt een review van beide anderen.
+  Als het misgaat: een wijziging in `libs.versions.toml` of `module.yaml` vraagt een review van beide anderen.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E1]])
 
 - [ ] **Schrijf de test met `MockEngine`: een goed antwoord wordt uitgelezen, ook met een veld dat het model niet
@@ -336,7 +336,7 @@ en Chain of Responsibility zelf toepassen, bijvoorbeeld met een eigen plugin. Zo
 ## Phase 2 — E2 en E3: het adres en de netwerkregels
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E2]], [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E3]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/network`, `android/src/AndroidManifest.xml`,
+Raakt: `shared/src/nl/restpartijen/app/core/network/`, `android/src/AndroidManifest.xml`,
 `android/res/xml/network_security_config.xml`
 Start na: phase 1
 
@@ -368,7 +368,7 @@ Start na: phase 1
   ([[draaiboek-sessie-2-android#Eerst beslissen (vóór iemand begint)|beslissing 5]])
 
 - [ ] **Draai `./kotlin clean`, bouw opnieuw en controleer met `aapt2` of de permissies en de regels in de APK zitten.**
-  Waarom: zonder `clean` komt een wijziging in het manifest of in `../../../android/res` niet in de app. Dat is de
+  Waarom: zonder `clean` komt een wijziging in het manifest of in `android/res/` niet in de app. Dat is de
   valkuil uit de proef.
   Verwacht: beide permissies en de netwerkregels staan in de uitvoer.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E3]])
@@ -380,7 +380,7 @@ Start na: phase 1
 
 ### DoD
 
-- [ ] Zoeken op `10.0.2.2` in `../../../shared` geeft één treffer. Bewijs: de zoekuitvoer.
+- [ ] Zoeken op `10.0.2.2` in `shared/` geeft één treffer. Bewijs: de zoekuitvoer.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E2]])
 - [ ] De permissies en de netwerkregels zitten in de APK. Bewijs: de uitvoer van `aapt2`.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E3]])
@@ -392,7 +392,7 @@ Start na: phase 1
 ## Phase 3 — E4: loggen alleen in debug
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E4]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/network`
+Raakt: `shared/src/nl/restpartijen/app/core/network/`
 Start na: phase 2
 
 ### To-do
@@ -423,7 +423,7 @@ Start na: phase 2
 ## Phase 4 — E6: de afspraak voor Koin
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E6]]
-Raakt: `../../../shared/src/nl/restpartijen/app/core/CoreModule.kt`, `shared/test/nl/restpartijen/app/`
+Raakt: `shared/src/nl/restpartijen/app/core/CoreModule.kt`, `shared/test/nl/restpartijen/app/`
 Start na: phase 1. De vorm van Koin is besloten en gebouwd in E0 (A-29).
 
 ### To-do
@@ -451,7 +451,7 @@ Start na: phase 1. De vorm van Koin is besloten en gebouwd in E0 (A-29).
 ## Phase 5 — E7: jouw eigen voorbeeld
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E7]]
-Raakt: `../../../shared/test/nl/restpartijen/app/product/data` en `shared/test/nl/restpartijen/app/core/network/` (A5)
+Raakt: `shared/test/nl/restpartijen/app/product/data/` en `shared/test/nl/restpartijen/app/core/network/` (A5)
 Start na: phase 1 en beslissing 1
 
 ### To-do
@@ -500,12 +500,12 @@ Start na: phase 1 en beslissing 1
 ## Phase 6 — E8: de coverage-meting (GB-7)
 
 Basis: [[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]]
-Raakt: `../../../coverage-shared.sh`, `coverage-shared.bat`, de README of een korte uitleg
+Raakt: `coverage-shared.sh`, `coverage-shared.bat`, de README of een korte uitleg
 Start na: phase 0. Deze phase wacht nergens op.
 
 ### To-do
 
-- [ ] **Draai `./coverage-shared.sh` op `main` en open `../../../build/coverage/shared/index.html`.**
+- [ ] **Draai `./coverage-shared.sh` op `main` en open `build/coverage/shared/index.html`.**
   Waarom: je controleert dat het script na de startsessie nog werkt, met de packages van het FTD.
   Verwacht: een rapport met een percentage per klasse.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
@@ -522,7 +522,7 @@ Start na: phase 0. Deze phase wacht nergens op.
 
 ### DoD
 
-- [ ] Het rapport bestaat op Linux en op Windows. Bewijs: het bestand `../../../build/coverage/shared/index.html` op
+- [ ] Het rapport bestaat op Linux en op Windows. Bewijs: het bestand `build/coverage/shared/index.html` op
   beide. ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
 - [ ] De uitleg staat op een plek die Stefan en Lonneke kunnen lezen.
   ([[draaiboek-sessie-2-android#A-Eva. Data- en netwerklaag en coverage (GB-1, GB-7)|E8]])
@@ -584,7 +584,7 @@ Start na: phase 7
 ## Phase 9 — De sessie
 
 Basis: [[draaiboek-sessie-2-android#Deel C — De sessie|Deel C]]
-Raakt: `../../../shared/src/nl/restpartijen/app/example`, het FTD
+Raakt: `shared/src/nl/restpartijen/app/example/`, het FTD
 Start na: phase 8, en de datum van sessie 2
 
 ### To-do
