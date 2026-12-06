@@ -3,6 +3,7 @@ package nl.restpartijen.app.core.network
 import io.ktor.client.call.body
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.RedirectResponseException
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
@@ -71,12 +72,24 @@ class HttpClientTest {
         assertEquals(ErrorResponseDto("NOT_FOUND", "Item not found"), error.response.body<ErrorResponseDto>())
     }
 
-    // Built from ApiConfig on purpose: the test must keep passing when HOST changes for a real phone.
+    // The client holds no address of its own: it sends to the host it was given (testApiConfig here, the
+    // emulator's address in the Android app). The URL is written out, so the port and the path are checked too.
     @Test
-    fun sendsARelativePathToTheApiBaseUrl() = runTest {
+    fun sendsARelativePathToTheApiAddressItWasGiven() = runTest {
         clientAnswering().get("products")
 
-        assertEquals("${ApiConfig.BASE_URL}products", lastRequest?.url.toString())
+        assertEquals("https://api.example.test:8443/api/v1/products", lastRequest?.url.toString())
+    }
+
+    // The time-outs of the quality scenario "Geen netwerk": 5 s to connect, 15 s for the whole request (FTD §8.7).
+    // HttpTimeout hands them to the engine with every request, so the test reads them there instead of waiting.
+    @Test
+    fun givesEveryRequestTheTimeoutsOfTheApp() = runTest {
+        clientAnswering().get("products")
+
+        val timeouts = lastRequest?.getCapabilityOrNull(HttpTimeoutCapability)
+        assertEquals(5_000, timeouts?.connectTimeoutMillis)
+        assertEquals(15_000, timeouts?.requestTimeoutMillis)
     }
 
     // SessionAuthorization itself is tested in SessionAuthorizationTest; these two check that it is installed
@@ -113,10 +126,10 @@ class HttpClientTest {
     }
 
     // The same host and port as the API, but the other protocol: http if the API is https, and the other way round.
-    // Built from ApiConfig, so the test keeps working when the API gets https.
+    // Built from testApiConfig, so the test keeps working if the protocol of the API changes.
     @Test
     fun sendsNoTokenOverTheOtherProtocol() = runTest {
-        val apiUrl = Url(ApiConfig.BASE_URL)
+        val apiUrl = Url(testApiConfig.baseUrl)
         val otherProtocol = if (apiUrl.protocol == URLProtocol.HTTPS) URLProtocol.HTTP else URLProtocol.HTTPS
         val otherUrl = URLBuilder(apiUrl).apply { protocol = otherProtocol }.buildString()
 

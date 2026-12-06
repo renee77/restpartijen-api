@@ -56,8 +56,8 @@ class HttpClientLoggingTest {
         clientAnswering().get("products")
 
         assertEquals(2, recorder.lines.size, log())
-        assertEquals("--> GET ${ApiConfig.BASE_URL}products", recorder.lines[0])
-        assertTrue(recorder.lines[1].startsWith("<-- 200 OK ${ApiConfig.BASE_URL}products ("), recorder.lines[1])
+        assertEquals("--> GET ${testApiConfig.baseUrl}products", recorder.lines[0])
+        assertTrue(recorder.lines[1].startsWith("<-- 200 OK ${testApiConfig.baseUrl}products ("), recorder.lines[1])
     }
 
     // The worst leaks: the token in a header, the password in a request body, a token in a response body.
@@ -91,8 +91,8 @@ class HttpClientLoggingTest {
         assertFailsWith<ClientRequestException> { client.get("reservations") }
 
         assertEquals(2, recorder.lines.size, log())
-        assertEquals("--> GET ${ApiConfig.BASE_URL}reservations", recorder.lines[0])
-        assertTrue(recorder.lines[1].startsWith("<-- 401 Unauthorized ${ApiConfig.BASE_URL}reservations ("), log())
+        assertEquals("--> GET ${testApiConfig.baseUrl}reservations", recorder.lines[0])
+        assertTrue(recorder.lines[1].startsWith("<-- 401 Unauthorized ${testApiConfig.baseUrl}reservations ("), log())
         assertFalse(log().contains("UNAUTHORIZED"), "the error body is in the log:\n${log()}")
     }
 
@@ -104,7 +104,7 @@ class HttpClientLoggingTest {
         assertFailsWith<IOException> { client.get("products") }
 
         assertEquals(2, recorder.lines.size, log())
-        assertEquals("--> GET ${ApiConfig.BASE_URL}products", recorder.lines[0])
+        assertEquals("--> GET ${testApiConfig.baseUrl}products", recorder.lines[0])
         assertTrue(recorder.lines[1].startsWith("<-- HTTP FAILED: "), log())
     }
 

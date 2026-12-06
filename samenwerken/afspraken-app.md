@@ -4,7 +4,7 @@ Eén overzicht van wat we samen hebben afgesproken voor de app: de besluiten uit
 
 Stand: 22 november 2026. Bijwerken: één keer per week, na de samenkomst op zaterdag.
 
-Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_6.md`, tabel "Besluiten") en `docs/besluiten-ftd-app.md`.
+Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_7.md`, tabel "Besluiten") en `docs/besluiten-ftd-app.md`.
 
 ## Besluiten uit het FTD
 

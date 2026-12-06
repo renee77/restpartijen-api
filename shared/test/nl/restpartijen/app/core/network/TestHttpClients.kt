@@ -7,6 +7,10 @@ import io.ktor.client.plugins.logging.Logger
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.FakeSessionStore
 
+// The address of the API in tests. A name that cannot exist (.test is reserved), so a test can never reach a real
+// server, and no test depends on the address the Android app uses.
+val testApiConfig = ApiConfig(host = "api.example.test")
+
 /**
  * Builds the real HttpClient of the app (createHttpClient) on a MockEngine, and closes every client it built.
  *
@@ -21,7 +25,7 @@ class TestHttpClients {
 
     /** A client of the app that sends every request to [handler] instead of the network. */
     fun create(session: Session? = null, logger: Logger? = null, handler: MockRequestHandler): HttpClient =
-        createHttpClient(MockEngine(handler), FakeSessionStore(session), logger).also { clients += it }
+        createHttpClient(MockEngine(handler), FakeSessionStore(session), testApiConfig, logger).also { clients += it }
 
     /** Closes every client and its engine: a client does not close an engine it was given (manageEngine = false). */
     fun close() {

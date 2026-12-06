@@ -11,7 +11,7 @@ The restpartijenplatform (proftaak, AI-powered software development). The reposi
 Design documents in `docs/`:
 
 - Web API: `docs/FTD-restpartijen-webapi-v3_0.md`, with the architecture decisions in `docs/adr/`.
-- App: `docs/FTD-restpartijen-android-app-v2_6.md`, with the background of its decisions in `docs/besluiten-ftd-app.md`.
+- App: `docs/FTD-restpartijen-android-app-v2_7.md`, with the background of its decisions in `docs/besluiten-ftd-app.md`.
 - Tooling: known problems with the Kotlin Toolchain and IntelliJ, with workarounds, in `docs/tooling-issues/`.
 
 ## Requirements
@@ -30,7 +30,7 @@ On Windows: `kotlin.bat run -m server`. It needs the environment variables from 
 
 The app: start an emulator and choose *Run 'android'* in IntelliJ. `./kotlin build` builds the app but does not install it.
 
-The app reaches the server at `https://10.0.2.2:8443`, the emulator's address for your laptop (see Https below). On a real phone, change `HOST` in `shared/src/nl/restpartijen/app/core/network/ApiConfig.kt`, use a certificate that is valid for that address, and build again.
+The app reaches the server at `https://10.0.2.2:8443`, the emulator's address for your laptop (see Https below). On a real phone, change the host of `ApiConfig` in `shared/src@android/nl/restpartijen/app/core/CorePlatformModule.kt`, use a certificate that is valid for that address, and build again.
 
 After a change in only `android/src/AndroidManifest.xml` or in `android/res/`, the build still uses the old files. Stop the server, run `./kotlin clean` and build again. `clean` wipes the whole project, including the server.
 
