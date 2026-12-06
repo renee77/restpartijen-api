@@ -44,7 +44,11 @@ import shared.generated.resources.permission_not_now
  * @param modifier applied to the whole screen.
  */
 @Composable
-fun PermissionExplanationScreen(onAskAgain: (() -> Unit)?, onNotNow: () -> Unit, modifier: Modifier = Modifier) {
+fun LocalNetworkPermissionExplanationScreen(
+    onAskAgain: (() -> Unit)?,
+    onNotNow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             // The app draws edge-to-edge (MainActivity) and this screen has no Scaffold, so it keeps its content

@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
  * Shows [content] when the app may use the local network, or when the user chose "Niet nu".
  * In that last case [content] has no network access and must cope with network errors (FTD §11.2, §15).
  * Android 16 and lower always pass. On Android 17 and higher [nextPermissionStep] decides
- * what to show: the app, Android's permission dialog, or [PermissionExplanationScreen].
+ * what to show: the app, Android's permission dialog, or [LocalNetworkPermissionExplanationScreen].
  * When the user comes back from the phone's settings, the gate checks again.
  */
 @Composable
@@ -82,13 +82,13 @@ fun LocalNetworkPermissionGate(content: @Composable () -> Unit) {
             LaunchedEffect(Unit) { askAndroid() }
         }
 
-        PermissionStep.ExplainAndAskAgain -> PermissionExplanationScreen(
+        PermissionStep.ExplainAndAskAgain -> LocalNetworkPermissionExplanationScreen(
             onAskAgain = { askAndroid() },
             onNotNow = { state.onNotNow() },
         )
 
         // No onAskAgain: Android no longer shows its dialog, so the screen says where to turn it on.
-        PermissionStep.ExplainWhereToTurnOn -> PermissionExplanationScreen(
+        PermissionStep.ExplainWhereToTurnOn -> LocalNetworkPermissionExplanationScreen(
             onAskAgain = null,
             onNotNow = { state.onNotNow() },
         )
