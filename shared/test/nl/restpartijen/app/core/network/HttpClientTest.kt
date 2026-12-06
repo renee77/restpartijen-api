@@ -3,6 +3,7 @@ package nl.restpartijen.app.core.network
 import io.ktor.client.call.body
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.RedirectResponseException
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
@@ -78,6 +79,17 @@ class HttpClientTest {
         clientAnswering().get("products")
 
         assertEquals("https://api.example.test:8443/api/v1/products", lastRequest?.url.toString())
+    }
+
+    // The time-outs of the quality scenario "Geen netwerk": 5 s to connect, 15 s for the whole request (FTD §8.7).
+    // HttpTimeout hands them to the engine with every request, so the test reads them there instead of waiting.
+    @Test
+    fun givesEveryRequestTheTimeoutsOfTheApp() = runTest {
+        clientAnswering().get("products")
+
+        val timeouts = lastRequest?.getCapabilityOrNull(HttpTimeoutCapability)
+        assertEquals(5_000, timeouts?.connectTimeoutMillis)
+        assertEquals(15_000, timeouts?.requestTimeoutMillis)
     }
 
     // SessionAuthorization itself is tested in SessionAuthorizationTest; these two check that it is installed
