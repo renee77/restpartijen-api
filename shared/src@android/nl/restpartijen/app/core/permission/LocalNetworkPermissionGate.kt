@@ -13,11 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -40,56 +37,42 @@ fun LocalNetworkPermissionGate(content: @Composable () -> Unit) {
     // such as in a preview.
     val activity = LocalActivity.current
 
-    // Facts Android knows. They live in state, so the gate redraws when they change,
-    // for example after the user answered Android's dialog. Plain remember is enough:
-    // they are read from Android again, so they do not need to survive rotation.
-    var granted by remember { mutableStateOf(context.hasLocalNetworkAccess()) }
-    var showRationale by remember { mutableStateOf(activity.shouldShowLocalNetworkRationale()) }
+    // The two facts Android knows, read once when the gate is built. Plain remember is enough:
+    // after a rotation, or when Android cleared the app, the gate is built again and reads them again.
+    val grantedAtStart = remember { context.hasLocalNetworkAccess() }
+    val showRationaleAtStart = remember { activity.shouldShowLocalNetworkRationale() }
 
-    // Facts the gate keeps itself, both false when the app starts:
-    // - alreadyAsked: Android's dialog has been shown during this run.
-    // - notNow: the user chose "Niet nu" on the explanation screen.
-    // mutableStateOf makes Compose redraw the gate when a value changes.
-    // rememberSaveable keeps the value across redraws and when the screen rotates.
-    // `by` lets us write `notNow` instead of `notNow.value`.
-    var alreadyAsked by rememberSaveable { mutableStateOf(false) }
-    var notNow by rememberSaveable { mutableStateOf(false) }
-
-    // True while Android's dialog is open. After a rotation the AskSystem effect below runs
-    // again, and a fast double tap on "Opnieuw vragen" calls askAndroid() twice; without this
-    // flag either would start a second dialog on top of the first.
-    var dialogOpen by rememberSaveable { mutableStateOf(false) }
-
-    // Starts Android's permission dialog. The lambda runs when the user has answered it:
-    // the dialog has now been shown, and Android tells whether the permission was granted.
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        dialogOpen = false
-        alreadyAsked = true
-        granted = isGranted
-        showRationale = activity.shouldShowLocalNetworkRationale()
+    // Everything the gate knows and remembers, and the logic around it, lives in PermissionRequestState,
+    // which a JVM test can check. This composable only passes on what Android says and draws the step.
+    // rememberSaveable with the saver keeps what the gate remembers itself (asked before, "Niet nu",
+    // an open dialog) across a rotation; the saver gets the two fresh facts from Android.
+    val state = rememberSaveable(saver = PermissionRequestState.saver(grantedAtStart, showRationaleAtStart)) {
+        PermissionRequestState(grantedAtStart, showRationaleAtStart)
     }
 
+    // Starts Android's permission dialog. The lambda runs when the user has answered it:
+    // Android tells whether the permission was granted, and the rationale is read again.
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        state.onDialogAnswered(granted = isGranted, showRationale = activity.shouldShowLocalNetworkRationale())
+    }
+
+    // After a rotation the AskSystem effect below runs again, and a fast double tap on "Opnieuw vragen"
+    // asks twice. tryOpenDialog() is false while a dialog is open, so no second one starts on top of it.
     fun askAndroid() {
-        if (dialogOpen) return
-        dialogOpen = true
-        launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        if (state.tryOpenDialog()) launcher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
     }
 
     // Runs every time the app comes back to the front (resume), for example from the phone's
     // settings, where the user may have turned the permission on (FTD §15, rule 2). Reading the
     // facts again changes the state, so the gate redraws and opens the app by itself.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        granted = context.hasLocalNetworkAccess()
-        showRationale = activity.shouldShowLocalNetworkRationale()
+        state.onResumed(
+            granted = context.hasLocalNetworkAccess(),
+            showRationale = activity.shouldShowLocalNetworkRationale(),
+        )
     }
 
-    val facts = PermissionFacts(
-        granted = granted,
-        notNow = notNow,
-        showRationale = showRationale,
-        alreadyAsked = alreadyAsked,
-    )
-    when (nextPermissionStep(facts)) {
+    when (nextPermissionStep(state.facts)) {
         PermissionStep.ShowApp -> content()
 
         // Launching during composition crashes, so it runs in an effect. Behind Android's dialog
@@ -101,13 +84,13 @@ fun LocalNetworkPermissionGate(content: @Composable () -> Unit) {
 
         PermissionStep.ExplainAndAskAgain -> PermissionExplanationScreen(
             onAskAgain = { askAndroid() },
-            onNotNow = { notNow = true },
+            onNotNow = { state.onNotNow() },
         )
 
         // No onAskAgain: Android no longer shows its dialog, so the screen says where to turn it on.
         PermissionStep.ExplainWhereToTurnOn -> PermissionExplanationScreen(
             onAskAgain = null,
-            onNotNow = { notNow = true },
+            onNotNow = { state.onNotNow() },
         )
     }
 }
