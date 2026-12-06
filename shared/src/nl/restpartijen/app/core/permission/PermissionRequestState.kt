@@ -1,14 +1,30 @@
 package nl.restpartijen.app.core.permission
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 /**
  * What a permission gate remembers while it asks for one runtime permission. It holds no Android code, so a plain
  * JVM test can check it; the gate itself talks to Android and passes on what it hears.
  *
  * A plain state holder class, as Google advises for UI logic that has outgrown its composable (Android Developers,
  * "State holders and UI state"). Not a ViewModel: the facts come from the permissions API, which belongs to the UI.
+ *
+ * @param granted whether the permission is granted now, read from Android by the gate.
+ * @param showRationale Android's shouldShowRequestPermissionRationale now, read by the gate.
  */
-class PermissionRequestState {
-    // True while Android's dialog is open.
+class PermissionRequestState(granted: Boolean, showRationale: Boolean) {
+    /**
+     * What the gate knows right now; [nextPermissionStep] picks the next step from it. Held in Compose state, so
+     * the gate redraws when a fact changes. Only this class changes it.
+     */
+    var facts by mutableStateOf(
+        PermissionFacts(granted = granted, notNow = false, showRationale = showRationale, alreadyAsked = false),
+    )
+        private set
+
+    // True while Android's dialog is open. Not Compose state: nothing on the screen depends on it.
     private var dialogOpen = false
 
     /**
@@ -19,5 +35,15 @@ class PermissionRequestState {
         if (dialogOpen) return false
         dialogOpen = true
         return true
+    }
+
+    /**
+     * Call this when Android delivers the user's answer to its dialog. The dialog is closed again and has now been
+     * shown during this run. [granted] is the answer; [showRationale] is read from Android after the answer,
+     * because a denial changes it.
+     */
+    fun onDialogAnswered(granted: Boolean, showRationale: Boolean) {
+        dialogOpen = false
+        facts = facts.copy(granted = granted, showRationale = showRationale, alreadyAsked = true)
     }
 }
