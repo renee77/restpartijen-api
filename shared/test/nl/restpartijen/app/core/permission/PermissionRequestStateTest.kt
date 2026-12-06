@@ -49,4 +49,44 @@ class PermissionRequestStateTest {
 
         assertTrue(state.tryOpenDialog())
     }
+
+    // The user turned the permission on in the phone's settings and comes back (FTD §15, rule 2).
+    @Test
+    fun readsTheFactsFromAndroidAgainWhenTheAppComesBack() {
+        state.onResumed(granted = true, showRationale = false)
+
+        val expected = PermissionFacts(granted = true, notNow = false, showRationale = false, alreadyAsked = false)
+        assertEquals(expected, state.facts)
+    }
+
+    // Coming back changes only what Android knows. The gate still knows that it asked during this run; without
+    // that, it would open Android's dialog again instead of saying where to turn the permission on.
+    @Test
+    fun keepsWhatItRemembersItselfWhenTheAppComesBack() {
+        state.tryOpenDialog()
+        state.onDialogAnswered(granted = false, showRationale = false)
+
+        state.onResumed(granted = false, showRationale = false)
+
+        val expected = PermissionFacts(granted = false, notNow = false, showRationale = false, alreadyAsked = true)
+        assertEquals(expected, state.facts)
+    }
+
+    // Only the answer closes the dialog. Coming back does not, so no second dialog can open on top of the first.
+    @Test
+    fun keepsTheDialogOpenWhenTheAppComesBack() {
+        state.tryOpenDialog()
+
+        state.onResumed(granted = false, showRationale = false)
+
+        assertFalse(state.tryOpenDialog())
+    }
+
+    @Test
+    fun remembersNotNow() {
+        state.onNotNow()
+
+        val expected = PermissionFacts(granted = false, notNow = true, showRationale = false, alreadyAsked = false)
+        assertEquals(expected, state.facts)
+    }
 }

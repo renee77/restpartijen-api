@@ -46,4 +46,21 @@ class PermissionRequestState(granted: Boolean, showRationale: Boolean) {
         dialogOpen = false
         facts = facts.copy(granted = granted, showRationale = showRationale, alreadyAsked = true)
     }
+
+    /**
+     * Call this every time the app comes back to the front, for example from the phone's settings, where the user
+     * may have turned the permission on (FTD §15, rule 2). Only the two facts Android knows are read again; what
+     * the gate remembers itself (asked before, "Niet nu", an open dialog) stays as it is.
+     */
+    fun onResumed(granted: Boolean, showRationale: Boolean) {
+        facts = facts.copy(granted = granted, showRationale = showRationale)
+    }
+
+    /**
+     * Call this when the user chooses "Niet nu" on the explanation screen. The app then opens without the
+     * permission. Android does not know about this choice, so it is not a denial.
+     */
+    fun onNotNow() {
+        facts = facts.copy(notNow = true)
+    }
 }
