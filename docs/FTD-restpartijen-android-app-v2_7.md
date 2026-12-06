@@ -24,7 +24,7 @@ description: "Ontwerp van de app (Kotlin Multiplatform met Compose Multiplatform
 
 # Restpartijenplatform — Functioneel Technisch Ontwerp app
 
-> **Leeswijzer.** Dit is het ontwerp van deel 2 van de proftaak: de app. Vanaf v2.0 is de app een Kotlin Multiplatform-project met Compose Multiplatform, met Android als target (A-03). Het is een los document naast het *Functioneel Technisch Ontwerp Web API* versie 3.0 (hierna: [[FTD-restpartijen-webapi-v3_0|FTD v3]]). Alles wat de API al vastlegt, staat hier niet opnieuw; FTD v3 wordt niet meer gewijzigd, en wat er aan de API verandert, staat in §12 (A-18). Een verwijzing als "[[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API|FTD v3 §18.4]]" wijst naar dat document. Het ontwerp groeit per feature mee: een feature is pas af als haar deel in dit document af is (A-02).
+> **Leeswijzer.** Dit is het ontwerp van deel 2 van de proftaak: de app. Vanaf v2.0 is de app een Kotlin Multiplatform-project met Compose Multiplatform, met Android als target (A-03). Het is een los document naast het *Functioneel Technisch Ontwerp Web API* versie 3.0 (hierna: [[FTD-restpartijen-webapi-v3_0|FTD v3]]). Alles wat de API al vastlegt, staat hier niet opnieuw; FTD v3 wordt niet meer gewijzigd, en wat er aan de API verandert, staat in §12 (A-18). Een verwijzing als "[[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API|FTD v3 §18.4]]" wijst naar dat document. Het ontwerp groeit per feature mee: een feature is pas af als haar deel in dit document af is (A-02). Links naar andere notities dan FTD v3 en [[besluiten-ftd-app]] wijzen naar vaultnotities van Eva; die staan niet in de repository.
 
 ## Documentbeheer
 
@@ -37,7 +37,7 @@ description: "Ontwerp van de app (Kotlin Multiplatform met Compose Multiplatform
 | Status | Concept. De besluiten van de startsessie van 14 november 2026 en het nalopen van het draaiboek van sessie 2 (15 november) zijn verwerkt, en ook de wijzigingen van week 3 met de aanvullingen van Lonneke en Stefan (1 december) en die van week 4 met de input van Lonneke en Stefan (6 december) |
 | Classificatie | Intern (schoolproject) |
 | Module | AI-powered software development, periode 2, LU1 |
-| Akkoord | Besluiten A-01 t/m A-19: profgroep en vakdocent, 7 t/m 10 november 2026. A-20 t/m A-28: profgroep, startsessie 14 november 2026. A-29 en A-30: Eva, 15 november 2026. A-31 t/m A-33: Stefan, met Eva (A-31) en Lonneke (A-32), 15 en 22 november 2026. A-34: Stefan, met Eva, 3 december 2026. Het document zelf: nog door Stefan en Lonneke te lezen |
+| Akkoord | Besluiten A-01 t/m A-19: profgroep en vakdocent, 7 t/m 10 november 2026 (A-13, A-14 en A-19 aangepast door Eva, 12 november). A-20 t/m A-28: profgroep, startsessie 14 november 2026. A-29 en A-30: Eva, 15 november 2026. A-31 t/m A-33: Stefan, met Eva (A-31) en Lonneke (A-32), 15 en 22 november 2026. A-34: Stefan, met Eva, 3 december 2026. Het document zelf: nog door Stefan en Lonneke te lezen |
 | Hoort bij | [[FTD-restpartijen-webapi-v3_0\|FTD v3]]; [[besluiten-ftd-app]] |
 
 ## Revisiehistorie
@@ -55,11 +55,11 @@ description: "Ontwerp van de app (Kotlin Multiplatform met Compose Multiplatform
 | 2.4 | 2026-11-14 | Door Eva samen met Claude | Besluiten van de startsessie van 14 november verwerkt ([[draaiboek-startsessie-android-v2]]; gebouwd in PR #88). Nieuw: A-20 t/m A-28 (beslispunten 1, 3, 4, 5, 7, 8, 9 en 10, en de vorm van K-A3). Bevestigd: A-13 en de antwoorden op O-7. Ingevuld: A-15 (design patterns). Geraakt: §5.7, §8.3, §8.5, §8.6, §8.8, §9, §11.2, §16.3 en §19.2 |
 | 2.5 | 2026-11-15 | Door Eva samen met Claude | Keuzes bij het nalopen van het draaiboek van sessie 2 ([[draaiboek-sessie-2-android]]) en de review van de Koin-opzet verwerkt: A-29 (een Koin-module per feature, Android-code in `platformModule`, strenge modus tegen dubbele definities), A-30 (token en `401` via de eigen plugin `SessionAuthorization`), de eigenaren van `formatPrice` en van de toestemming voor het lokale netwerk, O-16 afgehandeld en O-17 nieuw. Geraakt: §8.3, §8.6, §8.8, §9, §11.4, §16.1 en §19.2 |
 | 2.6 | 2026-12-01 | Door Eva samen met Claude | Wijzigingen van week 3 verwerkt ([[ftd-wijzigingen-week3]]), met de aanvullingen van Lonneke en Stefan. Nieuw: A-31 (omzetten naar `ApiResult`; O-17 afgehandeld), A-32 (tijdelijk inlogscherm) en A-33 (tabs per rol). Aangepast: A-23 (de navigatie van de app in een eigen package, #129), A-28 (`formatPrice` krijgt de taal mee; duizendtallen gegroepeerd), A-29 (`debugModule`; de echte `SessionStore` in Koin) en A-30 (geen redirects; wanneer een `401` de sessie wist). Verder: Kotlin Toolchain 0.14.1, de vraag om toestemming voor het lokale netwerk bij de start (`core/permission`), logging alleen in debug (O-14 deels beantwoord), de opbouw van de sessie-opslag, en tussenruimte, knoppen en kleurrollen in het thema. De regel over het AI-logboek vervalt uit §7. W-A1 (https) is afgesloten na PR #134: §11.3, §12, §12.1, §16.3, R-A6 en O-14 volgen wat is gebouwd. §5.6 (uitloggen) en §1.4 (navigatie per rol) passen nu bij A-33. Sessie 2 is op 5 december (§9). De bronnen van week 3 staan in §20. GB-7 in §9 was al op 29 november bijgewerkt (PR #132, #133). Geraakt: §1.4, §5.6, §7, §8.3, §8.6, §8.8, §9, §11.1, §11.3, §11.4, §12, §13, §15, §16.1, §16.2, §16.3, §16.6, §17, §19.2 en §20 |
-| 2.7 | 2026-12-06 | Door Eva samen met Claude | Wijzigingen van week 4 verwerkt ([[ftd-wijzigingen-week4]]), met de input van Stefan en Lonneke; elke bewering is nagekeken in de code. Nieuw: A-34 (één ingang naar de API: `ApiClient`, PR #144). Aangepast: A-22 (kanttekening: een `200` met onpasbare JSON gooit een exceptie), A-23 (`core.navigation` heet nu `core.route` en houdt ook `LoginRetry`, PR #149), A-27 (`LoginRetry` onthoudt de wachtende actie, PR #145) en A-29 (`debugModule` heeft twee definities; `SessionLogger`, PR #139). Verder: K-A3 beschreven zoals gebouwd (§8.5), de tekst per fout met de naam in `strings.xml` en drie ontbrekende gevallen (§11.2, PR #142), de vormcontrole van de barcode in de ViewModel (§10), logging van de sessieopslag alleen in debug (§16.3, §16.6), aanvullingen op W-A1 (§12.1: de regel alle vier of geen, de typefout in `HTTPS_PORT`, `.gitignore`, de opzet van de test), O-4 (het invullen van de design patterns is geparkeerd, #108; de eis blijft) en O-14 (b). Geraakt: Besluiten, §8.3, §8.5, §10, §11.2, §12.1, §16.3, §16.6, §19.2 en §20 |
+| 2.7 | 2026-12-06 | Door Eva samen met Claude | Wijzigingen van week 4 verwerkt ([[ftd-wijzigingen-week4]]), met de input van Stefan en Lonneke; elke bewering is nagekeken in de code. Nieuw: A-34 (één ingang naar de API: `ApiClient`, PR #144). Aangepast: A-22 (kanttekening: een `200` met onpasbare JSON gooit een exceptie), A-23 (`core.navigation` heet nu `core.route` en houdt ook `LoginRetry`, PR #149), A-27 (`LoginRetry` onthoudt de wachtende actie, PR #145) en A-29 (`debugModule` heeft twee definities; `SessionLogger`, PR #139). Verder: K-A3 beschreven zoals gebouwd (§8.5), de tekst per fout met de naam in `strings.xml` en drie ontbrekende gevallen (§11.2, PR #142), de vormcontrole van de barcode in de ViewModel (§10), logging van de sessieopslag alleen in debug (§16.3, §16.6), aanvullingen op W-A1 (§12.1: de regel alle vier of geen, de typefout in `HTTPS_PORT`, `.gitignore`, de opzet van de test), O-4 (het invullen van de design patterns is geparkeerd, #108; de eis blijft) en O-14 (b). Daarna nagelezen op interne consistentie (6 dec): wanneer het token op het toestel blijft (§5.6, §5.7, §10, §15; O-18 nieuw), verlopen termijnen (A-16, O-5, O-7, O-11, O-14, O-15) en de uitloop van fase 1 (§3), de uitzondering voor US-14 (§7), wat een test-ID is (§6), `navigation` in het diagram van §8.3, de tegelserver (§15), O-19 nieuw, en kleine correcties. De lijst met open punten is opgeschoond: open en afgehandeld staan apart, O-14 houdt alleen wat nog openstaat, en O-20 t/m O-25 zijn nieuw: punten die al in de tekst stonden, maar niet in de lijst (tijdelijke code weghalen, melden bij JetBrains, herstel van de sessieopslag, de back-up testen, predictive back en de barcode coderen). Geraakt: Leeswijzer, Documentbeheer, Besluiten, §3, §5.6, §5.7, §6, §7, §8.3, §8.5, §8.8, §9, §10, §11.1, §11.2, §12.1, §15, §16.3, §16.4, §16.6, §19.2 en §20 |
 
 ## Besluiten
 
-De nummering begint bij A-01, zodat zij niet botst met B-01 tot en met B-64 in FTD v3. De onderbouwing per besluit staat in [[besluiten-ftd-app]].
+De nummering begint bij A-01, zodat zij niet botst met B-01 tot en met B-64 in FTD v3. De onderbouwing van A-01 t/m A-12 staat in [[besluiten-ftd-app]] (daar P-1 t/m P-12). Latere besluiten zijn in de tabel zelf onderbouwd.
 
 | # | Onderwerp | Besluit | Wie, wanneer | Status |
 |---|-----------|---------|--------------|--------|
@@ -75,10 +75,10 @@ De nummering begint bij A-01, zodat zij niet botst met B-01 tot en met B-64 in F
 | A-10 | Camera en barcode | CameraX met ML Kit Barcode Scanning, gebundelde variant; niet de Google Code Scanner. Platformcode (§8.8) | Profgroep, 7 nov; akkoord vakdocent, 8 nov | Vast |
 | A-11 | Vingerafdruk | AndroidX Biometric (`BiometricPrompt`); eerste keer met wachtwoord, daarna met vingerafdruk. Platformcode (§8.8) | Profgroep, 7 nov; akkoord vakdocent, 8 nov | Vast |
 | A-12 | GPS en kaart | MapLibre Compose (multiplatform) met `FusedLocationProviderClient` | Vakdocent, september ([[FTD-restpartijen-webapi-v3_0#20. Terugkoppeling van de vakdocent\|FTD v3 §20]]) | Vast |
-| A-13 | Token bewaren | Het token versleuteld bewaren: een DataStore met `datastore-tink`, de sleutel beschermd door de Android Keystore (§16.3). Bewezen in de proef van 12 nov. Er is geen terugval naar onversleuteld bewaren. Lonneke bouwt het (GB-3) | Profgroep, 7 nov; vorm aangepast door Eva, 12 nov (was: Preferences DataStore, met een terugval en beslisdatum 20 dec); optie B voor de vingerafdruk bevestigd door Lonneke, 14 nov (§16.3) | Vast |
+| A-13 | Token bewaren | Het token versleuteld bewaren: een DataStore met `datastore-tink`, de sleutel beschermd door de Android Keystore (§16.3). Bewezen in de proef van 12 nov. Er is geen terugval naar onversleuteld bewaren. Lonneke bouwde het (GB-3, PR #123) | Profgroep, 7 nov; vorm aangepast door Eva, 12 nov (was: Preferences DataStore, met een terugval en beslisdatum 20 dec); optie B voor de vingerafdruk bevestigd door Lonneke, 14 nov (§16.3) | Vast |
 | A-14 | Modules en packages | Zelfde repository. Een gedeelde module (`kmp/lib`, platform Android) met packages per feature, plus een dunne Android-app (`android/app`) (§8.3). Bouwtool en IDE: Kotlin Toolchain in IntelliJ IDEA, op advies van de vakdocent. Terugval: omzetten naar Gradle met ktc-to-gradle | Profgroep, 7 nov; bouwtool vakdocent, 8 nov; twee modules 10 nov (A-03); namen `shared` en `android`: Eva, 12 nov | Vast |
 | A-15 | Design patterns | Ieder kiest 2 patterns (1 in eigen code, 1 herkend in een library), zonder dubbele. MVVM, Repository en DI tellen niet mee. Gekozen: Lonneke State en Builder; Stefan Adapter en Facade; Eva Strategy (barcode scannen of handmatig invoeren) en Chain of Responsibility (de plugins van de Ktor Client). Waar ze in de code komen: [[besluiten-ftd-app#Gekozen design patterns (14 nov)]] | Profgroep, 7 nov; keuze 14 nov | Vast |
-| A-16 | Wireframes | Gegenereerd uit de user stories en [[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API\|FTD v3 §18.4]], daarna door ieder gecontroleerd; klaar vóór 30 nov | Profgroep, 7 nov | Vast; volgt |
+| A-16 | Wireframes | Gegenereerd uit de user stories en [[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API\|FTD v3 §18.4]], daarna door ieder gecontroleerd; klaar vóór 30 nov | Profgroep, 7 nov | Vast; de wireframes zijn klaar (Eva, 6 dec) |
 | A-17 | Testen | Test-driven; unit tests voor ViewModels en repository's, UI-tests op de stateless schermen; sensoren vervangen door nepinvoer; seeddata van de API als testdata (§13) | Eva, 5 nov | Vast |
 | A-18 | FTD v3 bevroren | FTD v3 wordt niet meer gewijzigd en blijft de bron voor de API. Elke wijziging aan de API staat in §12 van dit document, met het nummer van de paragraaf in FTD v3 die erdoor achterhaald is | Eva, 7 nov | Vast |
 | A-19 | Iconen | Standaard: iconen als Android-XML in `composeResources/drawable/`, getoond met `painterResource`. De Valkyrie-plugin (SVG naar `ImageVector` in Kotlin-code) alleen als we het pad in code bewerken. Uitwerking in §8.6 | Advies vakdocent, 10 nov: welke past, hangt af van de use case. Uitgewerkt naar best practice (Eva, 12 nov) | Vast |
@@ -178,7 +178,7 @@ De gebruikersrollen zijn die van de API: afhaler, aanbieder en beheerder ([[FTD-
 | Buffer | 28 dec t/m 10 jan | Uitloop en ziekte; alles af op 10 jan |
 | 3 | 11 t/m 17 jan | Finetunen, demofilm, inleveren |
 
-**Gezamenlijke basis (besluit Eva, 12 nov).** Zaterdag 14 november bouwen we samen de gezamenlijke basis ([[draaiboek-startsessie-android-v2]]). Ongeveer twee weken later heeft ieder het eigen gedeelde deel af (GB-1, GB-2, GB-3, GB-7). Daarna werkt ieder verder op een eigen branch. Dit past binnen fase 1.
+**Gezamenlijke basis (besluit Eva, 12 nov).** Zaterdag 14 november bouwen we samen de gezamenlijke basis ([[draaiboek-startsessie-android-v2]]). Ongeveer twee weken later heeft ieder het eigen gedeelde deel af (GB-1, GB-2, GB-3, GB-7). Daarna werkt ieder verder op een eigen branch. Dit past binnen fase 1. Stand 6 december: het werk aan de basis liep door tot sessie 2 op 5 december (A-23, A-27, A-34; §9), een week na het einde van fase 1.
 
 In periode 1 werd het einde een race tegen de klok. Daarom is de buffer geen werktijd en is een feature pas af als haar deel in dit document af is (A-02). De profgroep overlegt elke zaterdag online en werkt dinsdags samen op school.
 
@@ -246,7 +246,7 @@ De criteria beschrijven wat de app doet. Wat de API teruggeeft, staat in [[FTD-r
 
 ### 5.6 Inloggen en registreren (US-12, US-13 — Lonneke)
 
-- Inloggen met een juist e-mailadres en wachtwoord bewaart het token, de rol en bij een aanbieder het `supplierId`, en gaat terug naar de actie waar de gebruiker mee bezig was.
+- Inloggen met een juist e-mailadres en wachtwoord zet het token, de rol en bij een aanbieder het `supplierId` in de `SessionStore`, en gaat terug naar de actie waar de gebruiker mee bezig was. Of de sessie ook op het toestel blijft staan, hangt af van de vingerafdruk (§5.7).
 - Bij `401` toont de app één melding ("e-mailadres of wachtwoord klopt niet") zonder te zeggen welk veld fout is.
 - Registreren met een wachtwoord korter dan 8 tekens toont de melding bij het veld (`400` met `field`, [[FTD-restpartijen-webapi-v3_0#Besluiten in v3.0|FTD v3 B-56]]); bij `409` meldt de app dat het e-mailadres al bestaat.
 - Na `201` bij registreren logt de app de gebruiker direct in.
@@ -256,7 +256,7 @@ De criteria beschrijven wat de app doet. Wat de API teruggeeft, staat in [[FTD-r
 
 - Bij het openen van de app met een bewaard token vraagt de app om een vingerafdruk; na herkenning is de gebruiker ingelogd zonder wachtwoord.
 - Mislukt de herkenning, of heeft het toestel geen biometrie, dan toont de app het gewone inlogscherm.
-- Na de eerste keer inloggen met het wachtwoord biedt de app de vingerafdruk aan. Zegt de gebruiker ja, dan is meteen een vingerafdruk nodig om het token op te slaan (§16.3). Zegt hij nee, dan bewaart de app het token niet (Lonneke, 14 nov).
+- Na de eerste keer inloggen met het wachtwoord biedt de app de vingerafdruk aan. Zegt de gebruiker ja, dan is meteen een vingerafdruk nodig om het token op te slaan (§16.3). Zegt hij nee, dan bewaart de app het token niet op het toestel: de sessie leeft alleen in het geheugen tot de app sluit (Lonneke, 14 nov; §16.3).
 - Klikt de gebruiker de vraag om een vingerafdruk weg, dan gaat hij verder als bezoeker: zoeken kan zonder inloggen (§2). Een actie die een rol vraagt, opent het inlogscherm (K-A3) (Lonneke, 14 nov).
 - Is het bewaarde token verlopen (`401` bij de eerstvolgende aanroep), dan wist de app het token en vraagt zij om het wachtwoord.
 
@@ -281,6 +281,8 @@ De criteria beschrijven wat de app doet. Wat de API teruggeeft, staat in [[FTD-r
 
 Productdetail is één scherm met één ViewModel, en het scherm is van Lonneke (A-05). De knop "Reserveren" hoort daarom bij haar; wat de knop doet, zit in de `ReservationRepository` van Stefan. Zo gebruikt de ene feature de andere niet rechtstreeks (§8.3, K-A2). Productdetail heeft een eigen repository in `pricing/data`, zodat features los blijven van elkaar (§8.3).
 
+Een test-ID staat voor de groep tests bij die rij (ViewModel en repository), niet voor één test. Het minimum per student staat in §13.
+
 De klassennamen zijn een voorstel. Ieder werkt de eigen rij uit in het klassendiagram van de eigen feature (§19, open punt O-5).
 
 ## 7. Definition of Done
@@ -289,7 +291,7 @@ Een story is af als:
 
 - [ ] De code is gemerged via een pull request met minimaal één review door een groepsgenoot.
 - [ ] De unit tests voor de ViewModel en de repository zijn groen, inclusief minimaal één foutsituatie.
-- [ ] De UI-test voor de hoofdactie van de story is groen (§13).
+- [ ] De UI-test voor de hoofdactie van de story is groen (§13). Uitzondering: voor US-14 volstaat de unit test UT-L3 met een nep-`BiometricUnlock`, omdat een sensor in een test altijd nepinvoer krijgt (§10, §13; Eva, 6 dec).
 - [ ] Alle acceptatiecriteria uit §5 zijn aantoonbaar gehaald, op de emulator.
 - [ ] Alle teksten staan in `strings.xml` in NL en EN.
 - [ ] ktlint geeft geen meldingen en de build heeft geen warnings.
@@ -345,7 +347,8 @@ De Android-app is dun: zij doet alleen het opstarten. Alles wat getest moet word
 ```mermaid
 flowchart TD
     subgraph root["nl.restpartijen.app"]
-        core["core<br/><i>gedeeld: netwerk, sessie, navigatie, thema, fouten</i>"]
+        navigation["navigation<br/><i>koppelt routes aan schermen; kent alle features (A-23)</i>"]
+        core["core<br/><i>gedeeld: netwerk, sessie, routes, thema, fouten</i>"]
         product["product<br/><i>Eva: Mijn aanbod, Partij toevoegen, camera</i>"]
         reservation["reservation<br/><i>Stefan: Ontdekken, reserveringen, GPS en kaart</i>"]
         security["security<br/><i>Lonneke: inloggen, registreren, vingerafdruk</i>"]
@@ -355,9 +358,14 @@ flowchart TD
     reservation --> core
     security --> core
     pricing --> core
+    navigation --> product
+    navigation --> reservation
+    navigation --> security
+    navigation --> pricing
+    navigation --> core
 ```
 
-Elke featurepackage heeft `ui` (schermen en ViewModels) en `data` (repository, DTO's, sensoradapter). Code die een Android-library nodig heeft, zoals de camera, staat in `src@android` (§8.8). Features gebruiken `core`, nooit elkaar; wat de ene feature van de andere nodig heeft, loopt via navigatie-argumenten of via een interface in `core` (§8.5). De indeling spiegelt de API ([[FTD-restpartijen-webapi-v3_0#8.3 Packagestructuur|FTD v3 §8.3]]), zodat bij het assessment direct te zien is welke code van wie is. De packagenaam is `nl.restpartijen.app` (A-20).
+Elke featurepackage heeft `ui` (schermen en ViewModels) en `data` (repository, DTO's, sensoradapter). Code die een Android-library nodig heeft, zoals de camera, staat in `src@android` (§8.8). Features gebruiken `core`, nooit elkaar. Alleen `navigation` kent alle features (A-23). Wat de ene feature van de andere nodig heeft, loopt via navigatie-argumenten of via een interface in `core` (§8.5). De indeling spiegelt de API ([[FTD-restpartijen-webapi-v3_0#8.3 Packagestructuur|FTD v3 §8.3]]), zodat bij het assessment direct te zien is welke code van wie is. De packagenaam is `nl.restpartijen.app` (A-20).
 
 De doelstructuur van de codebase:
 
@@ -512,7 +520,7 @@ Eén stuk platformcode loopt niet via Koin: de gate voor het lokale netwerk (§1
 | `BarcodeScanner` | CameraX met ML Kit (A-10) |
 | `LocationProvider` | `FusedLocationProviderClient` (A-12) |
 | `BiometricUnlock` | AndroidX Biometric (A-11) |
-| `SessionStore` | DataStore met `datastore-tink`, de sleutel beschermd door de Android Keystore (A-13) |
+| `SessionStore` | `encryptedSessionStore`: Tink en de Android Keystore (A-13). De opslag op DataStore zelf (`DataStoreSessionStore`) staat in `src/` (§16.3) |
 
 ## 9. Gezamenlijke basis
 
@@ -528,7 +536,7 @@ Klaar in fase 1, voordat iemand aan de eigen schermen begint. Ieder bouwt het ge
 | GB-6 | Test-setup | Eén voorbeeld-unit test (ViewModel met nep-repository) en één voorbeeld-UI-test. De UI-test draait nog niet met de toolchain (§13, R-A9) | Samen |
 | GB-7 | Coverage-meting | De regeldekking van NFR-A3 in de module `shared` meten. De proef liet zien dat de JaCoCo-plugin van de server niet werkt voor `shared`: de toolchain draait Maven-plugins alleen voor JVM-modules. Daarom meten `coverage-shared.sh` en `coverage-shared.bat` met de JaCoCo-agent en de JaCoCo-CLI; het rapport staat in `build/coverage/shared/index.html`. De scripts kwamen mee met de pull request van het geraamte (PR #85). In PR #132 (29 nov) laten ze de gegenereerde code van `composeResources` buiten het rapport, en werken de paden ook op Windows; Lonneke en Stefan testten de `.bat` op Windows (#133). De scripts hebben een JDK nodig (`java` en `jar`). Hoe je de meting draait en het rapport leest: `samenwerken/android/uitleg-coverage-shared.md` | Eva |
 
-**Stand na de startsessie (14 nov).** GB-4, GB-5 en GB-6 zijn samen gebouwd, in PR #88: de twee modules, het thema met lettertypes, logo en app-icoon, de teksten in twee talen, de gedeelde onderdelen voor laden en fouten, het voorbeeld in `example` door alle lagen met twee unit tests, en de koppelvlakken van §8.5 in `core`. De UI-test van GB-6 wacht op O-12. Ieder bouwt nu het eigen deel (GB-1, GB-2, GB-3 en GB-7). Voor Stefan staat de overdracht in [[overdracht-stefan-startsessie]]. Sessie 2, waarin ieder het eigen deel overdraagt, is op 5 december ([[draaiboek-sessie-2-android]]).
+**Stand na de startsessie (14 nov).** GB-4, GB-5 en GB-6 zijn samen gebouwd, in PR #88: de twee modules, het thema met lettertypes, logo en app-icoon, de teksten in twee talen, de gedeelde onderdelen voor laden en fouten, het voorbeeld in `example` door alle lagen met twee unit tests, en de koppelvlakken van §8.5 in `core`. De UI-test van GB-6 wacht op O-12. Ieder bouwt nu het eigen deel (GB-1, GB-2, GB-3 en GB-7). Voor Stefan staat de overdracht in [[overdracht-stefan-startsessie]]. Sessie 2, waarin ieder het eigen deel overdraagt, was op 5 december ([[draaiboek-sessie-2-android]]).
 
 Navigatie komt pas in les 10 en de Ktor Client in les 11; tot die tijd leert ieder vooruit met unit 3 en 4 en de voorbeeldcode van de docent.
 
@@ -546,13 +554,13 @@ De code van de sensoren staat in `src@android`; de gedeelde code kent alleen de 
 
 **GPS.** De app berekent de afstand zelf met de coördinaten van de aanbieder uit het zoekresultaat; de positie van de gebruiker gaat nooit naar de API ([[FTD-restpartijen-webapi-v3_0#18.1 Sensoren|FTD v3 §18.1]]). Welke tegelserver de kaart gebruikt, bepaalt Stefan in fase 2 (O-6).
 
-**Vingerafdruk.** De eerste keer logt de gebruiker in met het wachtwoord; daarna bewaart de app het token versleuteld (A-13). Bij het openen vraagt `BiometricPrompt` om een vingerafdruk. Zonder vingerafdruk gaat het token niet open; hoe dat werkt, staat in §16.3. Lonneke bouwt dit in US-14. De emulator doet een vingerafdruk na met het consolecommando `finger touch`. Na 24 uur is het token verlopen en is het wachtwoord weer nodig ([[FTD-restpartijen-webapi-v3_0#16.1 Authenticatie en sessiebeheer|FTD v3 §16.1]]).
+**Vingerafdruk.** De eerste keer logt de gebruiker in met het wachtwoord; daarna bewaart de app het token versleuteld (A-13), als de gebruiker de vingerafdruk aanzet (§5.7). Bij het openen vraagt `BiometricPrompt` om een vingerafdruk. Zonder vingerafdruk gaat het token niet open; hoe dat werkt, staat in §16.3. Lonneke bouwt dit in US-14. De emulator doet een vingerafdruk na met het consolecommando `finger touch`. Na 24 uur is het token verlopen en is het wachtwoord weer nodig ([[FTD-restpartijen-webapi-v3_0#16.1 Authenticatie en sessiebeheer|FTD v3 §16.1]]).
 
 ## 11. API en integratie
 
 ### 11.1 Gebruik van de API
 
-Alle endpoints staan in [[FTD-restpartijen-webapi-v3_0#10.1 Endpoints|FTD v3 §10.1]]; welke de app per use case aanroept, en in welke volgorde, in [[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API|FTD v3 §18.4]]. Basis-URL: `https://<host>:<poort>/api/v1`; voor de emulator is dat `https://10.0.2.2:8443/api/v1/`. De host staat op één plek, in `ApiConfig.kt` in `core/network/` (GB-1, O-14): de emulator gebruikt `10.0.2.2`, en een telefoon in hetzelfde netwerk werkt door één regel in `ApiConfig` aan te passen. De `HttpClient` volgt geen redirects (A-30). Bedragen komen in euro's binnen, als `Double`. De app rekent ze één keer om naar centen in een `Long`, in de repository, en rondt daarbij af naar de dichtstbijzijnde cent ([[FTD-restpartijen-webapi-v3_0#Besluiten van de startsessie en daarna (v2.2)|FTD v3 B-25]]). Daarna rekent de rest van de app alleen met centen. Een `Double` kan bedragen als 0,10 niet precies bewaren: `0,29 × 100` is als `Double` 28,999999999999996, en afkappen zou 28 cent geven. Dit is iets anders dan B-24: de korting rondt de server naar beneden af. Bewezen met een test in de proef van 12 nov (was in v2.1: "worden niet omgerekend").
+Alle endpoints staan in [[FTD-restpartijen-webapi-v3_0#10.1 Endpoints|FTD v3 §10.1]]; welke de app per use case aanroept, en in welke volgorde, in [[FTD-restpartijen-webapi-v3_0#18.4 Request-flow tussen de app en de API|FTD v3 §18.4]]. Basis-URL: `https://<host>:<poort>/api/v1/`; voor de emulator is dat `https://10.0.2.2:8443/api/v1/`. De host staat op één plek, in `ApiConfig.kt` in `core/network/` (GB-1, O-14): de emulator gebruikt `10.0.2.2`, en een telefoon in hetzelfde netwerk werkt door één regel in `ApiConfig` aan te passen. De `HttpClient` volgt geen redirects (A-30). Bedragen komen in euro's binnen, als `Double`. De app rekent ze één keer om naar centen in een `Long`, in de repository, en rondt daarbij af naar de dichtstbijzijnde cent ([[FTD-restpartijen-webapi-v3_0#Besluiten van de startsessie en daarna (v2.2)|FTD v3 B-25]]). Daarna rekent de rest van de app alleen met centen. Een `Double` kan bedragen als 0,10 niet precies bewaren: `0,29 × 100` is als `Double` 28,999999999999996, en afkappen zou 28 cent geven. Dit is iets anders dan B-24: de korting rondt de server naar beneden af. Bewezen met een test in de proef van 12 nov (was in v2.1: "worden niet omgerekend").
 
 ### 11.2 Foutafhandeling
 
@@ -685,13 +693,14 @@ De app verwerkt persoonsgegevens, maar alleen verzonnen seeddata en alleen voor 
 | Gegeven | Waar | Waarvoor | Blijft op het toestel? |
 |---------|------|----------|------------------------|
 | E-mailadres, wachtwoord | Inlogscherm, alleen in het geheugen tijdens het request | Inloggen | Nee: naar de API over https; nooit opgeslagen |
-| Token, rol, `supplierId` | DataStore, versleuteld (A-13) | Sessie | Ja; gewist bij uitloggen en bij `401` |
+| Token, rol, `supplierId` | DataStore, versleuteld (A-13); zonder vingerafdruk alleen in het geheugen (§5.7) | Sessie | Ja; gewist bij uitloggen en bij `401` |
 | Locatie van de gebruiker | Geheugen van de ViewModel | Afstand en kaart | Ja: gaat nooit naar de API ([[FTD-restpartijen-webapi-v3_0#18.1 Sensoren\|FTD v3 §18.1]]) |
 | Camerabeelden | Geheugen, tijdens het scannen | Barcode herkennen | Ja: alleen de barcode gaat naar de API; geen beeld wordt bewaard |
 | Vingerafdruk | Beveiligde hardware van het toestel | Ontgrendelen | Ja: de app ziet alleen "herkend" of "mislukt", nooit de afdruk |
 
 - **Dataminimalisatie.** De app bewaart niets buiten de sessie. Geen cache van partijen, geen locatiegeschiedenis, geen beelden.
 - **Doelbinding.** Locatie dient alleen voor afstand en kaart; de camera alleen voor de barcode; biometrie alleen voor ontgrendelen.
+- **Kaarttegels.** De kaart haalt haar tegels bij een tegelserver buiten de eigen API (§8.1). Die server ziet het IP-adres van het toestel en welk gebied de gebruiker bekijkt. Welke server het wordt en onder welke voorwaarden, staat nog open (O-6).
 - **Toestemming op het moment zelf.** Camera- en locatietoestemming worden gevraagd bij de actie die ze nodig heeft, met uitleg, en zijn te weigeren zonder dat de rest stopt (§5.1, §5.3). Op Android 17 vraagt de app ook `ACCESS_LOCAL_NETWORK` (§11.4). Dat gebeurt bij de start, omdat elk scherm de API nodig heeft (Eva, 22 nov). Zonder die toestemming kan de app de API niet bereiken; het uitlegscherm legt dat uit en kan opnieuw vragen. Met de knop "Niet nu" opent de app toch, en tonen de schermen de netwerkfout met "Opnieuw" (§11.2).
 - **Vaste regel voor camera, locatie en lokaal netwerk** (besluit Eva, 12 nov; Android Developers, z.j.-m):
   1. Weigert de gebruiker de eerste keer, dan geeft `shouldShowRequestPermissionRationale` `true`. De app legt dan uit waarom zij de toestemming nodig heeft, en vraagt daarna opnieuw.
@@ -738,7 +747,7 @@ De API beslist ([[FTD-restpartijen-webapi-v3_0#16.2 Autorisatiemodel|FTD v3 §16
 
 ### 16.4 Terugvaloptie voor het token (A-13)
 
-Vervallen in v2.3 (Eva, 12 nov). Versleuteld bewaren is in de proef bewezen (§16.3); er is geen terugval naar onversleuteld bewaren. `EncryptedSharedPreferences` is geen optie: die library is door Google afgeschaft (O-7).
+Vervallen in v2.3 (Eva, 12 nov). Versleuteld bewaren is in de proef bewezen (§16.3); er is geen terugval naar onversleuteld bewaren. `EncryptedSharedPreferences` gebruiken we niet: volgens Claude is die library door Google afgeschaft. Dat is nog niet nagekeken (O-7).
 
 ### 16.5 Secrets en afhankelijkheden
 
@@ -807,23 +816,39 @@ De app logt alleen als zij debuggable is: methode, URL en statuscode van elk req
 
 ### 19.2 Open punten
 
+Wat nog openstaat. De nummers O-1 en O-2 zijn in v2.3 vervallen.
+
 | # | Punt | Wie | Wanneer |
 |---|------|-----|---------|
-| O-3 | Minimale Android-versie: `minSdk` 24 (NFR-A6) | Samen, in GB-4 | Afgehandeld (14 nov): de standaard van de toolchain, geen instelling nodig |
 | O-4 | Design patterns: ieder kiest er twee (A-15) | Ieder | Gekozen (14 nov). De eis blijft staan (A-15, §1.5). Geparkeerd (#108): het invullen waar de patterns van Lonneke en Stefan in de code komen ([[besluiten-ftd-app]]) |
-| O-5 | Per feature: klassendiagram, sequencediagram en wireframes (A-16). Komen in dit document bij de feature | Ieder | Wireframes vóór 30 nov; diagrammen per feature (A-02) |
+| O-5 | Per feature: klassendiagram, sequencediagram en wireframes (A-16). Komen in dit document bij de feature | Ieder | Wireframes: klaar (Eva, 6 dec). Diagrammen per feature (A-02) |
 | O-6 | Tegelserver voor MapLibre en de voorwaarden daarvan | Stefan | Fase 2 |
-| O-7 | Vingerafdruk en token (US-14, §16.3). Beantwoord op 12 nov: de sleutel met vingerafdruk kan niet via Tink en wordt een eigen Keystore-sleutel ([[literaire-onderbouwing-token-en-vingerafdruk]]). Beantwoord op 14 nov door Lonneke: (b) zonder vingerafdruk het inlogscherm met wachtwoord; (c) weggeklikt: verder als bezoeker; (d) de vingerafdruk wordt aangeboden direct na de eerste keer inloggen (§5.7); (e) zegt `isUsingKeystore()` nee, dan wordt het token niet bewaard (§16.3). Nog open: (a) testen of het werkt, ook op de emulator. Ook nog: controleren of `EncryptedSharedPreferences` inderdaad is afgeschaft | Lonneke | Fase 1 |
+| O-7 | Vingerafdruk en token (US-14, §16.3). Beantwoord op 12 nov: de sleutel met vingerafdruk kan niet via Tink en wordt een eigen Keystore-sleutel ([[literaire-onderbouwing-token-en-vingerafdruk]]). Beantwoord op 14 nov door Lonneke: (b) zonder vingerafdruk het inlogscherm met wachtwoord; (c) weggeklikt: verder als bezoeker; (d) de vingerafdruk wordt aangeboden direct na de eerste keer inloggen (§5.7); (e) zegt `isUsingKeystore()` nee, dan wordt het token niet bewaard (§16.3). Nog open: (a) testen of het werkt, ook op de emulator. Ook nog: controleren of `EncryptedSharedPreferences` inderdaad is afgeschaft | Lonneke | Vóór 10 januari (Eva, 6 dec; was: fase 1) |
 | O-8 | De bronnen in §20 nalopen vóór inlevering; de lijst is op 7 nov niet gecontroleerd. Ook: de beweringen met "(Claude)" in de tekst nakijken of schrappen (§8.6); bronnen die nergens worden aangehaald (Android Developers z.j.-b, -d en -f; JetBrains z.j.-a en -b; Heapy; Google z.j.-b); JetBrains z.j.-e ontbreekt in de reeks | Eva | Fase 3 |
-| O-9 | Terugval van A-13 | Lonneke | Vervallen op 12 nov: er is geen terugval; A-13 ligt vast (§16.4) |
 | O-10 | Wat de app toont als het token is verlopen terwijl de gebruiker net een vingerafdruk gaf (§5.7): nu "token wissen en wachtwoord vragen"; bevestigen in de bouw | Lonneke | Fase 2 |
-| O-11 | De UI-test voor reserveren met `409` is van Lonneke (beslist 10 nov, Eva). Nog te bevestigen: de nieuwe foutsituatie voor de UI-test van Stefan, voorstel "intrekken met `409`" (§5.5, §13) | Stefan | Vóór fase 2 |
+| O-11 | De UI-test voor reserveren met `409` is van Lonneke (beslist 10 nov, Eva). Nog te bevestigen: de nieuwe foutsituatie voor de UI-test van Stefan, voorstel "intrekken met `409`" (§5.5, §13) | Stefan | Vóór 10 januari (Eva, 6 dec; was: vóór fase 2) |
 | O-12 | UI-tests draaien niet met Kotlin Toolchain 0.13.0; niet opnieuw getest met 0.14.1 (§13, R-A9). Vraag aan de vakdocent: [[voorleggen-paul-proef-android]]. Er staat geen datum op (Eva, 12 nov): vóór fase 2 is er nog geen story af, dus de eis uit §7 speelt pas bij de eerste story in fase 2 | Eva vraagt | Zo snel mogelijk; minimaal 3 UI-tests zijn verplicht |
 | O-13 | Productfoto's in het productoverzicht (W-A2). De API heeft geen veld voor een afbeelding. Opties: de foto-URL uit Open Food Facts via de barcode, of een upload door de aanbieder. Eigenaar en bron nog te bepalen | Nog te bepalen | Nog te bepalen; niet in de startsessie |
-| O-14 | Het adres van de server per omgeving (per build type). Uitkomst (21 nov): de toolchain (0.13.0 en 0.14.1) kan geen waarde per build type, want er is geen `buildConfigField` of `resValue` (JetBrains, z.j.-h, versie 0.14.1). Het adres staat in `ApiConfig.kt` (`core/network/`); een ander adres is één regel aanpassen (§11.1). Voor de demo op de emulator is het niet nodig. Nog open: (a) de echte telefoon (§1.5): het certificaat geldt alleen voor `localhost`, `127.0.0.1` en `10.0.2.2` (§12.1) en http staat nergens meer aan (§11.3), terwijl een telefoon de laptop op een ander adres bereikt. Beantwoord (28 nov): (b) de app weet dat zij debuggable is via `ApplicationInfo.FLAG_DEBUGGABLE` (§16.6); loggen alleen in debug geldt ook voor de sessieopslag (§16.6). Bekend over de release-build: `kotlin package -m android` maakt een release-AAB, met R8 (minify en shrink resources) standaard aan. Ondertekenen kan met `settings.android.signing: enabled` en `kotlin tool generate-keystore`; `keystore.properties` en de keystore komen nooit in Git (JetBrains, z.j.-h). De documentatie noemt geen aparte bronnen of manifest per build type. Niet getest | Eva (GB-1) | Adres per build type en (b): afgehandeld (21 en 28 nov). (a): fase 1 |
-| O-15 | GB-4: (a) uitzoeken hoe Android Lint draait met de Kotlin Toolchain (NFR-A1); `./kotlin build` draait geen Android Lint. ktlint en `allWarningsAsErrors` zijn getest op 12 nov (NFR-A2). (b) Dependabot aanzetten in GitHub, zodat de afhankelijkheden op bekende kwetsbaarheden worden gescand (§16.5) | Eva | Fase 1 |
-| O-16 | Het lichtgroene randje om het app-icoon op een Pixel 9-emulator met Android 17 | Eva | Afgehandeld (15 nov): geen fout. Het icoon stond als app-suggestie in de favorietenrij; de Pixel Launcher geeft suggesties een gekleurde rand in de hoofdkleur van het icoon. In de app-lade is het icoon goed (gemeten op API 37) |
-| O-17 | Het foutmodel van de API heeft een `code` (§11.2); `ApiError.Http` (A-22) heeft die niet. Heeft de app `code` nodig, en zo ja hoe? | Stefan zoekt uit | Afgehandeld (22 nov): geen `code` in `ApiError.Http`, zie A-31 |
+| O-14 | De echte telefoon (§1.5): het certificaat geldt alleen voor `localhost`, `127.0.0.1` en `10.0.2.2` (§12.1) en http staat nergens meer aan (§11.3), terwijl een telefoon de laptop op een ander adres bereikt. Bekend over de release-build: `kotlin package -m android` maakt een release-AAB, met R8 (minify en shrink resources) standaard aan. Ondertekenen kan met `settings.android.signing: enabled` en `kotlin tool generate-keystore`; `keystore.properties` en de keystore komen nooit in Git (JetBrains, z.j.-h). De documentatie noemt geen aparte bronnen of manifest per build type. Niet getest | Eva (GB-1) | Vóór 10 januari (Eva, 6 dec; was: fase 1) |
+| O-15 | GB-4: (a) uitzoeken hoe Android Lint draait met de Kotlin Toolchain (NFR-A1); `./kotlin build` draait geen Android Lint. ktlint en `allWarningsAsErrors` zijn getest op 12 nov (NFR-A2). (b) Dependabot aanzetten in GitHub, zodat de afhankelijkheden op bekende kwetsbaarheden worden gescand (§16.5) | Eva | Vóór 10 januari (Eva, 6 dec; was: fase 1) |
+| O-18 | Een toestel zonder biometrie: §5.7 zegt alleen dat de app dan het gewone inlogscherm toont. Blijft de sessie daar op het toestel staan (de opslag zonder vingerafdruk, §16.3), of alleen in het geheugen? | Lonneke | Bij de bouw van US-14 |
+| O-19 | Mijn aanbod zonder sessie. A-33 zegt dat het scherm dan `loginRequired` meldt, maar §8.5 beschrijft dat alleen na een `401`, en zonder sessie is er geen `supplierId` (K-A4) om een verzoek mee te doen. Stand in de code (6 dec): alleen het commentaar bij `MyOfferRoute` noemt dit; het echte scherm en zijn ViewModel zijn er nog niet. Hoe meldt de ViewModel het dan? | Eva, met Stefan (`LoginRetry`) | Bij de bouw van Mijn aanbod |
+| O-20 | Tijdelijke code weghalen: het tijdelijke inlogscherm (A-32) en het package `example` met het voorbeeld van de startsessie (§8.3) | Lonneke (inlogscherm); samen (`example`) | Vóór inlevering |
+| O-21 | Melden bij JetBrains: na een wijziging in alleen het manifest of `android/res/` houdt de APK de oude versie (R-A2), en UI-tests draaien niet met de toolchain (R-A9) | Nog te bepalen | Nog te bepalen |
+| O-22 | Herstel van de sessieopslag: gooit `AndroidKeysetManager.build()` een fout, dan valt de app terug op het geheugen. Sleutelset en bestand verwijderen en opnieuw beginnen is niet gebouwd (§16.3) | Lonneke | Nog te bepalen |
+| O-23 | Een echte back-up maken en terugzetten is niet getest; alleen dat de regels in de APK zitten (§16.3) | Nog te bepalen | Nog te bepalen |
+| O-24 | Predictive back afbreken tijdens het inloggen: de wachtende actie is dan al vervallen en de gebruiker tikt opnieuw. Niet gedekt door een test (§8.5) | Stefan | Nog te bepalen |
+| O-25 | De barcode coderen in `KtorProductRepository.lookup`, als extra vangnet naast de vormcontrole in de ViewModel en op de server (§10; [[tweaks-voor-later#Barcode in de URL van de lookup]]) | Eva | Nog te bepalen |
+
+**Afgehandeld.** Deze punten blijven staan, omdat de tekst ernaar verwijst.
+
+| # | Punt | Uitkomst |
+|---|------|----------|
+| O-3 | Minimale Android-versie (NFR-A6) | 14 nov: `minSdk` 24 is de standaard van de toolchain; geen instelling nodig |
+| O-9 | Terugval van A-13 | Vervallen op 12 nov: er is geen terugval; A-13 ligt vast (§16.4) |
+| O-14, deels | Het adres van de server per build type, en (b) hoe de app weet dat zij debuggable is | 21 nov: de toolchain (0.13.0 en 0.14.1) kan geen waarde per build type, want er is geen `buildConfigField` of `resValue` (JetBrains, z.j.-h, versie 0.14.1). Het adres staat in `ApiConfig.kt` (`core/network/`); een ander adres is één regel aanpassen (§11.1). Voor de demo op de emulator is het niet nodig. 28 nov: (b) via `ApplicationInfo.FLAG_DEBUGGABLE`; loggen alleen in debug geldt ook voor de sessieopslag (§16.6) |
+| O-16 | Het lichtgroene randje om het app-icoon op een Pixel 9-emulator met Android 17 | 15 nov: geen fout. Het icoon stond als app-suggestie in de favorietenrij; de Pixel Launcher geeft suggesties een gekleurde rand. In de app-lade is het icoon goed (gemeten op API 37) |
+| O-17 | Heeft de app de `code` uit het foutmodel nodig? | 22 nov: nee, geen `code` in `ApiError.Http` (A-31) |
 
 ## 20. Bronnen
 
@@ -868,8 +893,8 @@ Nog te controleren vóór inlevering (O-8). De bronnen van 12 november komen uit
 - JetBrains. (z.j.-h). *Android app* [Kotlin Toolchain user guide: Code shrinking, Signing]. GitHub. Geraadpleegd op 12 november 2026, van https://github.com/jetbrains/kotlin-toolchain/blob/main/docs/src/user-guide/product-types/android-app.md
 - JetBrains. (z.j.-i). *Using multiplatform resources in your app*. Kotlin Multiplatform. Geraadpleegd op 12 november 2026, van https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-usage.html
 - JetBrains. (z.j.-j). *Setup and configuration for multiplatform resources* [Qualifiers]. Kotlin Multiplatform. Geraadpleegd op 12 november 2026, van https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-setup.html
-- JetBrains. (z.j.-l). *Custom client plugins*. Ktor. Geraadpleegd op 15 november 2026, van https://ktor.io/docs/client-custom-plugins.html
 - JetBrains. (z.j.-k). *Bearer authentication in Ktor Client*. Ktor. Geraadpleegd op 15 november 2026, van https://ktor.io/docs/client-bearer-auth.html
+- JetBrains. (z.j.-l). *Custom client plugins*. Ktor. Geraadpleegd op 15 november 2026, van https://ktor.io/docs/client-custom-plugins.html
 - JetBrains. (z.j.-m). *Logging.kt* (Ktor 3.6.0) [Broncode]. GitHub. Geraadpleegd op 1 december 2026, van https://github.com/ktorio/ktor/blob/3.6.0/ktor-client/ktor-client-plugins/ktor-client-logging/common/src/io/ktor/client/plugins/logging/Logging.kt
 - JetBrains. (z.j.-n). *HttpRedirect.kt* (Ktor 3.6.0) [Broncode]. GitHub. Geraadpleegd op 1 december 2026, van https://github.com/ktorio/ktor/blob/3.6.0/ktor-client/ktor-client-core/common/src/io/ktor/client/plugins/HttpRedirect.kt
 - JetBrains. (z.j.-o). *KtorSimpleLoggerJvm.kt* (Ktor 3.6.0) [Broncode]. GitHub. Geraadpleegd op 1 december 2026, van https://github.com/ktorio/ktor/blob/3.6.0/ktor-utils/jvm/src/io/ktor/util/logging/KtorSimpleLoggerJvm.kt
