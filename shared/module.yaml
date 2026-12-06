@@ -45,7 +45,7 @@ dependencies:
   - $ktor.client.contentNegotiation
   # Core: the HttpClient and the plugin API for the Authorization header (GB-3, L4).
   - $ktor.client.core
-  # Logging plugin for debug-only request logging; not installed yet (#96).
+  # Logging plugin for debug-only request logging: createHttpClient installs it when it gets a logger (#96).
   - $ktor.client.logging
   # OkHttp engine: sends the requests in the app; tests use MockEngine instead.
   - $ktor.client.okhttp

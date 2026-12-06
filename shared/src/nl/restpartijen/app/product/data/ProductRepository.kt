@@ -5,7 +5,9 @@ import nl.restpartijen.app.core.network.ApiResult
 /** The products of a supplier. A ViewModel only knows this interface, so its test can use a fake (FTD §8.2). */
 interface ProductRepository {
     /**
-     * Asks the API for a suggestion for [barcode] after a scan (US-02). An error is a Failure, never an exception (A-22).
+     * Asks the API for a suggestion for [barcode] after a scan (US-02). An error of the API or the network is a
+     * Failure, not an exception (A-22). Only an answer the app cannot read throws, such as an allergen it does not
+     * know: that is a programming error (see [Allergen]).
      */
     suspend fun lookup(barcode: String): ApiResult<ProductLookup>
 }
