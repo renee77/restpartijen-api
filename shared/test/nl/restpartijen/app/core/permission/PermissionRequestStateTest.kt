@@ -1,8 +1,10 @@
 package nl.restpartijen.app.core.permission
 
+import androidx.compose.runtime.saveable.SaverScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -88,5 +90,53 @@ class PermissionRequestStateTest {
 
         val expected = PermissionFacts(granted = false, notNow = true, showRationale = false, alreadyAsked = false)
         assertEquals(expected, state.facts)
+    }
+
+    // A rotation, or Android clearing the app, builds the gate again. It must then still know what it remembered
+    // itself: that it asked during this run, and "Niet nu".
+    @Test
+    fun remembersWhatItKnewItselfAfterBeingRestored() {
+        state.tryOpenDialog()
+        state.onDialogAnswered(granted = false, showRationale = true)
+        state.onNotNow()
+
+        val restored = saveAndRestore(state, granted = false, showRationale = true)
+
+        val expected = PermissionFacts(granted = false, notNow = true, showRationale = true, alreadyAsked = true)
+        assertEquals(expected, restored.facts)
+    }
+
+    // What Android knows is not saved: the user may have turned the permission on in the settings while the app
+    // was gone. The gate reads those two facts again and passes them in.
+    @Test
+    fun takesTheFactsFromAndroidWhenItIsRestored() {
+        val restored = saveAndRestore(state, granted = true, showRationale = false)
+
+        val expected = PermissionFacts(granted = true, notNow = false, showRationale = false, alreadyAsked = false)
+        assertEquals(expected, restored.facts)
+    }
+
+    // A rotation while Android's dialog is open: the dialog is still there, so the rebuilt gate must not open a
+    // second one on top of it.
+    @Test
+    fun keepsTheDialogOpenAfterBeingRestored() {
+        state.tryOpenDialog()
+
+        val restored = saveAndRestore(state, granted = false, showRationale = false)
+
+        assertFalse(restored.tryOpenDialog())
+    }
+
+    // Saves and restores the way rememberSaveable does, without Compose. granted and showRationale are what the
+    // gate reads from Android at the moment it is built again.
+    private fun saveAndRestore(
+        state: PermissionRequestState,
+        granted: Boolean,
+        showRationale: Boolean,
+    ): PermissionRequestState {
+        val saver = PermissionRequestState.saver(granted = granted, showRationale = showRationale)
+        // Every value may be saved here; on a phone, Android decides that.
+        val saved = with(saver) { SaverScope { true }.save(state) }
+        return assertNotNull(saver.restore(assertNotNull(saved)))
     }
 }
