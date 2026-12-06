@@ -18,13 +18,15 @@ timestamp: 2026-12-06T00:00:00
 
 # Takenlijst restpartijen app — Eva
 
-Bron: [[FTD-restpartijen-android-app-v2_7]]. De phases, hun DoD, de aanvullingen (A1 tot en met A4) en de begrippen (`<src>`, `<android>`, `<test>`) staan in de [[FTD-restpartijen-android-app-v2_7-tasks|algemene lijst]]. Elk item zegt wat en waarom; het hoe ontwerp je zelf.
+Bron: [[FTD-restpartijen-android-app-v2_7]]. De phases, hun DoD, de aanvullingen (A1 tot en met A4) en de begrippen (`<src>`, `<android>`, `<test>`) staan in de [[FTD-restpartijen-android-app-v2_7-tasks|algemene lijst]]. Elk item zegt wat en waarom; het hoe ontwerp je zelf. De lijst volgt je twee epics; elke story is een phase met een eigen issue.
 
-## Phase 0 — Voorbereiding: de basis waar de lijst op steunt, is nagekeken
+## Voorbereiding
+
+### Phase 0 — Voorbereiding: de basis waar de lijst op steunt, is nagekeken
 
 Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 0 — Voorbereiding de basis waar de lijst op steunt, is nagekeken|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Haal een verse `main` binnen en bouw het project ([[FTD-restpartijen-android-app-v2_7#9. Gezamenlijke basis|GB-4]])
       ```bash
       # Haalt main op en bouwt alle modules
@@ -54,27 +56,30 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 0 — Voorbereidi
       Verwacht: het rapport `build/coverage/shared/index.html`. Als het misgaat: het script heeft `java` en `jar` op het `PATH` nodig.
 - [ ] Lees in `docs/FTD-restpartijen-webapi-v3_0.md` jouw endpoints in §10.1 en jouw use cases in §18.4. Deze lijst is gemaakt zonder die paragrafen te lezen; klopt een item niet met wat daar staat, meld het ([[FTD-restpartijen-android-app-v2_7#11.1 Gebruik van de API|§11.1]])
 
-## Phase 1 — US-01, US-02: een aanbieder plaatst een partij, met of zonder scan
+## Epic 1 — Partij toevoegen
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 1 — US-01, US-02 een aanbieder plaatst een partij, met of zonder scan|algemene lijst]]
+Epic: [#157](https://github.com/renee77/restpartijen-api/issues/157)
 
-### Voordat je begint
-- [ ] Zoek op GitHub of er al een issue voor deze story is. Is er geen, maak er dan één met de template `user-story` en de labels van de packages die je raakt (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+### Phase 1 — US-01: een aanbieder plaatst een restpartij
+
+Story: [#158](https://github.com/renee77/restpartijen-api/issues/158). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 1 — US-01 een aanbieder plaatst een restpartij|algemene lijst]]
+Endpoint: `POST /products`
+
+#### Voordat je begint
+- [ ] Lees issue [#158](https://github.com/renee77/restpartijen-api/issues/158): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
       ```bash
       # Haalt de laatste main op en maakt daar je branch van
       git switch main && git pull && git switch -c <naam-van-je-branch>
       ```
-- [ ] Leg je wireframe van dit scherm naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
+- [ ] Leg je wireframe van Partij toevoegen naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
 
-### To-do
-- [ ] Teken het klassendiagram van Partij toevoegen: scherm, `AddProductViewModel`, `ProductRepository`, `BarcodeScanner`. Zo zie je vóór het bouwen welke klasse wat weet. De namen in §6 zijn een voorstel ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
-- [ ] Beslis waar je Strategy-pattern komt: scannen of handmatig invoeren, twee manieren achter één interface. Teken het in het klassendiagram ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-15]])
+#### To-do
+- [ ] Teken het klassendiagram van Partij toevoegen: scherm, `AddProductViewModel`, `ProductRepository`. Zo zie je vóór het bouwen welke klasse wat weet. De namen in §6 zijn een voorstel ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
 - [ ] Schrijf de repository-test voor `POST /products` in `<test>/product/data/ProductRepositoryTest.kt`, met `MockEngine`: een `201` en een `422` met `field`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Breid `<src>/product/data/ProductRepository.kt` en `KtorProductRepository.kt` uit met het plaatsen van een partij, via `ApiClient.call`. De bestaande `lookup` blijft ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
 - [ ] Reken een bedrag in de repository één keer om van euro's naar centen en rond af op de dichtstbijzijnde cent; test het met `0,29` ([[FTD-restpartijen-android-app-v2_7#11.1 Gebruik van de API|§11.1]])
-- [ ] Schrijf de tests van `AddProductViewModel` in `<test>/product/ui/`, met een fake repository: voorvullen na een geldige barcode; leeg formulier bij `404`, een leeg antwoord en `manualEntryRequired`; lege naam geeft een veldmelding zonder request; `422` zet de tekst bij het veld. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
-- [ ] Voeg de test toe dat een barcode die geen 7 tot 14 cijfers is, niet naar `lookup` gaat. Waarom: de barcode staat letterlijk in het pad ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
+- [ ] Schrijf de tests van `AddProductViewModel` in `<test>/product/ui/`, met een fake repository: een lege naam geeft een veldmelding zonder request; `422` zet de tekst bij het veld; `201` meldt "geplaatst". Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
 - [ ] Bouw `AddProductViewModel` in `<src>/product/ui/` met de `UiState` in een `StateFlow`, tot de tests groen zijn ([[FTD-restpartijen-android-app-v2_7#8.2 Drie lagen en unidirectional data flow (A-09, tevens containerniveau C4)|§8.2]])
 - [ ] Bouw het stateless scherm Partij toevoegen in `<src>/product/ui/`: het krijgt state en callbacks. Gebruik `PrimaryButton`, de laad- en foutonderdelen uit `core.ui` en kleuren uit `MaterialTheme` ([[FTD-restpartijen-android-app-v2_7#8.6 Technische keuzes (A-08)|§8.6]])
 - [ ] Zet elke tekst van het scherm in `shared/composeResources/values/strings.xml` (Engels) en `values-nl/strings.xml` (Nederlands) ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
@@ -86,61 +91,123 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 1 — US-01, US-0
       Verwacht: `AppModuleTest` is groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
 - [ ] Voeg de route voor Partij toevoegen toe in `<src>/core/route/` en koppel haar aan het scherm in `<src>/navigation/AppNavigation.kt`. Het scherm krijgt `onBack`, niet de back stack. Dit raakt `core` en `AppNavigation.kt`: beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
 - [ ] Laat de app bij `201` teruggaan naar Mijn aanbod ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
-- [ ] Leg de interface `BarcodeScanner` vast in `<src>/product/data/` en schrijf een fake met een vaste barcode in `<test>/product/data/` ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
-- [ ] Voeg CameraX en ML Kit Barcode Scanning (gebundeld) toe met een vaste versie in `libs.versions.toml` en `shared/module.yaml`. Controleer de namen in de documentatie van die versie ([[FTD-restpartijen-android-app-v2_7#8.6 Technische keuzes (A-08)|§8.6]])
-- [ ] Bouw de Android-scanner in `<android>/product/data/`: EAN-13, EAN-8, UPC-A en UPC-E; na de eerste herkende barcode stopt de analyse. Meld hem aan in `<android>/product/ProductPlatformModule.kt` ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
-- [ ] Vraag `CAMERA` op het moment van scannen, volgens de vaste regel van §15: uitleg na de eerste weigering, geen knop naar de instellingen. Kijk eerst wat je uit `<android>/core/permission/` kunt hergebruiken ([[FTD-restpartijen-android-app-v2_7#15. Privacy by design|§15]])
-- [ ] Toon zonder cameratoestemming de uitleg en de knop "Handmatig invoeren" ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
-- [ ] Controleer dat geen camerabeeld wordt bewaard ([[FTD-restpartijen-android-app-v2_7#15. Privacy by design|§15]])
-- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de twee UI-tests: "na het scannen is het formulier voorgevuld" en "lege naam geeft een melding" ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de UI-test "lege naam geeft een melding" ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Schrijf de UI-test voor draaien: alle ingevulde velden blijven staan ([[FTD-restpartijen-android-app-v2_7#8.7 Kwaliteitsscenario's|§8.7]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 3 — US-03 een aanbieder ziet, wijzigt en verwijdert het eigen aanbod|de lijst van Mijn aanbod]]. Controleer op de emulator dat een net geplaatste partij in de lijst staat ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
 - [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
-- [ ] Loop elk acceptatiecriterium van deze phase na op de emulator en noteer per criterium wat je zag ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #<nummer van je issue>` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#158](https://github.com/renee77/restpartijen-api/issues/158) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #158` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Zet je deel voor het FTD in de weeklijst: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 - [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 
-## Phase 2 — US-03, US-10: een aanbieder beheert het eigen aanbod en de openingstijden
+### Phase 2 — US-02: een barcodescan vult productnaam en allergenen voor
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 2 — US-03, US-10 een aanbieder beheert het eigen aanbod en de openingstijden|algemene lijst]]
+Story: [#159](https://github.com/renee77/restpartijen-api/issues/159). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 2 — US-02 een barcodescan vult productnaam en allergenen voor|algemene lijst]]
+Endpoint: `GET /products/lookup/{barcode}` (de repository bestaat al)
 
-### Voordat je begint
-- [ ] Zoek op GitHub of er al een issue voor deze story is. Is er geen, maak er dan één met de template `user-story` en de labels van de packages die je raakt (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+#### Voordat je begint
+- [ ] Lees issue [#159](https://github.com/renee77/restpartijen-api/issues/159): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
       ```bash
       # Haalt de laatste main op en maakt daar je branch van
       git switch main && git pull && git switch -c <naam-van-je-branch>
       ```
-- [ ] Leg je wireframe van dit scherm naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
-- [ ] Beslis met Stefan hoe de ViewModel "inloggen nodig" meldt zonder sessie; dat is het gedeelde to-do van deze phase ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-19]])
 
-### To-do
-- [ ] Teken het klassendiagram van Mijn aanbod: scherm, `MyOfferViewModel`, `ProductRepository`, `OpeningHoursRepository`, `SessionStore` ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
-- [ ] Schrijf de repository-tests met `MockEngine` voor `GET /suppliers/{id}/products`, `PUT` en `DELETE /products/{id}`, elk met één fout uit het foutmodel. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
-- [ ] Breid `ProductRepository` en `KtorProductRepository` daarmee uit, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
-- [ ] Schrijf de test en daarna `OpeningHoursRepository` in `<src>/product/data/` voor `GET` en `PUT /suppliers/{id}/opening-hours`, met de `422` met `field` ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
-- [ ] Schrijf de tests van `MyOfferViewModel` met een fake repository en `FakeSessionStore`: de lijst van de aanbieder uit de sessie; wijzigen en verwijderen bij `LISTED`; beide uit bij `RESERVED`; `422` bij een dag; geen sessie. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
-- [ ] Bouw `MyOfferViewModel` in `<src>/product/ui/`. Het `supplierId` komt uit de `SessionStore`, niet uit een argument ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A4]])
-- [ ] Bouw het stateless scherm Mijn aanbod: per partij naam, actuele prijs via `formatPrice` en afhaalvenster; bij `RESERVED` uitgeschakelde acties met uitleg ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
-- [ ] Bouw het deel voor de openingstijden: per dag bekijken en wijzigen, met de eigen tekst bij de dag bij `422` ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
-- [ ] Zet elke tekst in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
-- [ ] Meld de nieuwe klassen aan in `<src>/product/ProductModule.kt`; `AppModuleTest` blijft groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
-- [ ] Koppel `MyOfferRoute` in `<src>/navigation/AppNavigation.kt` aan het echte scherm, in plaats van het tijdelijke. Beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
-- [ ] Controleer op de emulator dat een partij uit Partij toevoegen in de lijst staat ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
-- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de UI-test voor de hoofdactie van dit scherm en één foutsituatie ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+#### To-do
+- [ ] Beslis waar je Strategy-pattern komt: scannen of handmatig invoeren, twee manieren achter één interface. Teken het in het klassendiagram, met `BarcodeScanner` erbij ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-15]])
+- [ ] Schrijf de tests van `AddProductViewModel` voor de scan, met een fake repository: voorvullen na een geldige barcode; leeg formulier bij `404`, een leeg antwoord en `manualEntryRequired`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
+- [ ] Voeg de test toe dat een barcode die geen 7 tot 14 cijfers is, niet naar `lookup` gaat. Waarom: de barcode staat letterlijk in het pad ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
+- [ ] Breid `AddProductViewModel` uit tot die tests groen zijn ([[FTD-restpartijen-android-app-v2_7#8.2 Drie lagen en unidirectional data flow (A-09, tevens containerniveau C4)|§8.2]])
+- [ ] Leg de interface `BarcodeScanner` vast in `<src>/product/data/` en schrijf een fake met een vaste barcode in `<test>/product/data/` ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
+- [ ] Voeg CameraX en ML Kit Barcode Scanning (gebundeld) toe met een vaste versie in `libs.versions.toml` en `shared/module.yaml`. Controleer de namen in de documentatie van die versie ([[FTD-restpartijen-android-app-v2_7#8.6 Technische keuzes (A-08)|§8.6]])
+- [ ] Bouw de Android-scanner in `<android>/product/data/`: EAN-13, EAN-8, UPC-A en UPC-E; na de eerste herkende barcode stopt de analyse. Meld hem aan in `<android>/product/ProductPlatformModule.kt` ([[FTD-restpartijen-android-app-v2_7#10. Sensoren|§10]])
+- [ ] Vraag `CAMERA` op het moment van scannen, volgens de vaste regel van §15: uitleg na de eerste weigering, geen knop naar de instellingen. Kijk eerst wat je uit `<android>/core/permission/` kunt hergebruiken ([[FTD-restpartijen-android-app-v2_7#15. Privacy by design|§15]])
+- [ ] Toon zonder cameratoestemming de uitleg en de knop "Handmatig invoeren" ([[FTD-restpartijen-android-app-v2_7#5.1 Partij toevoegen (US-01, US-02 — Eva)|§5.1]])
+- [ ] Zet de nieuwe teksten in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
+- [ ] Controleer dat geen camerabeeld wordt bewaard ([[FTD-restpartijen-android-app-v2_7#15. Privacy by design|§15]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de UI-test "na het scannen is het formulier voorgevuld" ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
-- [ ] Loop elk acceptatiecriterium van deze phase na op de emulator en noteer per criterium wat je zag ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #<nummer van je issue>` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#159](https://github.com/renee77/restpartijen-api/issues/159) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #159` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Zet je deel voor het FTD in de weeklijst: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 - [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 
-## Phase 8 — Gezamenlijke basis: reviewpunten en open punten zijn afgehandeld
+## Epic 2 — Mijn aanbod
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|algemene lijst]]
+Epic: [#160](https://github.com/renee77/restpartijen-api/issues/160)
 
-### To-do
+### Phase 3 — US-03: een aanbieder ziet, wijzigt en verwijdert het eigen aanbod
+
+Story: [#161](https://github.com/renee77/restpartijen-api/issues/161). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 3 — US-03 een aanbieder ziet, wijzigt en verwijdert het eigen aanbod|algemene lijst]]
+Endpoints: `GET /suppliers/{id}/products`, `PUT` en `DELETE /products/{id}`
+
+#### Voordat je begint
+- [ ] Lees issue [#161](https://github.com/renee77/restpartijen-api/issues/161): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+      ```bash
+      # Haalt de laatste main op en maakt daar je branch van
+      git switch main && git pull && git switch -c <naam-van-je-branch>
+      ```
+- [ ] Leg je wireframe van Mijn aanbod naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
+- [ ] Beslis met Stefan hoe de ViewModel "inloggen nodig" meldt zonder sessie; dat is het gedeelde to-do van deze phase ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-19]])
+
+#### To-do
+- [ ] Teken het klassendiagram van Mijn aanbod: scherm, `MyOfferViewModel`, `ProductRepository`, `SessionStore` ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
+- [ ] Schrijf de repository-tests met `MockEngine` voor `GET /suppliers/{id}/products`, `PUT` en `DELETE /products/{id}`, elk met één fout uit het foutmodel. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Breid `ProductRepository` en `KtorProductRepository` daarmee uit, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
+- [ ] Schrijf de tests van `MyOfferViewModel` in `<test>/product/ui/`, met een fake repository en `FakeSessionStore`: de lijst van de aanbieder uit de sessie; wijzigen en verwijderen bij `LISTED`; beide uit bij `RESERVED`; geen sessie. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
+- [ ] Bouw `MyOfferViewModel` in `<src>/product/ui/`. Het `supplierId` komt uit de `SessionStore`, niet uit een argument ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A4]])
+- [ ] Bouw het stateless scherm Mijn aanbod: per partij naam, actuele prijs via `formatPrice` en afhaalvenster; bij `RESERVED` uitgeschakelde acties met uitleg ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
+- [ ] Zet elke tekst in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
+- [ ] Meld de nieuwe klassen aan in `<src>/product/ProductModule.kt`; `AppModuleTest` blijft groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
+- [ ] Koppel `MyOfferRoute` in `<src>/navigation/AppNavigation.kt` aan het echte scherm, in plaats van het tijdelijke. Beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de UI-test voor de hoofdactie van dit scherm en één foutsituatie ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#161](https://github.com/renee77/restpartijen-api/issues/161) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #161` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Zet je deel voor het FTD in de weeklijst: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+
+### Phase 4 — US-10: een aanbieder legt de openingstijden vast
+
+Story: [#162](https://github.com/renee77/restpartijen-api/issues/162). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 4 — US-10 een aanbieder legt de openingstijden vast|algemene lijst]]
+Endpoints: `GET` en `PUT /suppliers/{id}/opening-hours`
+
+#### Voordat je begint
+- [ ] Lees issue [#162](https://github.com/renee77/restpartijen-api/issues/162): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+      ```bash
+      # Haalt de laatste main op en maakt daar je branch van
+      git switch main && git pull && git switch -c <naam-van-je-branch>
+      ```
+
+#### To-do
+- [ ] Voeg `OpeningHoursRepository` toe aan je klassendiagram ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
+- [ ] Schrijf de repository-test met `MockEngine` voor `GET` en `PUT /suppliers/{id}/opening-hours`, met de `422` met `field`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Bouw `OpeningHoursRepository` (interface en Ktor-versie) in `<src>/product/data/`, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
+- [ ] Schrijf de ViewModel-tests voor de openingstijden: per dag tonen, een dag wijzigen, `422` bij een dag. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
+- [ ] Bouw de logica in de ViewModel tot de tests groen zijn. Beslis in je diagram of dit in `MyOfferViewModel` komt of in een eigen ViewModel ([[FTD-restpartijen-android-app-v2_7#8.2 Drie lagen en unidirectional data flow (A-09, tevens containerniveau C4)|§8.2]])
+- [ ] Bouw het deel van het scherm voor de openingstijden: per dag bekijken en wijzigen, met de eigen tekst bij de dag bij `422` ([[FTD-restpartijen-android-app-v2_7#5.2 Mijn aanbod (US-03, US-10 — Eva)|§5.2]])
+- [ ] Zet de nieuwe teksten in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
+- [ ] Meld de repository aan in `<src>/product/ProductModule.kt`; `AppModuleTest` blijft groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|O-12 beantwoord]]. Schrijf de UI-test voor het wijzigen van een dag ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#162](https://github.com/renee77/restpartijen-api/issues/162) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #162` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Zet je deel voor het FTD in de weeklijst: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+
+## Gezamenlijk werk
+
+### Phase 13 — Gezamenlijke basis: reviewpunten en open punten zijn afgehandeld
+
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|algemene lijst]]
+
+#### To-do
 - [ ] Rond issue #153 af: laat PR #156 reviewen door Lonneke en Stefan en merge hem (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 - [ ] Test opnieuw of een UI-test draait met Kotlin Toolchain 0.14.1; noteer de foutmelding als het niet lukt. Het FTD testte alleen 0.13.0 ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-12]])
 - [ ] Leg de vraag over de UI-tests voor aan de vakdocent, met [[voorleggen-paul-proef-android]]. Zet het antwoord in de weeklijst ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-12]])
@@ -150,11 +217,11 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 8 — Gezamenlijk
 - [ ] Zet Dependabot aan in GitHub. Dit wijzigt een instelling van de repository; stem het af met de eigenaar van de repository ([[FTD-restpartijen-android-app-v2_7#16.5 Secrets en afhankelijkheden|§16.5]])
 - [ ] Beslis of je de barcode in `KtorProductRepository.lookup` codeert. Zo ja: eerst een test met een `/` en een `?` in de barcode. Zo nee: beschrijf het als geaccepteerd ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-25]])
 
-## Phase 9 — Ontwerp: het FTD beschrijft wat er gebouwd is
+### Phase 14 — Ontwerp: het FTD beschrijft wat er gebouwd is
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 9 — Ontwerp het FTD beschrijft wat er gebouwd is|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 14 — Ontwerp het FTD beschrijft wat er gebouwd is|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Kijk voor regel 6 van de weeklijst de Javadoc van `AndroidKeysetManager` in Tink 1.20.0 na (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 - [ ] Loop de regels 1 tot en met 8 van [[ftd-wijzigingen-week5]] door en verwerk wat een "ja" heeft in een nieuwe FTD-versie, met een regel in de revisiehistorie (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 - [ ] Beslis waar de diagrammen per feature in het FTD komen (open vraag 2 van de algemene lijst) ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-5]])
@@ -166,11 +233,11 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 9 — Ontwerp het
 - [ ] Vraag Stefan en Lonneke het document te lezen en zet hun akkoord in Documentbeheer ([[FTD-restpartijen-android-app-v2_7#Documentbeheer|Documentbeheer]])
 - [ ] Werk `samenwerken/afspraken-app.md` bij naar de laatste FTD-versie (A-23 heet nu `core.route`; A-31 tot en met A-33 ontbreken) (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A4 Het FTD op main en de afsprakenlijst|A4]])
 
-## Phase 10 — Integratie: de app werkt als geheel en haalt de NFR's
+### Phase 15 — Integratie: de app werkt als geheel en haalt de NFR's
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 10 — Integratie de app werkt als geheel en haalt de NFR's|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 15 — Integratie de app werkt als geheel en haalt de NFR's|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Draai de coverage en lees de regeldekking van `product` en van je deel van `core`
       ```bash
       # Draait de tests van shared en schrijft het JaCoCo-rapport
@@ -182,9 +249,9 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 10 — Integratie
 - [ ] Test het scenario "sensor ontbreekt" voor de camera: Partij toevoegen werkt zonder camera ([[FTD-restpartijen-android-app-v2_7#8.7 Kwaliteitsscenario's|§8.7]])
 - [ ] Test Partij toevoegen met de camera op een echte telefoon, zodra O-14 is afgehandeld ([[FTD-restpartijen-android-app-v2_7#1.5 Succescriteria|§1.5]])
 
-## Phase 11 — Oplevering: demofilm en inleveren
+### Phase 16 — Oplevering: demofilm en inleveren
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 11 — Oplevering demofilm en inleveren|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 16 — Oplevering demofilm en inleveren|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Neem je deel van de demofilm op: een partij plaatsen met een scan, en je aanbod beheren ([[FTD-restpartijen-android-app-v2_7#1.5 Succescriteria|§1.5]])

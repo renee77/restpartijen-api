@@ -18,13 +18,15 @@ timestamp: 2026-12-06T00:00:00
 
 Bron: [[FTD-restpartijen-android-app-v2_7]]. De phases, hun DoD, de aanvullingen (A1 tot en met A4) en de begrippen (`<src>`, `<android>`, `<test>`) staan in de [[FTD-restpartijen-android-app-v2_7-tasks|algemene lijst]]. Elk item zegt wat en waarom; het hoe ontwerp je zelf.
 
-Volgorde: de echte `reserve` van phase 4 is klein en Lonneke wacht erop. Doe die vroeg.
+De lijst volgt je epics; elke story is een phase met een eigen issue. Volgorde: de echte `reserve` van phase 7 (taak #168) is klein en Lonneke wacht erop. Doe die vroeg.
 
-## Phase 0 — Voorbereiding: de basis waar de lijst op steunt, is nagekeken
+## Voorbereiding
+
+### Phase 0 — Voorbereiding: de basis waar de lijst op steunt, is nagekeken
 
 Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 0 — Voorbereiding de basis waar de lijst op steunt, is nagekeken|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Haal een verse `main` binnen en bouw het project ([[FTD-restpartijen-android-app-v2_7#9. Gezamenlijke basis|GB-4]])
       ```bash
       # Haalt main op en bouwt alle modules
@@ -54,27 +56,36 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 0 — Voorbereidi
       Verwacht: het rapport `build/coverage/shared/index.html`. Als het misgaat: het script heeft `java` en `jar` op het `PATH` nodig.
 - [ ] Lees in `docs/FTD-restpartijen-webapi-v3_0.md` jouw endpoints in §10.1 en jouw use cases in §18.4. Deze lijst is gemaakt zonder die paragrafen te lezen; klopt een item niet met wat daar staat, meld het ([[FTD-restpartijen-android-app-v2_7#11.1 Gebruik van de API|§11.1]])
 
-## Phase 2 — US-03, US-10: een aanbieder beheert het eigen aanbod en de openingstijden
+## Epic 2 — Mijn aanbod
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 2 — US-03, US-10 een aanbieder beheert het eigen aanbod en de openingstijden|algemene lijst]]
+Epic: [#160](https://github.com/renee77/restpartijen-api/issues/160) (van Eva; jij helpt bij één besluit)
 
-### To-do
+### Phase 3 — US-03: een aanbieder ziet, wijzigt en verwijdert het eigen aanbod
+
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 3 — US-03 een aanbieder ziet, wijzigt en verwijdert het eigen aanbod|algemene lijst]]
+
+#### To-do
 - [ ] Beslis met Eva hoe een ViewModel zonder sessie "inloggen nodig" meldt met `LoginRetry`, als er nog geen `401` is geweest. Het geldt ook voor jouw scherm Reserveringen ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-19]])
 
-## Phase 3 — US-04: een afhaler vindt aanbod in de buurt, in een lijst en op de kaart
+## Epic 3 — Ontdekken
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 3 — US-04 een afhaler vindt aanbod in de buurt, in een lijst en op de kaart|algemene lijst]]
+Epic: [#163](https://github.com/renee77/restpartijen-api/issues/163)
 
-### Voordat je begint
-- [ ] Zoek op GitHub of er al een issue voor deze story is. Is er geen, maak er dan één met de template `user-story` en de labels van de packages die je raakt (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+### Phase 5 — US-04: een afhaler vindt aanbod in de buurt, in een lijst en op de kaart
+
+Story: [#164](https://github.com/renee77/restpartijen-api/issues/164). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 5 — US-04 een afhaler vindt aanbod in de buurt, in een lijst en op de kaart|algemene lijst]]
+Endpoint: `GET /products`
+
+#### Voordat je begint
+- [ ] Lees issue [#164](https://github.com/renee77/restpartijen-api/issues/164): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
       ```bash
       # Haalt de laatste main op en maakt daar je branch van
       git switch main && git pull && git switch -c <naam-van-je-branch>
       ```
-- [ ] Leg je wireframe van dit scherm naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
+- [ ] Leg je wireframe van Ontdekken naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
 
-### To-do
+#### To-do
 - [ ] Teken het klassendiagram van Ontdekken: scherm (lijst en kaart), `DiscoverViewModel`, `SearchRepository`, `LocationProvider`. De namen in §6 zijn een voorstel ([[FTD-restpartijen-android-app-v2_7#6. Traceability matrix|§6]])
 - [ ] Beslis waar je Adapter-pattern komt en teken het in het diagram ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-15]])
 - [ ] Schrijf de repository-test voor `GET /products` in `<test>/reservation/data/`, met `MockEngine`: een `200` met partijen; de filters productsoort, maximumprijs en minimale houdbaarheid staan in de query; een fout uit het foutmodel. Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.3 Ontdekken (US-04 — Stefan)|§5.3]])
@@ -93,96 +104,131 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 3 — US-04 een a
 - [ ] Kies de tegelserver voor de kaart en lees zijn voorwaarden. Geef naam, adres en voorwaarden aan Eva voor §10 en §15 ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-6]])
 - [ ] Bouw de kaart: elke aanbieder uit het resultaat als marker op de eigen coördinaten, de eigen positie alleen met toestemming; tikken op een marker opent Productdetail ([[FTD-restpartijen-android-app-v2_7#5.3 Ontdekken (US-04 — Stefan)|§5.3]])
 - [ ] Controleer op de emulator, met de server uit, dat Ontdekken binnen 5 seconden de melding met "Opnieuw" toont en niet crasht ([[FTD-restpartijen-android-app-v2_7#8.7 Kwaliteitsscenario's|§8.7]])
-- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|Eva — O-12 beantwoord]]. Schrijf de UI-test "filter op maximumprijs toont alleen passende partijen" ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|Eva — O-12 beantwoord]]. Schrijf de UI-test "filter op maximumprijs toont alleen passende partijen" ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
-- [ ] Loop elk acceptatiecriterium van deze phase na op de emulator en noteer per criterium wat je zag ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #<nummer van je issue>` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#164](https://github.com/renee77/restpartijen-api/issues/164) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #164` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Lever je deel voor het FTD aan bij Eva: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 - [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 
-## Phase 4 — US-07, US-05: een afhaler bekijkt een partij en reserveert
+## Epic 4 — Productdetail
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 4 — US-07, US-05 een afhaler bekijkt een partij en reserveert|algemene lijst]]
+Epic: [#165](https://github.com/renee77/restpartijen-api/issues/165) (het scherm is van Lonneke; de repository achter de knop is van jou). Deze taak is klein en Lonneke wacht erop: doe haar vroeg.
 
-### Voordat je begint
-- [ ] Zoek op GitHub of er al een issue voor deze story is. Is er geen, maak er dan één met de template `user-story` en de labels van de packages die je raakt (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+### Phase 7 — US-05: een afhaler reserveert een partij
+
+Taak: [#168](https://github.com/renee77/restpartijen-api/issues/168), onder de epic [#165](https://github.com/renee77/restpartijen-api/issues/165). De story [#167](https://github.com/renee77/restpartijen-api/issues/167) van Lonneke wacht erop. Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 7 — US-05 een afhaler reserveert een partij|algemene lijst]]
+Endpoint: `POST /reservations`
+
+#### Voordat je begint
+- [ ] Lees issue [#168](https://github.com/renee77/restpartijen-api/issues/168): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
       ```bash
       # Haalt de laatste main op en maakt daar je branch van
       git switch main && git pull && git switch -c <naam-van-je-branch>
       ```
-- [ ] Leg je wireframe van dit scherm naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
 
-### To-do
+#### To-do
 - [ ] Schrijf de repository-test voor `POST /reservations` in `<test>/reservation/data/`, met `MockEngine`: een `201` geeft een `Reservation` met `reservedPriceInCents`; een `409` geeft `ApiResult.Failure`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
-- [ ] Bouw de echte versie van `ReservationRepository` (de interface in `<src>/core/reservation/ReservationRepository.kt` blijft) in `<src>/reservation/data/`, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A2]])
+- [ ] Bouw de echte versie van `ReservationRepository` in `<src>/reservation/data/`, via `ApiClient.call`. De interface in `<src>/core/reservation/ReservationRepository.kt` blijft ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A2]])
 - [ ] Meld de echte versie aan in Koin in plaats van de fake; `AppModuleTest` blijft groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
 - [ ] Verplaats `FakeReservationRepository.kt` van `<src>/core/reservation/` naar `<test>/core/reservation/`. De code van de fake blijft gelijk ([[FTD-restpartijen-android-app-v2_7#8.3 Modules en packages (A-14)|§8.3]])
+- [ ] Draai `./kotlin test -m shared`, ktlint en `./kotlin build`. Verwacht: alles groen, geen meldingen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Open een pull request met `Closes #168`; hij raakt `core`, dus beide anderen reviewen (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Meld Lonneke dat de echte `reserve` op `main` staat ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A2]])
-- [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
-- [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
-- [ ] Loop elk acceptatiecriterium van deze phase na op de emulator en noteer per criterium wat je zag ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #<nummer van je issue>` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
-- [ ] Lever je deel voor het FTD aan bij Eva: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 
-## Phase 5 — US-06, US-11: een afhaler beheert reserveringen en bevestigt het ophalen
+## Epic 5 — Mijn reserveringen en Reserveringsdetail
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 5 — US-06, US-11 een afhaler beheert reserveringen en bevestigt het ophalen|algemene lijst]]
+Epic: [#169](https://github.com/renee77/restpartijen-api/issues/169)
 
-### Voordat je begint
-- [ ] Zoek op GitHub of er al een issue voor deze story is. Is er geen, maak er dan één met de template `user-story` en de labels van de packages die je raakt (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+### Phase 8 — US-06: een afhaler ziet de eigen reserveringen en trekt er een in
+
+Story: [#170](https://github.com/renee77/restpartijen-api/issues/170). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 8 — US-06 een afhaler ziet de eigen reserveringen en trekt er een in|algemene lijst]]
+Endpoints: `GET /reservations`, `DELETE /reservations/{id}`
+
+#### Voordat je begint
+- [ ] Lees issue [#170](https://github.com/renee77/restpartijen-api/issues/170): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
       ```bash
       # Haalt de laatste main op en maakt daar je branch van
       git switch main && git pull && git switch -c <naam-van-je-branch>
       ```
-- [ ] Leg je wireframe van dit scherm naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
+- [ ] Leg je wireframes van Mijn reserveringen en Reserveringsdetail naast de acceptatiecriteria en noteer wat er verschilt ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-16]])
 - [ ] Bevestig O-11: is "intrekken met `409`" de foutsituatie voor je UI-test? Meld het aan Eva voor §13 ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-11]])
 
-### To-do
+#### To-do
 - [ ] Teken het klassendiagram van Mijn reserveringen en Reserveringsdetail. Beslis daarin waar de lijst, intrekken en ophalen komen: in de interface in `core` of in een eigen interface in `reservation/data`. In `core` hoort alleen wat meerdere features delen ([[FTD-restpartijen-android-app-v2_7#8.3 Modules en packages (A-14)|§8.3]])
-- [ ] Schrijf de repository-tests met `MockEngine`: `GET /reservations`; `DELETE /reservations/{id}` met `204` en `409`; `POST /reservations/{id}/collect` met `200` en `422`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
-- [ ] Bouw die drie aanroepen in `<src>/reservation/data/`, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
-- [ ] Schrijf de tests van `ReservationViewModel` in `<test>/reservation/ui/`, met een fake repository: de lijst met de nieuwste eerst; intrekken met `204` haalt de reservering uit de lijst; `409` geeft de uitleg; ophalen met `200`; `422` meldt "buiten het afhaalvenster"; zonder sessie "inloggen nodig". Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
+- [ ] Schrijf de repository-tests met `MockEngine`: `GET /reservations`; `DELETE /reservations/{id}` met `204` en `409`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Bouw die twee aanroepen in `<src>/reservation/data/`, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
+- [ ] Schrijf de tests van `ReservationViewModel` in `<test>/reservation/ui/`, met een fake repository: de lijst met de nieuwste eerst; intrekken met `204` haalt de reservering uit de lijst; `409` geeft de uitleg; zonder sessie "inloggen nodig". Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
 - [ ] Bouw `ReservationViewModel` in `<src>/reservation/ui/`, met `LoginRetry` voor "inloggen nodig" ([[FTD-restpartijen-android-app-v2_7#8.5 Koppelvlakken tussen de features|K-A3]])
-- [ ] Bouw het stateless scherm Mijn reserveringen: status en afhaalvenster per reservering ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
-- [ ] Bouw het stateless scherm Reserveringsdetail: intrekken met een bevestiging, en ophalen bevestigen met een bevestigingsscherm dat de aanbieder kan zien ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
-- [ ] Voeg de route voor Reserveringsdetail toe in `<src>/core/route/` en koppel beide schermen in `<src>/navigation/AppNavigation.kt`. Beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
+- [ ] Bouw het stateless scherm Mijn reserveringen: status en afhaalvenster per reservering, en intrekken met een bevestiging ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
+- [ ] Koppel `ReservationsRoute` in `<src>/navigation/AppNavigation.kt` aan het echte scherm. Beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
 - [ ] Zet elke tekst in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
 - [ ] Meld de klassen aan in `<src>/reservation/ReservationModule.kt`; `AppModuleTest` blijft groen ([[FTD-restpartijen-android-app-v2_7#Besluiten|A-29]])
-- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|Eva — O-12 beantwoord]]. Schrijf de UI-test voor de hoofdactie en de UI-test van de bij O-11 bevestigde foutsituatie ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|Eva — O-12 beantwoord]]. Schrijf de UI-test voor de hoofdactie en de UI-test van de bij O-11 bevestigde foutsituatie ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
 - [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
-- [ ] Loop elk acceptatiecriterium van deze phase na op de emulator en noteer per criterium wat je zag ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
-- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #<nummer van je issue>` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#170](https://github.com/renee77/restpartijen-api/issues/170) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #170` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
 - [ ] Lever je deel voor het FTD aan bij Eva: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 - [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
 
-## Phase 8 — Gezamenlijke basis: reviewpunten en open punten zijn afgehandeld
+### Phase 9 — US-11: een afhaler bevestigt het ophalen
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 8 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|algemene lijst]]
+Story: [#171](https://github.com/renee77/restpartijen-api/issues/171). Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 9 — US-11 een afhaler bevestigt het ophalen|algemene lijst]]
+Endpoint: `POST /reservations/{id}/collect`
 
-### To-do
+#### Voordat je begint
+- [ ] Lees issue [#171](https://github.com/renee77/restpartijen-api/issues/171): de acceptatiecriteria daar zijn de DoD van deze phase. Zet het issue in het project op "In progress" (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Maak een nieuwe branch vanaf een verse `main` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+      ```bash
+      # Haalt de laatste main op en maakt daar je branch van
+      git switch main && git pull && git switch -c <naam-van-je-branch>
+      ```
+
+#### To-do
+- [ ] Schrijf de repository-test met `MockEngine`: `POST /reservations/{id}/collect` met `200` en `422`. Eerst rood ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Bouw die aanroep in `<src>/reservation/data/`, via `ApiClient.call` ([[FTD-restpartijen-android-app-v2_7#11.2 Foutafhandeling|§11.2]])
+- [ ] Schrijf de ViewModel-tests: ophalen met `200` toont de bevestiging; `422` meldt "buiten het afhaalvenster". Eerst rood ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
+- [ ] Breid de ViewModel uit tot die tests groen zijn ([[FTD-restpartijen-android-app-v2_7#8.2 Drie lagen en unidirectional data flow (A-09, tevens containerniveau C4)|§8.2]])
+- [ ] Bouw het stateless scherm Reserveringsdetail, met ophalen bevestigen en een bevestigingsscherm dat de aanbieder kan zien ([[FTD-restpartijen-android-app-v2_7#5.5 Mijn reserveringen en Reserveringsdetail (US-06, US-11 — Stefan)|§5.5]])
+- [ ] Voeg de route voor Reserveringsdetail toe in `<src>/core/route/` en koppel haar in `<src>/navigation/AppNavigation.kt`. Beide anderen reviewen ([[FTD-restpartijen-android-app-v2_7#8.4 Navigatie|§8.4]])
+- [ ] Zet de nieuwe teksten in beide `strings.xml` ([[FTD-restpartijen-android-app-v2_7#5.8 Geldt voor alle schermen|§5.8]])
+- [ ] Start na: [[FTD-restpartijen-android-app-v2_7-tasks-eva#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|Eva — O-12 beantwoord]]. Schrijf de UI-test voor ophalen bevestigen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai alle tests van de app met `./kotlin test -m shared`. Verwacht: alles groen ([[FTD-restpartijen-android-app-v2_7#13. Teststrategie (A-17)|§13]])
+- [ ] Draai ktlint en `./kotlin build`. Verwacht: geen meldingen en geen warnings ([[FTD-restpartijen-android-app-v2_7#14. Niet-functionele eisen (NFR)|NFR-A2]])
+- [ ] Loop elk acceptatiecriterium na op de emulator en vink het af in issue [#171](https://github.com/renee77/restpartijen-api/issues/171) ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Open een pull request volgens `.github/pull_request_template.md`, met `Closes #171` (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A1 Werkafspraken van de groep|A1]])
+- [ ] Lever je deel voor het FTD aan bij Eva: wat anders is gebouwd dan §5 en §6 zeggen, de echte klassennamen, het klassendiagram en een sequencediagram van de hoofdactie ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+- [ ] Leg je code, je keuzes en je testaanpak uit aan een groepsgenoot, zonder hulp ([[FTD-restpartijen-android-app-v2_7#7. Definition of Done|§7]])
+
+## Gezamenlijk werk
+
+### Phase 13 — Gezamenlijke basis: reviewpunten en open punten zijn afgehandeld
+
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 13 — Gezamenlijke basis reviewpunten en open punten zijn afgehandeld|algemene lijst]]
+
+#### To-do
 - [ ] Werk de punten van issue #151 af (reviewpunten GB-2) en sluit het issue via een pull request (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 - [ ] Beslis S-02 uit issue #151: de limiet van `LoginRetry` per actie of per ViewModel. Geef de tekst aan Eva voor §8.5 (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 - [ ] Beslis O-24: schrijf je een test voor predictive back afbreken tijdens het inloggen, of blijft het een beschreven grens? ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-24]])
 - [ ] Bevestig dat jij de eigenaar bent van het weghalen van `<src>/TemporaryScreens.kt` en de testknoppen in `AppNavigation.kt` (regel 5 van de weeklijst) (aanvulling, [[FTD-restpartijen-android-app-v2_7-tasks#A3 Reviewpunten van 6 december en de weeklijst|A3]])
 
-## Phase 9 — Ontwerp: het FTD beschrijft wat er gebouwd is
+### Phase 14 — Ontwerp: het FTD beschrijft wat er gebouwd is
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 9 — Ontwerp het FTD beschrijft wat er gebouwd is|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 14 — Ontwerp het FTD beschrijft wat er gebouwd is|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Maak voor Adapter en voor Facade een klassendiagram en een sequencediagram, en vul in `docs/besluiten-ftd-app.md` in waar ze in de code staan ([[FTD-restpartijen-android-app-v2_7#1.5 Succescriteria|§1.5]])
 - [ ] Lees het hele FTD en geef Eva je akkoord of je opmerkingen ([[FTD-restpartijen-android-app-v2_7#Documentbeheer|Documentbeheer]])
 
-## Phase 10 — Integratie: de app werkt als geheel en haalt de NFR's
+### Phase 15 — Integratie: de app werkt als geheel en haalt de NFR's
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 10 — Integratie de app werkt als geheel en haalt de NFR's|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 15 — Integratie de app werkt als geheel en haalt de NFR's|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Verwijder `<src>/TemporaryScreens.kt` en de testknoppen in `<src>/navigation/AppNavigation.kt`, zodra elk echt scherm aan zijn route hangt. De routes en de tabs blijven ([[FTD-restpartijen-android-app-v2_7#19.2 Open punten|O-20]])
 - [ ] Draai de coverage en lees de regeldekking van `reservation`
       ```bash
@@ -197,9 +243,9 @@ Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 10 — Integratie
 - [ ] Test het scenario "sensor ontbreekt": Ontdekken werkt zonder GPS ([[FTD-restpartijen-android-app-v2_7#8.7 Kwaliteitsscenario's|§8.7]])
 - [ ] Test de afstand en de kaart op een echte telefoon, zodra O-14 is afgehandeld ([[FTD-restpartijen-android-app-v2_7#1.5 Succescriteria|§1.5]])
 
-## Phase 11 — Oplevering: demofilm en inleveren
+### Phase 16 — Oplevering: demofilm en inleveren
 
-Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 11 — Oplevering demofilm en inleveren|algemene lijst]]
+Status en DoD: [[FTD-restpartijen-android-app-v2_7-tasks#Phase 16 — Oplevering demofilm en inleveren|algemene lijst]]
 
-### To-do
+#### To-do
 - [ ] Neem je deel van de demofilm op: zoeken met filters en kaart, reserveren, intrekken en het ophalen bevestigen ([[FTD-restpartijen-android-app-v2_7#1.5 Succescriteria|§1.5]])
