@@ -1,14 +1,28 @@
 ---
 type: Log
-title: "Log architectuurbeslissingen — Restpartijenplatform Web API"
+title: "Log architectuurbeslissingen — Restpartijenplatform"
 description: "Wijzigingen aan de ADR's, de nieuwste bovenaan. De versies voor oktober 2026 zijn afgeleid uit de revisiehistorie van het FTD."
 tags: [adr, restpartijen, log]
-timestamp: 2026-10-24T00:00:00
+timestamp: 2026-12-06T00:00:00
 ---
 
 # Log architectuurbeslissingen
 
 De nieuwste wijziging staat bovenaan. Het overzicht van alle ADR's staat in de [index](index.md).
+
+## 2026-12-06 — ADR's van de app toegevoegd
+
+- Nieuw: ADR-08 tot en met ADR-16, de eerste ADR's van de app. Zij leggen besluiten vast die al in het FTD van de app (v2.7) staan; er is geen nieuw besluit genomen.
+- ADR-08: Kotlin Multiplatform met Android als enige target (A-03).
+- ADR-09: de sessie versleuteld bewaren met DataStore en Tink (A-13).
+- ADR-10: twee modules in dezelfde repository, gebouwd met de Kotlin Toolchain (A-14). Anders dan bij de server (zie 2026-09-18) was de toolchain hier een keuze, op advies van de vakdocent.
+- ADR-11: geen vaste domain-laag (§8.3).
+- ADR-12: een repository geeft een `ApiResult` terug, geen exceptie (A-22 en A-31).
+- ADR-13: "inloggen nodig" als toestand, met `LoginRetry` (A-27).
+- ADR-14: een Koin-module per feature, met strenge modus (A-29).
+- ADR-15: token en `401` via de eigen plugin `SessionAuthorization` (A-30).
+- ADR-16: één ingang naar de API, `ApiClient` (A-34).
+- De index heeft een kolom "Onderdeel" (server, app of beide) en gaat niet meer alleen over de Web API. ADR-07 staat op "Beide", omdat de app dezelfde centen gebruikt.
 
 ## 2026-10-24 — ADR's naast de code en FTD v3.0 gelegd
 
