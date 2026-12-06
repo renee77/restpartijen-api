@@ -42,6 +42,17 @@ class PermissionRequestStateTest {
         assertEquals(expected, state.facts)
     }
 
+    // The user allows: the answer itself opens the app, without waiting for the app to come back to the front.
+    @Test
+    fun remembersThatTheUserAllowedInTheDialog() {
+        state.tryOpenDialog()
+
+        state.onDialogAnswered(granted = true, showRationale = false)
+
+        val expected = PermissionFacts(granted = true, notNow = false, showRationale = false, alreadyAsked = true)
+        assertEquals(expected, state.facts)
+    }
+
     // Without this, "Opnieuw vragen" on the explanation screen would do nothing after the first denial (E-09).
     @Test
     fun mayOpenTheDialogAgainAfterAnAnswer() {
@@ -58,6 +69,15 @@ class PermissionRequestStateTest {
         state.onResumed(granted = true, showRationale = false)
 
         val expected = PermissionFacts(granted = true, notNow = false, showRationale = false, alreadyAsked = false)
+        assertEquals(expected, state.facts)
+    }
+
+    // The user denied once in another run of the app: Android then allows a rationale, and the gate must see it.
+    @Test
+    fun readsTheRationaleFromAndroidAgainWhenTheAppComesBack() {
+        state.onResumed(granted = false, showRationale = true)
+
+        val expected = PermissionFacts(granted = false, notNow = false, showRationale = true, alreadyAsked = false)
         assertEquals(expected, state.facts)
     }
 
@@ -103,6 +123,17 @@ class PermissionRequestStateTest {
         val restored = saveAndRestore(state, granted = false, showRationale = true)
 
         val expected = PermissionFacts(granted = false, notNow = true, showRationale = true, alreadyAsked = true)
+        assertEquals(expected, restored.facts)
+    }
+
+    // Only "Niet nu", nothing asked: the two saved facts must not change places when the gate is built again.
+    @Test
+    fun keepsNotNowApartFromAskedAfterBeingRestored() {
+        state.onNotNow()
+
+        val restored = saveAndRestore(state, granted = false, showRationale = false)
+
+        val expected = PermissionFacts(granted = false, notNow = true, showRationale = false, alreadyAsked = false)
         assertEquals(expected, restored.facts)
     }
 
