@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import nl.restpartijen.app.core.ui.ErrorMessage
+import nl.restpartijen.app.core.ui.ErrorNotice
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -85,7 +85,7 @@ fun LoginContent(
             }
 
             if (uiState == LoginUiState.Error) {
-                ErrorMessage(message = stringResource(Res.string.common_error), onRetry = onRetry)
+                ErrorNotice(message = stringResource(Res.string.common_error), onRetry = onRetry)
             } else {
                 // Waiting, Saving and Done look the same, but the buttons only work while waiting. That blocks a
                 // second tap in the screen too; the ViewModel ignores it anyway.

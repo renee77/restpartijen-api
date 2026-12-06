@@ -2,14 +2,16 @@ package nl.restpartijen.app.product.data
 
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.network.ApiConfig
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
+import nl.restpartijen.app.core.network.testApiConfig
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 // The example for every repository test (FTD §13, #97): the real client of the app behind FakeApi, with one good
 // answer and one error in the error model of the API. Each status of §11.2 is already tested in ApiCallTest, so a
@@ -34,7 +36,7 @@ class ProductRepositoryTest {
         val result = repository.lookup("8712345678901")
 
         assertEquals(HttpMethod.Get, api.lastRequest?.method)
-        assertEquals("${ApiConfig.BASE_URL}products/lookup/8712345678901", api.lastRequest?.url.toString())
+        assertEquals("${testApiConfig.baseUrl}products/lookup/8712345678901", api.lastRequest?.url.toString())
         val expected =
             ProductLookup("Goudse kaas", setOf(Allergen.MILK, Allergen.EGGS), manualEntryRequired = false)
         assertEquals(ApiResult.Success(expected), result)
@@ -59,5 +61,19 @@ class ProductRepositoryTest {
         val result = repository.lookup("8712345678901")
 
         assertEquals(ApiResult.Failure(ApiError.Http(404, "No product found for this barcode")), result)
+    }
+
+    // An allergen the app does not know means the Allergen of the app is no longer a copy of the server's. That is
+    // a programming error, not something the user can retry, so the lookup throws instead of giving a Failure
+    // (FTD §11.2, the note under A-22). Leaving the unknown allergen out would be worse: the form would show a
+    // product with fewer allergens than it has.
+    @Test
+    fun throwsForAnAllergenTheAppDoesNotKnow() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            """{"name":"Goudse kaas","allergens":["MILK","NEW_ONE"],"manualEntryRequired":false}""",
+        )
+
+        assertFailsWith<JsonConvertException> { repository.lookup("8712345678901") }
     }
 }

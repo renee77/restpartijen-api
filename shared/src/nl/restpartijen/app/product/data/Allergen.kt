@@ -6,7 +6,9 @@ package nl.restpartijen.app.product.data
  * Modelled at group level: CEREALS_CONTAINING_GLUTEN and NUTS each cover several species.
  *
  * A copy of server/src/shared/Allergen.kt: the app reads an allergen from the JSON by its name, so the names must
- * stay the same as on the server. A value the app does not know makes the whole answer unreadable, so a new
+ * stay the same as on the server. A value the app does not know cannot be read: the call throws a
+ * JsonConvertException and the app crashes. That is on purpose, because the two files no longer matching is a
+ * programming error (FTD §11.2, the note under A-22), and leaving an allergen out silently would be worse. So a new
  * allergen goes into both files at once.
  */
 enum class Allergen {

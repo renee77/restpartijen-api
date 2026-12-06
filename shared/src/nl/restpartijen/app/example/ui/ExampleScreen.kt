@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import nl.restpartijen.app.core.ui.ErrorMessage
+import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -24,7 +24,7 @@ fun ExampleScreen(uiState: ExampleUiState, onRetry: () -> Unit) {
         when (uiState) {
             ExampleUiState.Loading -> LoadingIndicator(modifier)
 
-            ExampleUiState.Error -> ErrorMessage(stringResource(Res.string.common_error), onRetry, modifier)
+            ExampleUiState.Error -> ErrorNotice(stringResource(Res.string.common_error), onRetry, modifier)
 
             is ExampleUiState.Success ->
                 LazyColumn(modifier) {
