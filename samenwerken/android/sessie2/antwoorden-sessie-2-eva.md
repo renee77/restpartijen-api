@@ -233,7 +233,7 @@ De `MockEngine` ondersteunt de time-out voor verbinden niet (JetBrains, z.j.-b).
 | Het adres zelf: `HOST = "10.0.2.2"` | `core/network/ApiConfig.kt`, regel 13 |
 | Het volledige adres, opgebouwd uit `HOST` en de poort: `BASE_URL` | `core/network/ApiConfig.kt`, regel 21 |
 
-`BASE_URL` gebruikt `HOST` en schrijft het adres niet nog een keer uit. Daardoor geeft zoeken op `10.0.2.2` in `shared/` één treffer; dat is de controle van E2 uit het draaiboek.
+`BASE_URL` gebruikt `HOST` en schrijft het adres niet nog een keer uit. Daardoor geeft zoeken op `10.0.2.2` in `../../../shared` één treffer; dat is de controle van E2 uit het draaiboek.
 
 ### Waarom op één plek
 
@@ -325,7 +325,7 @@ Let op de volgorde: de eerste keer komt meteen het venster van Android. Mijn uit
 
 ### Aanwijzen in de sessie
 
-1. `android/src/AndroidManifest.xml`, regel 7: de permissie.
+1. `../../../android/src/AndroidManifest.xml`, regel 7: de permissie.
 2. `core/permission/PermissionRule.kt`, regel 45 t/m 56: de vaste regel, vier stappen.
 3. `core/permission/LocalNetworkPermissionGate.kt` (in `src@android/`), regel 92 t/m 112: wat er per stap op het scherm komt.
 
@@ -422,7 +422,7 @@ In de repository, op het moment dat de DTO een model wordt (FTD §11.1). Niet in
 | Het omzetten van DTO naar model | Hier wordt omgerekend, één keer, met afronden naar de dichtstbijzijnde cent |               |
 | Het model                       | Het bedrag in centen                                                        | `Long` (A-25) |
 
-Op `main` is deze omrekening op 4 december nog niet gebouwd. In `shared/src` staan alleen `formatPrice` van Lonneke (centen naar tekst) en `reservedPriceInCents` in het model van een reservering. Ik kan de plek dus uitleggen, maar nog niet aanwijzen.
+Op `main` is deze omrekening op 4 december nog niet gebouwd. In `../../../shared/src` staan alleen `formatPrice` van Lonneke (centen naar tekst) en `reservedPriceInCents` in het model van een reservering. Ik kan de plek dus uitleggen, maar nog niet aanwijzen.
 
 ### Waarom omrekenen, en waarom op één plek
 
@@ -492,22 +492,22 @@ flowchart TD
 1. `example/ExampleModule.kt`, regel 14 en 15: een repository en een ViewModel aanmelden.
 2. `AppModule.kt`, regel 13 t/m 23: alle feature-modules bij elkaar.
 3. `PlatformModule.kt`, regel 13 t/m 21 en regel 29: de Android-modules en de lijst `koinModules`.
-4. `shared/test/nl/restpartijen/app/AppModuleTest.kt`: de controle.
+4. `../../../shared/test/nl/restpartijen/app/AppModuleTest.kt`: de controle.
 
 ---
 
 ## 9. Hoe draai je de coverage-meting, en waar staat het rapport?
 
-**In het kort.** Je draait `./coverage-shared.sh` vanuit de hoofdmap, op Windows `coverage-shared.bat`. Het rapport staat in `build/coverage/shared/index.html`. De JaCoCo-plugin van de server werkt niet voor `shared`, omdat de toolchain Maven-plugins alleen draait voor JVM-modules, en `shared` is een multiplatform-library. Daarom hebben wij een eigen script.
+**In het kort.** Je draait `./coverage-shared.sh` vanuit de hoofdmap, op Windows `coverage-shared.bat`. Het rapport staat in `../../../build/coverage/shared/index.html`. De JaCoCo-plugin van de server werkt niet voor `shared`, omdat de toolchain Maven-plugins alleen draait voor JVM-modules, en `shared` is een multiplatform-library. Daarom hebben wij een eigen script.
 
-Dit antwoord heeft Claude op mijn verzoek uitgeschreven, uit mijn eigen uitleg in de repo: `samenwerken/android/uitleg-coverage-shared.md`.
+Dit antwoord heeft Claude op mijn verzoek uitgeschreven, uit mijn eigen uitleg in de repo: `../uitleg-coverage-shared.md`.
 
 ### Draaien en vinden
 
 | | Linux en macOS | Windows |
 |---|---|---|
 | Draaien, vanuit de hoofdmap | `./coverage-shared.sh` | `coverage-shared.bat` |
-| Het rapport | `build/coverage/shared/index.html` | `build\coverage\shared\index.html` |
+| Het rapport | `../../../build/coverage/shared/index.html` | `build\coverage\shared\index.html` |
 
 Het script draait alle tests van `shared` met de JaCoCo-agent erbij en maakt daarna het rapport. Faalt een test, dan stopt het en blijft het oude rapport staan.
 
@@ -523,9 +523,9 @@ De server meet zijn dekking met de JaCoCo-plugin. De Kotlin Toolchain draait Mav
 
 ### Aanwijzen in de sessie
 
-1. `coverage-shared.sh` en `coverage-shared.bat` in de hoofdmap.
-2. `build/coverage/shared/index.html`: het rapport.
-3. `samenwerken/android/uitleg-coverage-shared.md`: de uitleg.
+1. `../../../coverage-shared.sh` en `coverage-shared.bat` in de hoofdmap.
+2. `../../../build/coverage/shared/index.html`: het rapport.
+3. `../uitleg-coverage-shared.md`: de uitleg.
 
 ### Let op
 

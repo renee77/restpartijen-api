@@ -78,7 +78,7 @@ Kort: de Keystore beschermt de hoofdsleutel, Tink beheert de echte sleutel, en d
 2. Een verzoek naar een andere host kreeg nooit een header.
 3. Een oud verzoek dat pas na opnieuw inloggen een `401` krijgt, wist het nieuwe token niet.
 
-**Plek in de code.** `shared/src/nl/restpartijen/app/core/network/SessionAuthorization.kt` (de plugin en `SessionAuthorizationConfig`) en `CreateHttpClient.kt` (waar de instellingen worden gezet). Tests: `SessionAuthorizationTest`, `SessionAuthorizationUnauthorizedTest` en `HttpClientTest`. Voor de host-check komen daar drie tests bij in `SessionAuthorizationTest` (geen token over een ander protocol, wel over het toegestane, en alles blijft werken zonder instelling) en één in `HttpClientTest` (de echte client stuurt geen token over het andere protocol dan `ApiConfig.BASE_URL`).
+**Plek in de code.** `../../../shared/src/nl/restpartijen/app/core/network/SessionAuthorization.kt` (de plugin en `SessionAuthorizationConfig`) en `CreateHttpClient.kt` (waar de instellingen worden gezet). Tests: `SessionAuthorizationTest`, `SessionAuthorizationUnauthorizedTest` en `HttpClientTest`. Voor de host-check komen daar drie tests bij in `SessionAuthorizationTest` (geen token over een ander protocol, wel over het toegestane, en alles blijft werken zonder instelling) en één in `HttpClientTest` (de echte client stuurt geen token over het andere protocol dan `ApiConfig.BASE_URL`).
 
 ---
 
@@ -132,7 +132,7 @@ De hoofdsleutel zit in de Android Keystore en gaat niet mee in een back-up. Zou 
 
 **Niet getest.** Een echte back-up met terugzetten op een ander toestel. Het FTD zegt dat zelf ook, en jij schreef het in je PR onder "Bekend en geaccepteerd".
 
-**Plek in de code.** `android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml` en `android/src/AndroidManifest.xml`.
+**Plek in de code.** `../../../android/res/xml/backup_rules.xml`, `android/res/xml/data_extraction_rules.xml` en `android/src/AndroidManifest.xml`.
 
 **Bron.** Android-documentatie "Back up user data with Auto Backup".
 
@@ -153,7 +153,7 @@ De hoofdsleutel zit in de Android Keystore en gaat niet mee in een back-up. Zou 
 
 **Algemene reden (niet uit het FTD).** Een release-build mag geen certificaat vertrouwen waarvan de sleutel op laptops van ontwikkelaars staat.
 
-**Plek in de code.** `server/resources/application.yaml`, `android/res/xml/network_security_config.xml`, `android/res/raw/restpartijen.crt` (nog te maken).
+**Plek in de code.** `../../../server/resources/application.yaml`, `android/res/xml/network_security_config.xml`, `android/res/raw/restpartijen.crt` (nog te maken).
 
 ---
 
@@ -177,7 +177,7 @@ Alleen de **namen** staan in `.env.example` (uitgecommentarieerd) en in de READM
 
 **Waarom niet in Git.** Wat eenmaal in Git staat, blijft in de geschiedenis, ook als je het later verwijdert. Een sleutel of wachtwoord in een commit is dus gelekt. De ingeleverde zip mag ook geen `.env` bevatten (FTD §16.5). Daarom:
 - staat de keystore buiten de projectmap;
-- zet je `.gitignore` de typen keystore- en sleutelbestanden uit (`.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem`), maar niet `.crt`, want dat gaat in de app;
+- zet je `../../../.gitignore` de typen keystore- en sleutelbestanden uit (`.jks`, `.p12`, `.pfx`, `.keystore`, `.key`, `.pem`), maar niet `.crt`, want dat gaat in de app;
 - controleer je vóór elke commit `git status`, en voeg je bestanden per stuk toe.
 
 Staat er toch een geheim in een commit, dan stop je en meld je het aan de groep. Je lost het niet alleen op: een nieuwe commit die het weghaalt is niet genoeg, de keystore en de wachtwoorden gelden als gelekt, en het herschrijven van de geschiedenis raakt ieders branch.
@@ -226,4 +226,4 @@ Wat het FTD zegt (§11.3 en §12.1):
 
 **Waarom de taal van het toestel.** De prijs moet er uitzien zoals de gebruiker hem gewend is. Elke prijs in de app komt via één plek, dus alle prijzen zien er hetzelfde uit (A-28). De taal komt als parameter binnen: de aanroeper (het scherm) geeft de taal van het toestel mee. Zo blijft de functie puur en makkelijk te testen.
 
-**Plek in de code.** `shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.
+**Plek in de code.** `../../../shared/src/nl/restpartijen/app/core/ui/PriceFormat.kt`. Tests: `PriceFormatTest`.
