@@ -6,6 +6,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import nl.restpartijen.app.core.model.Session
 
 /**
  * A fake API for repository tests: the real createHttpClient and ApiClient of the app, with a MockEngine in
@@ -18,7 +19,7 @@ import io.ktor.http.headersOf
  *
  * Use one per test class and call [close] in an @AfterTest function.
  */
-class FakeApi {
+class FakeApi(session: Session? = null) {
     // What the fake server answers; a test changes it with answers().
     private var status = HttpStatusCode.OK
     private var body = "{}"
@@ -30,7 +31,7 @@ class FakeApi {
     private val clients = TestHttpClients()
 
     // The Content-Type header tells ContentNegotiation that the body is JSON; without it, nothing is read.
-    private val httpClient = clients.create { request ->
+    private val httpClient = clients.create(session = session) { request ->
         lastRequest = request
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
