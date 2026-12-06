@@ -1,7 +1,6 @@
 package nl.restpartijen.app.core.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,7 +22,7 @@ fun ErrorNotice(message: String, onRetry: (() -> Unit)?, modifier: Modifier = Mo
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text = message)
         if (onRetry != null) {
-            Button(onClick = onRetry) { Text(text = stringResource(Res.string.common_retry)) }
+            PrimaryButton(text = stringResource(Res.string.common_retry), onClick = onRetry)
         }
     }
 }
