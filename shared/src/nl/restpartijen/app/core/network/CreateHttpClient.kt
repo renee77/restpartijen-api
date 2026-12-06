@@ -35,55 +35,54 @@ fun createHttpClient(
     sessionStore: SessionStore,
     apiConfig: ApiConfig,
     logger: Logger? = null,
-): HttpClient =
-    HttpClient(engine) {
-        // The base URL lives here, so no repository knows the address of the API.
-        defaultRequest {
-            url(apiConfig.baseUrl)
-        }
-
-        install(ContentNegotiation) {
-            // A new field on the server must not break the app.
-            json(Json { ignoreUnknownKeys = true })
-        }
-
-        // Timeouts from the quality scenario "Geen netwerk" (FTD §8.7).
-        install(HttpTimeout) {
-            connectTimeoutMillis = 5_000
-            requestTimeoutMillis = 15_000
-        }
-
-        // The SessionAuthorization plugin adds the token (A-30). allowedHost and allowedProtocol keep the token away from
-        // any other host and from plain http; without them, every host and protocol would get it.
-        install(SessionAuthorization) {
-            this.sessionStore = sessionStore
-            allowedHost = apiConfig.host
-            allowedProtocol = Url(apiConfig.baseUrl).protocol
-        }
-
-        // Request logging only in debug: the app passes a logger only then, so a release build does not even
-        // install the plugin (FTD §16.6, #96). INFO logs no headers and no bodies; the OkHttp format gives one
-        // line out and one line back.
-        if (logger != null) {
-            install(Logging) {
-                // Without this line the plugin falls back to Logger.DEFAULT, which logs through SLF4J instead of
-                // the logger the caller passed (Logger.ANDROID in the app, a recording logger in tests).
-                this.logger = logger
-                level = LogLevel.INFO
-                format = LoggingFormat.OkHttp
-                // Safety net: when headers are logged, the value of Authorization is hidden instead of the token.
-                // In the OkHttp format Ktor 3.6.0 prints it as ██ and ignores the placeholder argument. INFO logs
-                // no headers, so this only matters if someone later sets the level to HEADERS or ALL, the levels
-                // that can leak the token (OkHttp logging-interceptor README).
-                sanitizeHeader { header -> header == HttpHeaders.Authorization }
-            }
-        }
-
-        // The API never redirects, so a redirect means a wrong address or something between app and server.
-        // Throwing makes that visible instead of silently following it. (Ktor already drops the token when a
-        // redirect goes to another host or port, so this is not about leaking the token.)
-        followRedirects = false
-
-        // A 3xx, 4xx or 5xx throws, so the conversion to ApiResult sees every error (A-22).
-        expectSuccess = true
+): HttpClient = HttpClient(engine) {
+    // The base URL lives here, so no repository knows the address of the API.
+    defaultRequest {
+        url(apiConfig.baseUrl)
     }
+
+    install(ContentNegotiation) {
+        // A new field on the server must not break the app.
+        json(Json { ignoreUnknownKeys = true })
+    }
+
+    // Timeouts from the quality scenario "Geen netwerk" (FTD §8.7).
+    install(HttpTimeout) {
+        connectTimeoutMillis = 5_000
+        requestTimeoutMillis = 15_000
+    }
+
+    // The SessionAuthorization plugin adds the token (A-30). allowedHost and allowedProtocol keep the token away from
+    // any other host and from plain http; without them, every host and protocol would get it.
+    install(SessionAuthorization) {
+        this.sessionStore = sessionStore
+        allowedHost = apiConfig.host
+        allowedProtocol = Url(apiConfig.baseUrl).protocol
+    }
+
+    // Request logging only in debug: the app passes a logger only then, so a release build does not even
+    // install the plugin (FTD §16.6, #96). INFO logs no headers and no bodies; the OkHttp format gives one
+    // line out and one line back.
+    if (logger != null) {
+        install(Logging) {
+            // Without this line the plugin falls back to Logger.DEFAULT, which logs through SLF4J instead of
+            // the logger the caller passed (Logger.ANDROID in the app, a recording logger in tests).
+            this.logger = logger
+            level = LogLevel.INFO
+            format = LoggingFormat.OkHttp
+            // Safety net: when headers are logged, the value of Authorization is hidden instead of the token.
+            // In the OkHttp format Ktor 3.6.0 prints it as ██ and ignores the placeholder argument. INFO logs
+            // no headers, so this only matters if someone later sets the level to HEADERS or ALL, the levels
+            // that can leak the token (OkHttp logging-interceptor README).
+            sanitizeHeader { header -> header == HttpHeaders.Authorization }
+        }
+    }
+
+    // The API never redirects, so a redirect means a wrong address or something between app and server.
+    // Throwing makes that visible instead of silently following it. (Ktor already drops the token when a
+    // redirect goes to another host or port, so this is not about leaking the token.)
+    followRedirects = false
+
+    // A 3xx, 4xx or 5xx throws, so the conversion to ApiResult sees every error (A-22).
+    expectSuccess = true
+}
