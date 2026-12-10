@@ -5,7 +5,7 @@ branch: build/eva-gb7-coverage-shared
 
 # Coverage van de app meten en lezen (GB-7)
 
-Hoe je de testdekking van de module `shared` meet, waar het rapport staat en hoe je het leest.
+Hoe je de testdekking van de modules `shared` en `core` meet, waar het rapport staat en hoe je het leest.
 
 ## 1. Waarom
 
@@ -37,7 +37,7 @@ Windows:
 coverage-shared.bat
 ```
 
-Het script draait alle tests van `shared` (`./kotlin test -m shared`) met de JaCoCo-agent erbij. Daarna maakt het het rapport. Faalt een test, dan stopt het script. Het oude rapport blijft dan staan; kijk dus naar de uitvoer in je terminal.
+Het script draait alle tests van `shared` en `core` (`./kotlin test -m shared -m core`) met de JaCoCo-agent erbij. `core` is de module die de server en de app delen (#154); zijn packages (`nl.restpartijen.core…`) staan in hetzelfde rapport. Daarna maakt het het rapport. Faalt een test, dan stopt het script. Het oude rapport blijft dan staan; kijk dus naar de uitvoer in je terminal.
 
 Je server mag blijven draaien: het script doet geen `./kotlin clean`.
 

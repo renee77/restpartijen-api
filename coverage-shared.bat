@@ -1,8 +1,9 @@
 @echo off
-rem Measures test coverage of the shared module (the app) and renders the JaCoCo HTML report.
-rem The Kotlin Toolchain runs Maven plugins only for JVM modules, so the server's JaCoCo setup
-rem (coverage.bat) does not work for shared, a kmp/lib module. Instead this script attaches the
-rem JaCoCo agent through `kotlin.bat test --jvm-args` and renders the report with the JaCoCo CLI.
+rem Measures test coverage of the app (shared) and of core, the module the server and the app share (#154),
+rem and renders one JaCoCo HTML report. The Kotlin Toolchain runs Maven plugins only for JVM modules, so the
+rem server's JaCoCo setup (coverage.bat) does not work for shared and core, both kmp/lib modules. Instead
+rem this script attaches the JaCoCo agent through `kotlin.bat test --jvm-args` and renders the report with
+rem the JaCoCo CLI.
 rem Windows version of coverage-shared.sh; keep both in step.
 setlocal
 cd /d "%~dp0"
@@ -12,6 +13,8 @@ set TOOLS=build\coverage-tools
 set EXEC=build\coverage\shared.exec
 set REPORT=build\coverage\shared
 set JAR=build\tasks\_shared_jarAndroidDebug\shared-jvm.jar
+rem The JVM build of core: its classes must be the ones the tests ran, or JaCoCo cannot match them.
+set CORE_JAR=build\tasks\_core_jarJvm\core-jvm.jar
 set CLASSES=build\coverage\shared-classes
 
 call :fetch org.jacoco.agent runtime || exit /b 1
@@ -26,18 +29,24 @@ set "ROOT=%CD:\=/%"
 rem --jvm-args also splits on spaces, so a space in the path is escaped as "\ ". Quotes inside
 rem the quoted cmd argument would leave the path unquoted for cmd, hence the escape instead.
 set "ROOT=%ROOT: =\ %"
-call kotlin.bat test -m shared --jvm-args="-javaagent:%ROOT%/%TOOLS:\=/%/org.jacoco.agent.jar=destfile=%ROOT%/%EXEC:\=/%"
+call kotlin.bat test -m shared -m core --jvm-args="-javaagent:%ROOT%/%TOOLS:\=/%/org.jacoco.agent.jar=destfile=%ROOT%/%EXEC:\=/%"
 if errorlevel 1 exit /b 1
 
 rem The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl\).
-rem The rest of the jar is generated accessor code for composeResources (shared.generated.resources);
+rem The rest of the shared jar is generated accessor code for composeResources (shared.generated.resources);
 rem it has no tests of its own and would pull the total down.
 if exist %CLASSES% rmdir /s /q %CLASSES%
 mkdir %CLASSES%
 rem jar xf extracts into the working directory, so it runs inside %CLASSES% with an absolute jar path.
 set JAR_FILE=%CD%\%JAR%
+set CORE_JAR_FILE=%CD%\%CORE_JAR%
 pushd %CLASSES%
 jar xf "%JAR_FILE%" nl
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+jar xf "%CORE_JAR_FILE%" nl
 if errorlevel 1 (
     popd
     exit /b 1
@@ -48,6 +57,7 @@ java -jar %TOOLS%\org.jacoco.cli.jar report %EXEC% ^
     --classfiles %CLASSES% ^
     --sourcefiles shared\src ^
     --sourcefiles shared\src@android ^
+    --sourcefiles core\src ^
     --html %REPORT%
 if errorlevel 1 exit /b 1
 echo Coverage report: %REPORT%\index.html
