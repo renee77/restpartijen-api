@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 // prices are the part with logic: the API sends euros as a Double, the model has whole cents.
 class ProductResponseMappingTest {
     // An answer of the API; a test passes only the fields it is about. The other fields are not on this screen.
-    private fun dto(
+    private fun aResponse(
         originalPrice: Double = 2.5,
         discountPercentage: Int? = 30,
         currentPrice: Double? = 1.75,
@@ -43,7 +43,7 @@ class ProductResponseMappingTest {
             status = ProductStatus.LISTED,
         )
 
-        assertEquals(expected, dto().toProductDetail())
+        assertEquals(expected, aResponse().toProductDetail())
     }
 
     // A Double cannot hold every price exactly: 1.15 * 100 is 114.99999999999999, so cutting off the decimals gives
@@ -53,22 +53,22 @@ class ProductResponseMappingTest {
         val prices = listOf(1.15 to 115L, 0.29 to 29L, 4.35 to 435L)
 
         for ((euros, cents) in prices) {
-            assertEquals(cents, dto(originalPrice = euros).toProductDetail().originalPriceCents, "$euros euro")
-            assertEquals(cents, dto(currentPrice = euros).toProductDetail().currentPriceCents, "$euros euro")
+            assertEquals(cents, aResponse(originalPrice = euros).toProductDetail().originalPriceCents, "$euros euro")
+            assertEquals(cents, aResponse(currentPrice = euros).toProductDetail().currentPriceCents, "$euros euro")
         }
     }
 
     @Test
     fun turnsZeroAndALargeAmountIntoCents() {
-        assertEquals(0L, dto(originalPrice = 0.0).toProductDetail().originalPriceCents)
-        assertEquals(123456L, dto(originalPrice = 1234.56).toProductDetail().originalPriceCents)
+        assertEquals(0L, aResponse(originalPrice = 0.0).toProductDetail().originalPriceCents)
+        assertEquals(123456L, aResponse(originalPrice = 1234.56).toProductDetail().originalPriceCents)
     }
 
     // An expired product has no discount and no current price (FTD v3 B-18). The mapper keeps that as it is; the
     // ViewModel decides what it means for the screen.
     @Test
     fun keepsTheMissingPricesOfAnExpiredProductMissing() {
-        val product = dto(discountPercentage = null, currentPrice = null, status = ProductStatus.EXPIRED)
+        val product = aResponse(discountPercentage = null, currentPrice = null, status = ProductStatus.EXPIRED)
             .toProductDetail()
 
         assertNull(product.discountPercentage)

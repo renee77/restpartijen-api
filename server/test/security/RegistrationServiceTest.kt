@@ -5,7 +5,6 @@ import com.restpartijen.api.security.model.User
 import com.restpartijen.api.security.repository.ExposedUserRepository
 import com.restpartijen.api.security.service.PasswordHasher
 import com.restpartijen.api.security.service.RegistrationService
-import com.restpartijen.api.security.service.RegistrationValidator
 import com.restpartijen.api.shared.ConflictException
 import com.restpartijen.api.shared.ValidationException
 import com.restpartijen.api.testsupport.FakeUserRepository

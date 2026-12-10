@@ -82,6 +82,11 @@ class PlaceProductRequestValidatorTest {
     }
 
     @Test
+    fun `a barcode of 13 digits passes`() {
+        assertEquals(ValidationResult.Valid, validatePlaceProductRequest(aRequest(barcode = "8710400000001")))
+    }
+
+    @Test
     fun `a best-before date after the year 9999 is refused and names the field`() {
         // Arrange: a valid ISO date that the conversion to an instant cannot handle at the edge (500 before)
         val request = aRequest(bestBeforeAt = LocalDate.parse("+999999999-12-31"))

@@ -37,7 +37,6 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthViewModel
-import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource

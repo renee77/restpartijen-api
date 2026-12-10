@@ -184,8 +184,8 @@ class RegistrationValidatorTest {
 
     @Test
     fun `username of 50 characters is accepted`() {
-        // Arrange: a username one character below the maximum, and otherwise valid input
-        val justRight = "a".repeat(RegistrationRules.DISPLAY_NAME_MAX_LENGTH - 1)
+        // Arrange: a username of exactly the maximum, and otherwise valid input
+        val justRight = "a".repeat(RegistrationRules.DISPLAY_NAME_MAX_LENGTH)
 
         // Act and Assert: No exception
         RegistrationValidator.validate(

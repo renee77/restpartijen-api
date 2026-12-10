@@ -91,9 +91,9 @@ class ProductDetailRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Product not found")), result)
     }
 
-    // A status the app does not know means the app was built with an older ProductStatus (core) than the server runs.
-    // That is a programming error, not something the user can retry, so get() throws instead of giving a Failure (FTD §11.2,
-    // the note under A-22), like an allergen the app does not know.
+    // A status the app does not know means the app was built with an older ProductStatus (core) than the server
+    // runs. That is a programming error, not something the user can retry, so get() throws instead of giving a
+    // Failure (FTD §11.2, the note under A-22), like an allergen the app does not know.
     @Test
     fun throwsForAStatusTheAppDoesNotKnow() = runTest {
         api.answers(

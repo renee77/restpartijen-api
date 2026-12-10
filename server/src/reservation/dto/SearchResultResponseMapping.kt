@@ -1,7 +1,6 @@
 package com.restpartijen.api.reservation.dto
 
 import com.restpartijen.api.reservation.model.SearchResult
-import kotlinx.serialization.Serializable
 import nl.restpartijen.core.PickupWindowResponse
 import nl.restpartijen.core.reservation.dto.SearchResultResponse
 import nl.restpartijen.core.reservation.dto.SupplierResponse

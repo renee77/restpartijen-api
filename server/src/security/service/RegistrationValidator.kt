@@ -8,8 +8,8 @@ import nl.restpartijen.core.security.RegistrationRules.PASSWORD_MIN_LENGTH
 import nl.restpartijen.core.security.RegistrationRules.isSimpleEmailFormat
 
 /**
- * Checks the input for registering an account (A11) against RegistrationRules in core, the rules the app uses
- * too. Every broken rule throws a ValidationException that names the field.
+ * Checks the input for registering an account (A11) against RegistrationRules in core, the rules the app can
+ * check too. Every broken rule throws a ValidationException that names the field.
  */
 object RegistrationValidator {
     /** Validates registration input (A11). Stops at the first broken rule. */

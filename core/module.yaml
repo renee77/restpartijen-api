@@ -1,9 +1,10 @@
-# Code that the server and the app both use: what goes over the wire, such as the enums and the request and response
-# models, and the rules both sides check, such as the barcode format (#154). The recommended KMP structure: a `core`
+# The contract between the server and the app (#154): the enums and every request and response model of the API,
+# and the rules the FTD lets both sides check, such as the barcode format. That includes models the app does not
+# use yet, so a new screen starts from the server's class instead of a copy. The recommended KMP structure: a `core`
 # module shared between the server and the clients, next to a `server` module and the app modules (JetBrains,
 # "Recommended Kotlin Multiplatform project structure").
-# Only what both sides need belongs here; code that only the server shares between its features stays in
-# server/src/shared, and code that only the app uses stays in shared.
+# Not here: code that only the server shares between its features (server/src/shared), and code that only the app
+# uses (shared).
 product:
   type: kmp/lib
   # jvm for the server, android for the app.

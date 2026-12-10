@@ -1,10 +1,6 @@
 package com.restpartijen.api.product.dto
 
 import com.restpartijen.api.product.service.OpeningHoursCommand
-import com.restpartijen.api.shared.ValidationException
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalTime
-import kotlinx.serialization.Serializable
 import nl.restpartijen.core.product.dto.OpeningHoursRequest
 
 /**

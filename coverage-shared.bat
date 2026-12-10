@@ -16,6 +16,9 @@ set JAR=build\tasks\_shared_jarAndroidDebug\shared-jvm.jar
 rem The JVM build of core: its classes must be the ones the tests ran, or JaCoCo cannot match them.
 set CORE_JAR=build\tasks\_core_jarJvm\core-jvm.jar
 set CLASSES=build\coverage\shared-classes
+rem The sources of core under their package path. JaCoCo looks a source up as <dir>\nl\restpartijen\core\<File>.kt,
+rem but core\src leaves out the common root of the package, as the Kotlin coding conventions recommend.
+set CORE_SOURCES=build\coverage\core-sources
 
 call :fetch org.jacoco.agent runtime || exit /b 1
 call :fetch org.jacoco.cli nodeps || exit /b 1
@@ -53,11 +56,16 @@ if errorlevel 1 (
 )
 popd
 
+if exist %CORE_SOURCES% rmdir /s /q %CORE_SOURCES%
+rem xcopy /e copies the subfolders too, /i treats the target as a folder, /q lists no files.
+xcopy /e /i /q core\src %CORE_SOURCES%\nl\restpartijen\core > nul
+if errorlevel 1 exit /b 1
+
 java -jar %TOOLS%\org.jacoco.cli.jar report %EXEC% ^
     --classfiles %CLASSES% ^
     --sourcefiles shared\src ^
     --sourcefiles shared\src@android ^
-    --sourcefiles core\src ^
+    --sourcefiles %CORE_SOURCES% ^
     --html %REPORT%
 if errorlevel 1 exit /b 1
 echo Coverage report: %REPORT%\index.html

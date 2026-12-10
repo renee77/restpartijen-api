@@ -15,6 +15,9 @@ JAR=build/tasks/_shared_jarAndroidDebug/shared-jvm.jar
 # The JVM build of core: its classes must be the ones the tests ran, or JaCoCo cannot match them.
 CORE_JAR=build/tasks/_core_jarJvm/core-jvm.jar
 CLASSES=build/coverage/shared-classes
+# The sources of core under their package path. JaCoCo looks a source up as <dir>/nl/restpartijen/core/<File>.kt,
+# but core/src leaves out the common root of the package, as the Kotlin coding conventions recommend.
+CORE_SOURCES=build/coverage/core-sources
 
 # Downloads a JaCoCo jar from Maven Central once and checks it against the published SHA-1.
 fetch() {
@@ -51,10 +54,14 @@ jar_file="$(pwd)/$JAR"
 core_jar_file="$(pwd)/$CORE_JAR"
 (cd "$CLASSES" && jar xf "$jar_file" nl && jar xf "$core_jar_file" nl)
 
+rm -rf "$CORE_SOURCES"
+mkdir -p "$CORE_SOURCES/nl/restpartijen"
+cp -R core/src "$CORE_SOURCES/nl/restpartijen/core"
+
 java -jar "$TOOLS/org.jacoco.cli.jar" report "$EXEC" \
     --classfiles "$CLASSES" \
     --sourcefiles shared/src \
     --sourcefiles shared/src@android \
-    --sourcefiles core/src \
+    --sourcefiles "$CORE_SOURCES" \
     --html "$REPORT"
 echo "Coverage report: $REPORT/index.html"

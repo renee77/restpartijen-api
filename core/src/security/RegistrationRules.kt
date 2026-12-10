@@ -1,9 +1,12 @@
 package nl.restpartijen.core.security
 
 /**
- * The input rules for registering an account (A11, B-56), shared so the app can check the form before sending and
- * the server checks the same rules again. Only the rules: the server's RegistrationValidator turns a broken rule into
- * a 400 that names the field.
+ * The input rules for registering an account (A11, B-56). The server's RegistrationValidator checks them and turns a
+ * broken rule into a 400 that names the field; in core so the registration form of the app (US-13) can check the
+ * same rules before sending.
+ *
+ * An object, unlike the top-level rules of a product: the name keeps constants such as EMAIL_MAX_LENGTH readable at
+ * the call site, where they are imported one by one.
  */
 object RegistrationRules {
     /** Longest accepted e-mail address, after trimming. */

@@ -6,8 +6,8 @@ import kotlinx.serialization.Serializable
  * JSON for one open day of a supplier (US-10, §5.10), for example
  * `{"day": "MONDAY", "opensAt": "08:00", "closesAt": "21:00"}`.
  *
- * Plain strings, like category and status in ProductResponse, so the JSON does not depend on how
- * kotlinx.datetime serializes its types. LocalTime.toString gives ISO 8601, "08:00" without seconds.
+ * Plain strings, so the JSON does not depend on how kotlinx.datetime serializes its types. LocalTime.toString gives
+ * ISO 8601, "08:00" without seconds.
  *
  * @property day the name of the day of the week, such as "MONDAY"
  * @property opensAt the local opening time, such as "08:00"

@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The barcode rule (B-58): 7 to 14 digits, the same for the lookup, POST and PUT on the server and the scan in the app. */
+/** The barcode rule (B-58): 7 to 14 digits, the same for the lookup and for POST and PUT on the server. */
 class ProductRulesTest {
     @Test
     fun `an empty barcode is refused`() {

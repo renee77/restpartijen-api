@@ -5,9 +5,9 @@ The restpartijenplatform (proftaak, AI-powered software development). The reposi
 | Module | What | Period |
 |---|---|---|
 | `server` | Ktor Web API | 1 |
-| `shared` | The app: screens, ViewModels, repositories and `core` (Kotlin Multiplatform, target Android) | 2 |
+| `shared` | The app: screens, ViewModels, repositories and the package `core` (Kotlin Multiplatform, target Android) | 2 |
 | `android` | The thin Android app that starts `shared` | 2 |
-| `core` | What the server and the app both use: the enums and the request and response models that go over the wire, and the rules both sides check, such as the barcode format (Kotlin Multiplatform, targets JVM and Android, #154) | 2 |
+| `core` | The contract between the server and the app: the enums, every request and response model of the API, and the rules both sides may check, such as the barcode format (Kotlin Multiplatform, targets JVM and Android, #154) | 2 |
 
 Design documents in `docs/`:
 

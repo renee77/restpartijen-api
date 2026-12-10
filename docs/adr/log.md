@@ -14,7 +14,8 @@ De nieuwste wijziging staat bovenaan. Het overzicht van alle ADR's staat in de [
 
 - Nieuw: ADR-17, een module `core` voor wat de server en de app delen (voorgesteld besluit A-37, #154). Status "Voorgesteld" tot de pull request van #154 is goedgekeurd.
 - ADR-10: een zin dat gedeelde code in de module `core` staat, en dat die iets anders is dan de package `core` in `shared`. Het besluit is niet veranderd.
-- ADR-12: `ErrorResponseDto` heet nu `ErrorResponse` en staat in `core`. Het besluit is niet veranderd.
+- ADR-12: `ErrorResponseDto` heet nu `ErrorResponse` en staat in `core`, met `code` als `ErrorCode` in plaats van tekst. Het besluit is niet veranderd; het gevolg bij een onbekende code staat in ADR-17.
+- ADR-17 beschrijft `core` als het contract tussen server en app, ook voor modellen die de app nog niet gebruikt.
 
 ## 2026-12-06 — ADR's van de app toegevoegd
 

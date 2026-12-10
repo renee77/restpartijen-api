@@ -2,9 +2,6 @@ package com.restpartijen.api.product.dto
 
 import com.restpartijen.api.product.service.UpdateProductCommand
 import com.restpartijen.api.shared.Money
-import kotlinx.datetime.LocalDate
-import kotlinx.serialization.Serializable
-import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.product.dto.UpdateProductRequest
 
 /**
