@@ -33,12 +33,14 @@ import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
+import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
-import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthViewModel
+import nl.restpartijen.app.security.ui.LoginScreen
+import nl.restpartijen.app.security.ui.RegisterScreen
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -73,7 +75,14 @@ fun AppNavigation() {
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
         // a login that screen retries its action; after back it drops it (#106).
         entry<LoginRoute> {
-            AuthScreen(onLoggedIn = navigator::goBack)
+            AuthScreen(
+                onLoggedIn = navigator::goBack,
+                onRegister = { navigator.navigate(RegisterRoute) },
+            )
+        }
+
+        entry<RegisterRoute> {
+            RegisterScreen(onRegistered = { navigator.goBack(); navigator.goBack() })
         }
 
         entry<ProductDetailRoute> { route ->
@@ -88,6 +97,7 @@ fun AppNavigation() {
             val authViewModel = koinViewModel<AuthViewModel>()
             // TEMPORARY: test sessions, like the temporary login screen of Lonneke will make (A-32).
             TemporaryMyOffersScreen(
+                onOpenLogin = { navigator.navigate(LoginRoute) },
                 onLoginAsCollector = {
                     scope.launch { sessionStore.save(Session("test-token", Role.COLLECTOR, supplierId = null)) }
                 },

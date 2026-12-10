@@ -70,4 +70,61 @@ class AuthRepositoryTest {
         val body = assertIs<TextContent>(request.body)
         assertEquals("""{"email":"afhaler-a@mail.com","password":"test-password"}""", body.text)
     }
+
+    @Test
+    fun givesASuccessWithoutASessionAfterARegistration() = runTest {
+        // The server answers 201 with the new user and no token (RegisterResponse).
+        api.answers(
+            HttpStatusCode.Created,
+            """{"id":1,"email":"afhaler-a@mail.com","displayName":"DisplayName","role":"COLLECTOR"}""",
+        )
+
+        val result = repository.register("afhaler-a@mail.com", "DisplayName", "test-password")
+
+        assertEquals(ApiResult.Success(Unit), result)
+    }
+
+    @Test
+    fun givesAFailureWithTheFieldForAShortPassword() = runTest {
+        api.answers(
+            HttpStatusCode.BadRequest,
+            """{"code":"VALIDATION_ERROR","message":"Password must be at least 8 characters","field":"password"}""",
+        )
+
+        val result = repository.register("afhaler-test@mail.com", "DisplayName", "short")
+
+        assertEquals(
+            ApiResult.Failure(ApiError.Http(400, "Password must be at least 8 characters", "password")),
+            result,
+        )
+    }
+
+    @Test
+    fun givesAFailureForAnEmailThatAlreadyExists() = runTest {
+        api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Email is already registered"}""")
+
+        val result = repository.register("afhaler-a@mail.com", "DisplayName", "test-password")
+
+        assertEquals(ApiResult.Failure(ApiError.Http(409, "Email is already registered")), result)
+    }
+
+    @Test
+    fun sendsThePostWithTheRegistrationToTheRegisterPath() = runTest {
+        api.answers(
+            HttpStatusCode.Created,
+            """{"id":1,"email":"afhaler-test@mail.com","displayName":"DisplayName","role":"COLLECTOR"}""",
+        )
+
+        repository.register("afhaler-test@mail.com", "DisplayName", "test-password")
+
+        val request = assertNotNull(api.lastRequest)
+        assertEquals(HttpMethod.Post, request.method)
+        assertEquals("${testApiConfig.baseUrl}auth/register", request.url.toString())
+        // ContentNegotiation turns the body into JSON text.
+        val body = assertIs<TextContent>(request.body)
+        assertEquals(
+            """{"email":"afhaler-test@mail.com","displayName":"DisplayName","password":"test-password"}""",
+            body.text,
+        )
+    }
 }

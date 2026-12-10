@@ -128,13 +128,17 @@ fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
 }
 
 @Composable
-fun TemporaryMyOffersScreen(onLoginAsCollector: () -> Unit, onLoginAsSupplier: () -> Unit, onLogout: () -> Unit) {
+fun TemporaryMyOffersScreen(onOpenLogin: () -> Unit, onLoginAsCollector: () -> Unit, onLoginAsSupplier: () -> Unit, onLogout: () -> Unit) {
     Column(
         modifier = Modifier
             .safeDrawingPadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Button(onClick = onOpenLogin) {
+            Text("Inloggen (echt scherm)")
+        }
+
         Text(text = stringResource(Res.string.tab_my_offers))
         Button(onClick = onLoginAsCollector) {
             Text("Inloggen als afhaler")

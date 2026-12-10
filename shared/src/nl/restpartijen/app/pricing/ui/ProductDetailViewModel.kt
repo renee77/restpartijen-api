@@ -21,10 +21,8 @@ import shared.generated.resources.common_error
  * one); [load] tries again, for example after a network error. Which state the screen gets for each answer is
  * decided here, not in the screen (US-07, FTD §11.2).
  */
-class ProductDetailViewModel(
-    private val productId: Long,
-    private val repository: ProductDetailRepository,
-) : ViewModel() {
+class ProductDetailViewModel(private val productId: Long, private val repository: ProductDetailRepository) :
+    ViewModel() {
     private val _uiState = MutableStateFlow<ProductDetailUiState>(ProductDetailUiState.Loading)
     val uiState: StateFlow<ProductDetailUiState> = _uiState.asStateFlow()
 
