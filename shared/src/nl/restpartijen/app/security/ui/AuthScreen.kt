@@ -1,0 +1,193 @@
+package nl.restpartijen.app.security.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.restpartijen.app.core.theme.Spacing
+import nl.restpartijen.app.core.ui.AppLogo
+import nl.restpartijen.app.core.ui.PrimaryButton
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import shared.generated.resources.Res
+import shared.generated.resources.common_error
+import shared.generated.resources.login_email
+import shared.generated.resources.login_invalid_credentials
+import shared.generated.resources.login_password
+import shared.generated.resources.login_submit
+import shared.generated.resources.login_welcome
+
+/**
+ * The login screen (US-12), as in the design "Welkom terug": the logo, a heading, email and password, and one message
+ * for a wrong email or password (FTD §5.6). There is no back button in the design; the back gesture of the system goes
+ * through the navigation, which removes this screen (K-A3).
+ *
+ * Navigation (S5) removes the screen after a successful login: [onLoggedIn] is called whenever the state becomes
+ * [AuthUiState.Done], the same way as for the temporary login screen.
+ */
+@Composable
+fun AuthScreen(onLoggedIn: () -> Unit) {
+    val viewModel = koinViewModel<AuthViewModel>()
+    // Collects only while the screen is visible, so a screen in the background does no work.
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Always the latest callback, without restarting the effect below when the caller passes a new lambda.
+    val currentOnLoggedIn by rememberUpdatedState(onLoggedIn)
+
+    // Runs when the state changes: once the session is saved, tell the navigation.
+    LaunchedEffect(uiState) {
+        if (uiState == AuthUiState.Done) currentOnLoggedIn()
+    }
+
+    AuthContent(uiState = uiState, onLogin = viewModel::login)
+}
+
+/**
+ * Draws [uiState]. The text of the two fields lives here and survives a rotation (FTD §5.8); everything else comes
+ * from the ViewModel, so a test or preview can pass in any state.
+ */
+@Composable
+fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String) -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+
+    // While a login runs, or after it is done, nothing can be changed or tapped. The ViewModel ignores a second
+    // tap anyway; this makes it visible.
+    val busy = uiState == AuthUiState.Saving || uiState == AuthUiState.Done
+    val canLogin = !busy && email.isNotBlank() && password.isNotEmpty()
+    val submit: () -> Unit = { if (canLogin) onLogin(email.trim(), password) }
+
+    // The server decides what is a valid email and password, so the screen only checks that both are filled in.
+    val message: StringResource? = when (uiState) {
+        AuthUiState.InvalidCredentials -> Res.string.login_invalid_credentials
+        AuthUiState.Error -> Res.string.common_error
+        else -> null
+    }
+
+    Scaffold { innerPadding ->
+        Column(
+            modifier = Modifier.padding(innerPadding).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(Spacing.large),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            AppLogo()
+
+            Text(text = stringResource(Res.string.login_welcome), style = MaterialTheme.typography.headlineMedium)
+
+            if (message != null) MessageBanner(text = stringResource(message))
+
+            LabeledField(
+                label = stringResource(Res.string.login_email),
+                value = email,
+                onValueChange = { email = it },
+                enabled = !busy,
+                // Both fields are marked: the message does not say which one was wrong.
+                isError = uiState == AuthUiState.InvalidCredentials,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            )
+
+            LabeledField(
+                label = stringResource(Res.string.login_password),
+                value = password,
+                onValueChange = { password = it },
+                enabled = !busy,
+                isError = uiState == AuthUiState.InvalidCredentials,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                visualTransformation = PasswordVisualTransformation(),
+            )
+
+            PrimaryButton(
+                text = stringResource(Res.string.login_submit),
+                onClick = submit,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (busy) CircularProgressIndicator()
+        }
+    }
+}
+
+// The pink box of the design: a message above the form, in the colours of the theme for an error (errorContainer).
+// A polite live region: a screen reader reads the message when it appears.
+@Composable
+private fun MessageBanner(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Text(text = text, modifier = Modifier.padding(Spacing.medium))
+    }
+}
+
+// A field with its label above it and a white background, as in the design. Material's own label floats inside the
+// border, so the label is a separate text. A screen reader gets the label from the field (contentDescription), so the
+// visible text is hidden from it and nothing is read twice (NFR-A7).
+@Composable
+private fun LabeledField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    isError: Boolean,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+) {
+    val container = MaterialTheme.colorScheme.surface
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small / 2)) {
+        Text(text = label, modifier = Modifier.clearAndSetSemantics {})
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            enabled = enabled,
+            isError = isError,
+            visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = container,
+                unfocusedContainerColor = container,
+                errorContainerColor = container,
+                disabledContainerColor = container,
+            ),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        )
+    }
+}
