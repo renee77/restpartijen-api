@@ -2,6 +2,7 @@ package nl.restpartijen.app.core.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class PriceFormatTest {
@@ -56,12 +57,6 @@ class PriceFormatTest {
     }
 
     @Test
-    fun usesTheEuroSignInEveryLanguage() {
-        assertTrue(formatPrice(239, "en").contains("€"))
-        assertTrue(formatPrice(239, "nl").contains("€"))
-    }
-
-    @Test
     fun usesEnglishNotationForEnglishWithRegionUs() {
         assertEquals("€2.39", formatPrice(239, "en-US"))
     }
@@ -74,5 +69,25 @@ class PriceFormatTest {
     @Test
     fun usesDutchNotationForDutchWithRegionNl() {
         assertEquals("€ 2,39", formatPrice(239, "nl-NL"))
+    }
+
+    @Test
+    fun aNegativePriceIsRejected() {
+        assertFailsWith<IllegalArgumentException> { formatPrice(-5, "nl") }
+    }
+
+    @Test
+    fun zeroCentsIsStillAllowed() {
+        assertEquals("€ 0,00", formatPrice(0, "nl"))
+    }
+
+    @Test
+    fun aGermanDeviceGetsTheEnglishNotation() {
+        assertEquals("€2.39", formatPrice(239, "de"))
+    }
+
+    @Test
+    fun dutchStaysDutch() {
+        assertEquals("€ 2,39", formatPrice(239, "nl"))
     }
 }
