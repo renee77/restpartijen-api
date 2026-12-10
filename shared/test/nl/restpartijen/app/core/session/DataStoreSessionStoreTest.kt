@@ -20,6 +20,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 class DataStoreSessionStoreTest {
     // Everything that a test creates lives in this one directory, so one delete removes all of it,
