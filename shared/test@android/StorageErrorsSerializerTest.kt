@@ -1,7 +1,7 @@
+package nl.restpartijen.app.core.session
+
 import androidx.datastore.core.Serializer
 import kotlinx.coroutines.runBlocking
-import nl.restpartijen.app.core.session.SessionData
-import nl.restpartijen.app.core.session.StorageErrorsSerializer
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
