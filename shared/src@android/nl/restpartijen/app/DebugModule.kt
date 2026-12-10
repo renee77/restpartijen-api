@@ -8,7 +8,7 @@ import org.koin.dsl.module
 
 /**
  * Koin definitions that only a debug build loads: RestpartijenApplication adds this module next to [koinModules]
- * when the app is debuggable (#96). A release build never loads it, so the app must work without anything in here.
+ * * when the app is debuggable (#96). A release build never loads it, so the app must work without anything in here.
  */
 val debugModule =
     module {
@@ -18,6 +18,7 @@ val debugModule =
 
         // encryptedSessionStore picks this up with getOrNull(): when the key set cannot be used, the app warns in
         // Logcat (tag "SessionStorage"). The message holds only the class name of the error, never data. A release
-        // build never loads this module, so it logs nothing from the session code (FTD §16.6).
+        // build never loads this module, so our session code logs nothing there. Tink itself can still write a
+        // warning (Log.w) when the Keystore fails; that message holds no session data (FTD §16.6).
         single<SessionLogger> { SessionLogger { message -> Log.w("SessionStorage", message) } }
     }

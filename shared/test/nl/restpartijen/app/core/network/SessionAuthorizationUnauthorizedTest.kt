@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.FakeSessionStore
+import nl.restpartijen.app.core.session.SessionStore
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,18 +28,28 @@ class SessionAuthorizationUnauthorizedTest {
     // The last request that reached the fake server; some tests look at its headers.
     private var lastRequest: HttpRequestData? = null
 
-    // A client whose fake server always answers with [status].
-    // [failOnError] mirrors `expectSuccess` of the real client (FTD app §8.6): when true,
-    // Ktor throws an exception for a 4xx answer instead of returning it.
-    // [host] is the optional allowedHost setting of the plugin.
+    // Every client that a test makes, so that @AfterTest can close them all.
+    private val clients = mutableListOf<HttpClient>()
+
+    @AfterTest
+    fun closeClients() {
+        clients.forEach {
+            it.close()
+            it.engine.close()
+        }
+    }
+
     private fun clientWith(
-        store: FakeSessionStore,
+        store: SessionStore,
         status: HttpStatusCode,
         failOnError: Boolean,
         host: String? = null,
+        duringRequest: suspend () -> Unit = {},
     ) = HttpClient(
         MockEngine { request ->
             lastRequest = request
+            // Runs after the plugin has set the header and before the answer comes back.
+            duringRequest()
             respond(content = "", status = status)
         },
     ) {
@@ -46,7 +58,7 @@ class SessionAuthorizationUnauthorizedTest {
             sessionStore = store
             allowedHost = host
         }
-    }
+    }.also { clients += it }
 
     @Test
     fun `a401WithExpectSuccessThrowsAndClearsTheSession`() = runTest {
@@ -143,5 +155,44 @@ class SessionAuthorizationUnauthorizedTest {
 
         assertNull(lastRequest?.headers?.get(HttpHeaders.Authorization))
         assertEquals(session, store.session.first())
+    }
+
+    // A store whose clear() fails, as a disk error would.
+    private class ClearFailsSessionStore(initial: Session?) : SessionStore {
+        private val inner = FakeSessionStore(initial)
+
+        override val session = inner.session
+
+        override suspend fun save(session: Session) = inner.save(session)
+
+        override suspend fun clear(): Unit = throw kotlinx.io.IOException("cannot write")
+    }
+
+    @Test
+    fun `a401StillReachesTheCallerWhenTheSessionCannotBeCleared`() = runTest {
+        val client = clientWith(ClearFailsSessionStore(session), HttpStatusCode.Unauthorized, failOnError = false)
+
+        val response = client.get(url)
+
+        // The caller must still see the 401, so the repository can ask for a login (K-A3).
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `a401KeepsASessionThatWasSavedDuringTheRequest`() = runTest {
+        val store = FakeSessionStore(session)
+        val newSession = Session(token = "new-token", role = Role.COLLECTOR, supplierId = null)
+        val client = clientWith(
+            store,
+            HttpStatusCode.Unauthorized,
+            failOnError = false,
+            // The user logs in again while the old request is still on its way.
+            duringRequest = { store.save(newSession) },
+        )
+
+        client.get(url)
+
+        // The 401 belongs to the old token, so the new session must stay.
+        assertEquals(newSession, store.session.first())
     }
 }

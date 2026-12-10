@@ -1,6 +1,8 @@
 package nl.restpartijen.app.core.session
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import nl.restpartijen.app.core.model.Session
 
 /**
@@ -10,13 +12,15 @@ import nl.restpartijen.app.core.model.Session
  */
 internal class MemorySessionStore : SessionStore {
 
-    override val session = MutableStateFlow<Session?>(null)
+    // Only this class can change the session; the outside world gets a read-only view.
+    private val _session = MutableStateFlow<Session?>(null)
+    override val session: Flow<Session?> = _session.asStateFlow()
 
     override suspend fun save(session: Session) {
-        this.session.value = session
+        _session.value = session
     }
 
     override suspend fun clear() {
-        this.session.value = null
+        _session.value = null
     }
 }

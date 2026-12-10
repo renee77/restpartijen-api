@@ -10,7 +10,9 @@ import nl.restpartijen.app.core.model.Session
  * the app. All fields are null when nobody is logged in; that is also what a new file starts with.
  */
 @Serializable
-internal data class SessionData(val token: String? = null, val role: String? = null, val supplierId: Long? = null)
+internal data class SessionData(val token: String? = null, val role: String? = null, val supplierId: Long? = null) {
+    override fun toString(): String = "SessionData(token=***, role=$role, supplierId=$supplierId)"
+}
 
 /** Converts a session to the form that is stored. */
 internal fun Session.toData(): SessionData = SessionData(token, role.name, supplierId)
