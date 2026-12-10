@@ -1,3 +1,5 @@
+package nl.restpartijen.app.core.session
+
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import kotlinx.coroutines.CoroutineScope
@@ -12,10 +14,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
-import nl.restpartijen.app.core.session.DataStoreSessionStore
-import nl.restpartijen.app.core.session.FakeDataStore
-import nl.restpartijen.app.core.session.SessionData
-import nl.restpartijen.app.core.session.SessionDataSerializer
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
