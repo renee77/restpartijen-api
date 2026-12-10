@@ -20,6 +20,13 @@
     <string name="tab_discover">Ontdekken</string>
     <string name="tab_reservations">Reserveringen</string>
     <string name="tab_my_offers">Mijn aanbod</string>
+    <!-- Inlogscherm (security, US-12). -->
+    <string name="login_email">E-mailadres</string>
+    <string name="login_password">Wachtwoord</string>
+    <string name="login_submit">Inloggen</string>
+    <string name="login_welcome">Welkom!</string>
+    <!-- Eén melding voor een fout e-mailadres en een fout wachtwoord: er staat nooit welke van de twee fout was. -->
+    <string name="login_invalid_credentials">E-mailadres of wachtwoord klopt niet.</string>
     <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Inloggen</string>
     <string name="login_temporary_note">Tijdelijk testscherm. Kies een rol om door te gaan.</string>

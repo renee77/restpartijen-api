@@ -36,10 +36,12 @@ import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
-import nl.restpartijen.app.security.ui.LoginScreen
+import nl.restpartijen.app.security.ui.AuthScreen
+import nl.restpartijen.app.security.ui.AuthViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -78,13 +80,14 @@ fun AppNavigation() {
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
         // a login that screen retries its action; after back it drops it (#106).
         entry<LoginRoute> {
-            LoginScreen(onLoggedIn = navigator::goBack, onBack = navigator::goBack)
+            AuthScreen(onLoggedIn = navigator::goBack)
         }
         entry<ReservationsRoute> {
             TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
 
         entry<MyOfferRoute> {
+            val authViewModel = koinViewModel<AuthViewModel>()
             // TEMPORARY: test sessions, like the temporary login screen of Lonneke will make (A-32).
             TemporaryMyOffersScreen(
                 onLoginAsCollector = {
@@ -93,7 +96,7 @@ fun AppNavigation() {
                 onLoginAsSupplier = {
                     scope.launch { sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 1)) }
                 },
-                onLogout = { scope.launch { sessionStore.clear() } },
+                onLogout = authViewModel::logout,
             )
         }
     }
