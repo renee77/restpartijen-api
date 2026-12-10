@@ -11,10 +11,10 @@ class ChooseSessionStoreTest {
     private val session = Session("token", Role.SUPPLIER, 7)
 
     @Test
-    fun usesTheEncryptedStoreWhenKeystoreIsUsed() = runBlocking {
+    fun usesTheEncryptedStoreWhenTheKeyIsProtected() = runBlocking {
         val dataStore = FakeDataStore(SessionData())
         val store = chooseSessionStore(
-            keystoreIsUsed = true,
+            keyIsProtected = true,
             encryptedStore = { DataStoreSessionStore(dataStore) },
         )
 
@@ -25,9 +25,9 @@ class ChooseSessionStoreTest {
     }
 
     @Test
-    fun usesTheMemoryStoreWhenKeystoreIsNotUsed() = runBlocking {
+    fun usesTheMemoryStoreWhenTheKeyIsNotProtected() = runBlocking {
         val store = chooseSessionStore(
-            keystoreIsUsed = false,
+            keyIsProtected = false,
             encryptedStore = { DataStoreSessionStore(FakeDataStore(SessionData())) },
         )
 
@@ -37,10 +37,10 @@ class ChooseSessionStoreTest {
     }
 
     @Test
-    fun neverBuildsTheEncryptedStoreWithoutKeystore() = runBlocking {
+    fun neverBuildsTheEncryptedStoreWhenTheKeyIsNotProtected() = runBlocking {
         var builds = 0
         val store = chooseSessionStore(
-            keystoreIsUsed = false,
+            keyIsProtected = false,
             encryptedStore = {
                 builds++
                 DataStoreSessionStore(FakeDataStore(SessionData()))
@@ -52,5 +52,18 @@ class ChooseSessionStoreTest {
         store.session.first()
 
         assertEquals(0, builds)
+    }
+
+    @Test
+    fun writesNothingToTheEncryptedDataStoreWhenTheKeyIsNotProtected() = runBlocking {
+        val dataStore = FakeDataStore(SessionData())
+        val store = chooseSessionStore(
+            keyIsProtected = false,
+            encryptedStore = { DataStoreSessionStore(dataStore) },
+        )
+
+        store.save(session)
+
+        assertEquals(SessionData(), dataStore.data.first())
     }
 }

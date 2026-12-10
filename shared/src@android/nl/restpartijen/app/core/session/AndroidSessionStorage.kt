@@ -48,7 +48,7 @@ internal fun interface SessionLogger {
 internal fun encryptedSessionStore(context: Context, logger: SessionLogger? = null): SessionStore {
     val keyset = openKeyset(context, logger) ?: return MemorySessionStore()
     return chooseSessionStore(
-        keystoreIsUsed = keyset.keystoreIsUsed,
+        keyIsProtected = keyset.keystoreIsUsed,
         encryptedStore = { DataStoreSessionStore(createDataStore(context, keyset.aead)) },
     )
 }
@@ -91,7 +91,7 @@ private fun openKeyset(context: Context, logger: SessionLogger?): Keyset? = try 
 }
 
 private fun createDataStore(context: Context, aead: Aead): DataStore<SessionData> = DataStoreFactory.create(
-    serializer = AeadSerializer(aead, SessionDataSerializer),
+    serializer = StorageErrorsSerializer(AeadSerializer(aead, SessionDataSerializer)),
     corruptionHandler = ReplaceFileCorruptionHandler { SessionData() },
     produceFile = { File(context.filesDir, SESSION_FILE_NAME) },
 )

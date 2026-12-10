@@ -12,13 +12,12 @@ interface SessionStore {
      * Saves the given session securely.
      *
      * @param session The session to save.
-     * @throws IOException If the session could not be written to storage.
-     * @throws GeneralSecurityException If the session could not be encrypted securely.
+     * @throws IOException If the session could not be written or encrypted.
      */
     suspend fun save(session: Session)
 
     /**
-     * Removes the session, so nobody is logged in anymore.
+     * Removes the session, so nobody is logged in any more.
      *
      * @throws IOException If the change could not be written to storage.
      */
