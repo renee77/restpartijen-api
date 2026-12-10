@@ -1,10 +1,11 @@
 import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.runBlocking
 import nl.restpartijen.app.core.model.Role
+import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.SessionData
 import nl.restpartijen.app.core.session.SessionDataSerializer
+import nl.restpartijen.app.core.session.toData
 import nl.restpartijen.app.core.session.toSessionOrNull
-import nl.restpartijen.app.core.model.Session
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
