@@ -20,6 +20,13 @@
     <string name="tab_discover">Discover</string>
     <string name="tab_reservations">Reservations</string>
     <string name="tab_my_offers">My offers</string>
+    <!-- Login screen (security, US-12). -->
+    <string name="login_email">Email address</string>
+    <string name="login_password">Password</string>
+    <string name="login_submit">Log in</string>
+    <string name="login_welcome">Welcome!</string>
+    <!-- One message for a wrong email and a wrong password: it never says which one was wrong (FTD §5.6). -->
+    <string name="login_invalid_credentials">Email address or password is incorrect.</string>
     <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Login</string>
     <string name="login_temporary_note">Temporary test screen. Choose a role to continue.</string>
@@ -31,4 +38,9 @@
     <string name="permission_network_where">You can turn the permission on yourself in the settings of your phone, under Apps &gt; Restpartijen &gt; Permissions.</string>
     <string name="permission_ask_again">Ask again</string>
     <string name="permission_not_now">Not now</string>
+    <!-- Product detail screen (pricing, US-07). -->
+    <string name="product_detail_original_price">Original price</string>
+    <string name="product_detail_discount">Discount</string>
+    <string name="product_detail_current_price">Current price</string>
+    <string name="product_detail_expired">This product is no longer available.</string>
 </resources>

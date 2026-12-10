@@ -23,6 +23,9 @@ private const val KEYSET_PREFS_NAME = "session_keyset_prefs"
 private const val KEYSET_NAME = "session_keyset"
 private const val MASTER_KEY_URI = "android-keystore://session_master_key"
 
+/** Mark in the key set preferences: the key set was made while the Android Keystore worked (L-01). */
+private const val KEYSET_PROTECTED_KEY = "keyset_protected"
+
 private class Keyset(val aead: Aead, val keystoreIsUsed: Boolean)
 
 /**
@@ -45,20 +48,40 @@ internal fun interface SessionLogger {
 internal fun encryptedSessionStore(context: Context, logger: SessionLogger? = null): SessionStore {
     val keyset = openKeyset(context, logger) ?: return MemorySessionStore()
     return chooseSessionStore(
-        keystoreIsUsed = keyset.keystoreIsUsed,
+        keyIsProtected = keyset.keystoreIsUsed,
         encryptedStore = { DataStoreSessionStore(createDataStore(context, keyset.aead)) },
     )
 }
 
 private fun openKeyset(context: Context, logger: SessionLogger?): Keyset? = try {
     AeadConfig.register()
+    val prefs = context.getSharedPreferences(KEYSET_PREFS_NAME, Context.MODE_PRIVATE)
+
+    // A key set without our mark may have been written without the Keystore. Tink would read it and still say
+    // that the Keystore is used, so we remove it, and the session that it protects, and start again.
+    val trusted = keysetIsTrusted(
+        hasKeyset = prefs.contains(KEYSET_NAME),
+        isMarked = prefs.getBoolean(KEYSET_PROTECTED_KEY, false),
+    )
+    if (!trusted) {
+        prefs.edit().clear().commit()
+        File(context.filesDir, SESSION_FILE_NAME).delete()
+        logger?.warn("A key set that was not protected was removed")
+    }
+
     val manager = AndroidKeysetManager.Builder()
         .withSharedPref(context, KEYSET_NAME, KEYSET_PREFS_NAME)
         .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
         .withMasterKeyUri(MASTER_KEY_URI)
         .build()
     val aead = manager.keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
-    Keyset(aead, manager.isUsingKeystore())
+    val keystoreIsUsed = manager.isUsingKeystore()
+
+    // Only now we know that the key set is protected, so only now we mark it. If the app stops before this line,
+    // the next start does not trust the key set and removes it, which only costs a new login.
+    if (keystoreIsUsed) prefs.edit().putBoolean(KEYSET_PROTECTED_KEY, true).commit()
+
+    Keyset(aead, keystoreIsUsed)
 } catch (e: GeneralSecurityException) {
     logger?.warn("The key set cannot be used: ${e::class.simpleName}")
     null
@@ -68,7 +91,7 @@ private fun openKeyset(context: Context, logger: SessionLogger?): Keyset? = try 
 }
 
 private fun createDataStore(context: Context, aead: Aead): DataStore<SessionData> = DataStoreFactory.create(
-    serializer = AeadSerializer(aead, SessionDataSerializer),
+    serializer = StorageErrorsSerializer(AeadSerializer(aead, SessionDataSerializer)),
     corruptionHandler = ReplaceFileCorruptionHandler { SessionData() },
     produceFile = { File(context.filesDir, SESSION_FILE_NAME) },
 )

@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.FakeSessionStore
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,8 +24,25 @@ class SessionAuthorizationTest {
     // The last request that reached the engine; the tests look at its headers.
     private var lastRequest: HttpRequestData? = null
 
+    // Every client that a test makes, so that @AfterTest can close them all.
+    private val clients = mutableListOf<HttpClient>()
+
+    @AfterTest
+    fun closeClients() {
+        // A client made from an engine instance does not close that engine itself, so we close both.
+        clients.forEach {
+            it.close()
+            it.engine.close()
+        }
+    }
+
     // Creates a client with the SessionAuthorization plugin installed and a given session store.
-    private fun clientWith(store: FakeSessionStore, host: String? = null, protocol: URLProtocol? = null) = HttpClient(
+    private fun clientWith(
+        store: FakeSessionStore,
+        host: String? = null,
+        protocol: URLProtocol? = null,
+        port: Int? = null,
+    ) = HttpClient(
         MockEngine { request ->
             lastRequest = request
             respond(content = "", status = HttpStatusCode.OK)
@@ -34,8 +52,9 @@ class SessionAuthorizationTest {
             sessionStore = store
             allowedHost = host
             allowedProtocol = protocol
+            allowedPort = port
         }
-    }
+    }.also { clients += it }
 
     private fun authorization() = lastRequest?.headers?.get(HttpHeaders.Authorization)
 
@@ -108,6 +127,29 @@ class SessionAuthorizationTest {
     @Test
     fun sendsTheTokenOverAnyProtocolWhenNoneIsSet() = runTest {
         clientWith(FakeSessionStore(session)).get("http://api.example.test/products")
+
+        assertEquals("Bearer test-token", authorization())
+    }
+
+    @Test
+    fun sendsTheTokenToTheAllowedPort() = runTest {
+        clientWith(FakeSessionStore(session), port = 8443).get("https://api.example.test:8443/products")
+
+        assertEquals("Bearer test-token", authorization())
+    }
+
+    @Test
+    fun sendsNoTokenToAnotherPortOnTheSameHost() = runTest {
+        // Same host, another service: the token must not go there (L-07).
+        clientWith(FakeSessionStore(session), port = 8443).get("https://api.example.test:9000/products")
+
+        assertNull(authorization())
+    }
+
+    @Test
+    fun aUrlWithoutAPortUsesTheDefaultPortOfTheProtocol() = runTest {
+        // No port in the URL means 443 for https, so the token goes along.
+        clientWith(FakeSessionStore(session), port = 443).get("https://api.example.test/products")
 
         assertEquals("Bearer test-token", authorization())
     }

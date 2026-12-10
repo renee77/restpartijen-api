@@ -3,12 +3,13 @@ package nl.restpartijen.app.core.session
 import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.runBlocking
 import nl.restpartijen.app.core.model.Role
+import nl.restpartijen.app.core.model.Session
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 class SessionDataSerializerTest {
     private val testDataSupplier = SessionData(
@@ -26,6 +27,13 @@ class SessionDataSerializerTest {
         token = "fake-test-token",
         role = "FAKE_ROLE",
     )
+
+    // Writes the record to bytes and reads it back, the way the DataStore does.
+    private fun roundTrip(data: SessionData): SessionData {
+        val output = ByteArrayOutputStream()
+        runBlocking { SessionDataSerializer.writeTo(data, output) }
+        return runBlocking { SessionDataSerializer.readFrom(ByteArrayInputStream(output.toByteArray())) }
+    }
 
     @Test
     fun roundTripKeepsToken() {
@@ -73,15 +81,15 @@ class SessionDataSerializerTest {
             SessionDataSerializer.readFrom(input)
         }
 
-        assertTrue(result.supplierId == null)
+        assertNull(result.supplierId)
     }
 
     @Test
     fun emptyDefaultMeansNoSession() {
         val result = SessionDataSerializer.defaultValue
-        assertTrue(result.token == null)
-        assertTrue(result.role == null)
-        assertTrue(result.supplierId == null)
+        assertNull(result.token)
+        assertNull(result.role)
+        assertNull(result.supplierId)
     }
 
     @Test
@@ -120,8 +128,33 @@ class SessionDataSerializerTest {
             SessionDataSerializer.readFrom(input)
         }
 
-        assertTrue(result.role == "FAKE_ROLE")
+        assertEquals("FAKE_ROLE", result.role)
         val session = result.toSessionOrNull()
-        assertTrue(session == null)
+        assertNull(session)
+    }
+
+    @Test
+    fun roundTripKeepsSupplierId() {
+        val result = roundTrip(testDataSupplier)
+
+        assertEquals(1234L, result.supplierId)
+    }
+
+    @Test
+    fun supplierSessionKeepsItsSupplierIdThroughTheFile() {
+        val session = Session("test-token", Role.SUPPLIER, 1234L)
+
+        val result = roundTrip(session.toData())
+
+        assertEquals(session, result.toSessionOrNull())
+    }
+
+    @Test
+    fun recordWithOnlyATokenThrowsCorruptionException() {
+        val input = ByteArrayInputStream("""{"token":"test-token"}""".toByteArray())
+
+        assertFailsWith<CorruptionException> {
+            runBlocking { SessionDataSerializer.readFrom(input) }
+        }
     }
 }
