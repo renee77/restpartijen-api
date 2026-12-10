@@ -5,11 +5,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.SessionStore
-import java.io.IOException
-import java.security.GeneralSecurityException
 
 // TEMPORARY: a fixed test session per role.
 private val COLLECTOR_SESSION = Session(token = "test-token", role = Role.COLLECTOR, supplierId = null)
@@ -44,14 +43,12 @@ class LoginViewModel(private val sessionStore: SessionStore) : ViewModel() {
                 sessionStore.save(session)
                 uiState.value = LoginUiState.Done
             } catch (_: IOException) {
-                // The DataStore could not write the file.
-                uiState.value = LoginUiState.Error
-            } catch (_: GeneralSecurityException) {
-                // Tink could not encrypt the session.
+                // The session could not be written or encrypted. The platform code turns its own errors, such
+                // as those of Tink, into an IOException, so this screen knows no platform classes.
                 uiState.value = LoginUiState.Error
             }
             // CancellationException is deliberately not caught: it is how a coroutine is stopped, and it is
-            // neither an IOException nor a GeneralSecurityException, so it passes through.
+            // not an IOException, so it passes through.
         }
     }
 }

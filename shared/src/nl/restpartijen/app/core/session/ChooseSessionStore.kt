@@ -1,8 +1,10 @@
 package nl.restpartijen.app.core.session
 
 /**
- * Picks the store for the app. When [keystoreIsUsed] is false, [encryptedStore] is never called, so nothing is
- * written to disk and the session lives in memory only (O-7, FTD §16.3).
+ * Chooses where the session lives. When the platform protects the encryption key ([keyIsProtected]), the session
+ * goes in the encrypted store. Otherwise it stays in memory, so no token is written to the device unprotected
+ * (FTD §16.3). [encryptedStore] is only called when it is needed.
  */
-internal fun chooseSessionStore(keystoreIsUsed: Boolean, encryptedStore: () -> SessionStore): SessionStore =
-    if (keystoreIsUsed) encryptedStore() else MemorySessionStore()
+internal fun chooseSessionStore(keyIsProtected: Boolean, encryptedStore: () -> SessionStore): SessionStore =
+    // ... your own body stays as it is, with keystoreIsUsed replaced by keyIsProtected
+    if (keyIsProtected) encryptedStore() else MemorySessionStore()
