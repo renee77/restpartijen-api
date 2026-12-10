@@ -28,6 +28,7 @@ import io.ktor.server.testing.testApplication
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.Role
 import nl.restpartijen.core.error.ErrorResponse
 import nl.restpartijen.core.product.dto.ProductResponse
@@ -82,7 +83,7 @@ class PlaceProductRouteTest {
         // Assert: TC-01
         assertEquals(HttpStatusCode.Created, response.status)
         val product = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-        assertEquals("LISTED", product.status)
+        assertEquals(ProductStatus.LISTED, product.status)
         assertEquals(aSupplier.id, product.supplierId)
         assertEquals(3.49, product.originalPrice)
     }

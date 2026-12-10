@@ -1,23 +1,36 @@
 package nl.restpartijen.app.pricing.data
 
+import nl.restpartijen.core.PickupWindowResponse
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 // The mapper of Productdetail (US-07): it only translates the answer of the API into the model of the app. The
 // prices are the part with logic: the API sends euros as a Double, the model has whole cents.
-class ProductDetailDtoTest {
+class ProductResponseMappingTest {
+    // An answer of the API; a test passes only the fields it is about. The other fields are not on this screen.
     private fun dto(
         originalPrice: Double = 2.5,
         discountPercentage: Int? = 30,
         currentPrice: Double? = 1.75,
         status: ProductStatus = ProductStatus.LISTED,
-    ) = ProductDetailDto(
+    ) = ProductResponse(
+        id = 42,
+        supplierId = 1,
+        category = ProductCategory.FRESH,
         name = "Brood",
+        barcode = null,
         originalPrice = originalPrice,
+        bestBeforeAt = "2026-12-10T18:00:00Z",
+        quantity = 3,
+        status = status,
+        pickupWindow = PickupWindowResponse(from = "2026-12-10T16:00:00Z", until = "2026-12-10T18:00:00Z"),
+        allergens = emptySet(),
         discountPercentage = discountPercentage,
         currentPrice = currentPrice,
-        status = status,
     )
 
     @Test

@@ -3,6 +3,8 @@ package nl.restpartijen.core.product.dto
 import kotlinx.serialization.Serializable
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.PickupWindowResponse
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
 
 /**
  * JSON response for a single product (US-01, TC-01).
@@ -15,13 +17,14 @@ import nl.restpartijen.core.PickupWindowResponse
  *
  * @property id the id of the product
  * @property supplierId the id of the supplier that offers it
- * @property category the name of the product kind, such as "FRESH"
+ * @property category the product kind, such as FRESH
  * @property name the product name
  * @property barcode the barcode on the package, or null
  * @property originalPrice the price in euros before any discount
  * @property bestBeforeAt the moment the best-before date ends, as ISO-8601 text
  * @property quantity how many units are offered
- * @property status the status to show, such as "LISTED"; EXPIRED for an expired LISTED product
+ * @property status the status to show, such as LISTED; EXPIRED for an expired LISTED product. Never REMOVED: a removed
+ *   product is a 404 (B-32). An enum, so server and app know the same values (#154); the JSON is the enum name
  * @property pickupWindow when the product can be collected
  * @property allergens the EU allergens the product contains
  * @property discountPercentage the current discount, from 0 to 100; null when expired
@@ -31,13 +34,13 @@ import nl.restpartijen.core.PickupWindowResponse
 data class ProductResponse(
     val id: Long,
     val supplierId: Long,
-    val category: String,
+    val category: ProductCategory,
     val name: String,
     val barcode: String?,
     val originalPrice: Double,
     val bestBeforeAt: String,
     val quantity: Int,
-    val status: String,
+    val status: ProductStatus,
     val pickupWindow: PickupWindowResponse,
     val allergens: Set<Allergen>,
     val discountPercentage: Int?,

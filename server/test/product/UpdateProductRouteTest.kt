@@ -85,8 +85,8 @@ class UpdateProductRouteTest {
         assertEquals(1L, product.id)
         assertEquals("Wit brood", product.name)
         assertEquals(2.49, product.originalPrice)
-        assertEquals("FROZEN", product.category)
-        assertEquals("LISTED", product.status)
+        assertEquals(ProductCategory.FROZEN, product.category)
+        assertEquals(ProductStatus.LISTED, product.status)
     }
 
     @Test

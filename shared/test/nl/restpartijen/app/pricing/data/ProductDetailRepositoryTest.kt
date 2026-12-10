@@ -8,6 +8,7 @@ import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,8 +91,8 @@ class ProductDetailRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Product not found")), result)
     }
 
-    // A status the app does not know means the ProductStatus of the app is no longer a copy of the server's. That is
-    // a programming error, not something the user can retry, so get() throws instead of giving a Failure (FTD §11.2,
+    // A status the app does not know means the app was built with an older ProductStatus (core) than the server runs.
+    // That is a programming error, not something the user can retry, so get() throws instead of giving a Failure (FTD §11.2,
     // the note under A-22), like an allergen the app does not know.
     @Test
     fun throwsForAStatusTheAppDoesNotKnow() = runTest {

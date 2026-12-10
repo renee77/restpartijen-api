@@ -51,13 +51,13 @@ class ProductResponseTest {
             ProductResponse(
                 id = 12,
                 supplierId = aSupplier.id,
-                category = "FROZEN",
+                category = ProductCategory.FROZEN,
                 name = "Spinazie",
                 barcode = "8710400000001",
                 originalPrice = 3.49,
                 bestBeforeAt = "2026-10-04T00:00:00Z",
                 quantity = 3,
-                status = "LISTED",
+                status = ProductStatus.LISTED,
                 pickupWindow = PickupWindowResponse(from = "2026-10-01T09:00:00Z", until = "2026-10-01T17:00:00Z"),
                 allergens = setOf(Allergen.MILK),
                 discountPercentage = 40,
@@ -77,7 +77,7 @@ class ProductResponseTest {
         val response = detail.toResponse()
 
         // Assert
-        assertEquals("EXPIRED", response.status)
+        assertEquals(ProductStatus.EXPIRED, response.status)
         assertNull(response.discountPercentage)
         assertNull(response.currentPrice)
     }

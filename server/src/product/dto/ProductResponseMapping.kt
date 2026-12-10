@@ -1,8 +1,6 @@
 package com.restpartijen.api.product.dto
 
 import com.restpartijen.api.product.service.ProductDetail
-import kotlinx.serialization.Serializable
-import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.PickupWindowResponse
 import nl.restpartijen.core.product.dto.ProductResponse
 
@@ -13,13 +11,13 @@ import nl.restpartijen.core.product.dto.ProductResponse
 fun ProductDetail.toResponse(): ProductResponse = ProductResponse(
     id = product.id,
     name = product.name,
-    category = product.category.name,
+    category = product.category,
     supplierId = product.supplier.id,
     barcode = product.barcode,
     originalPrice = product.originalPrice.toEuros(),
     bestBeforeAt = product.bestBeforeAt.toString(),
     quantity = product.quantity,
-    status = status.name,
+    status = status,
     pickupWindow = PickupWindowResponse(
         from = product.pickupWindow.from.toString(),
         until = product.pickupWindow.until.toString(),

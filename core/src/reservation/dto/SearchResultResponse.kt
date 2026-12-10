@@ -2,6 +2,7 @@ package nl.restpartijen.core.reservation.dto
 
 import kotlinx.serialization.Serializable
 import nl.restpartijen.core.PickupWindowResponse
+import nl.restpartijen.core.ProductCategory
 
 /**
  * One product in the search result (US-04). Prices in euros (B-25); the supplier's coordinates let the app compute
@@ -9,7 +10,7 @@ import nl.restpartijen.core.PickupWindowResponse
  *
  * @property id the product id
  * @property name the product name
- * @property category the product category, as the enum name
+ * @property category the product category; the JSON is the enum name
  * @property supplier name and location of the supplier
  * @property originalPrice the price without discount, in euros
  * @property discountPercentage the discount that applies now
@@ -21,7 +22,7 @@ import nl.restpartijen.core.PickupWindowResponse
 data class SearchResultResponse(
     val id: Long,
     val name: String,
-    val category: String,
+    val category: ProductCategory,
     val supplier: SupplierResponse,
     val originalPrice: Double,
     val discountPercentage: Int,

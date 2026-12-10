@@ -10,7 +10,7 @@ import nl.restpartijen.core.reservation.dto.SupplierResponse
 fun SearchResult.toResponse() = SearchResultResponse(
     id = product.id,
     name = product.name,
-    category = product.category.name,
+    category = product.category,
     supplier = SupplierResponse(
         id = product.supplier.id,
         name = product.supplier.name,

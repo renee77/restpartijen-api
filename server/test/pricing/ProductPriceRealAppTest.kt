@@ -9,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.product.dto.ProductResponse
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -83,7 +84,7 @@ class ProductPriceRealAppTest {
 
             assertEquals(HttpStatusCode.OK, response.status, case.name)
             val product = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-            assertEquals("LISTED", product.status, case.name)
+            assertEquals(ProductStatus.LISTED, product.status, case.name)
             assertEquals(case.originalCents, product.originalPrice.toCents(), "original price of ${case.name}")
             assertEquals(case.percentage, product.discountPercentage, "percentage of ${case.name}")
             assertEquals(case.currentCents, product.currentPrice?.toCents(), "current price of ${case.name}")
@@ -108,7 +109,7 @@ class ProductPriceRealAppTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         val product = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-        assertEquals("EXPIRED", product.status)
+        assertEquals(ProductStatus.EXPIRED, product.status)
         assertEquals(179L, product.originalPrice.toCents())
         assertNull(product.discountPercentage)
         assertNull(product.currentPrice)
@@ -122,7 +123,7 @@ class ProductPriceRealAppTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         val product = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-        assertEquals("EXPIRED", product.status)
+        assertEquals(ProductStatus.EXPIRED, product.status)
         assertNull(product.discountPercentage)
         assertNull(product.currentPrice)
     }

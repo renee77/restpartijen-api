@@ -72,7 +72,7 @@ class ProductRoutesTest {
         // Assert
         assertEquals(HttpStatusCode.OK, response.status)
         val body = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-        assertEquals("EXPIRED", body.status)
+        assertEquals(ProductStatus.EXPIRED, body.status)
         assertNull(body.discountPercentage)
         assertNull(body.currentPrice)
     }
@@ -120,7 +120,7 @@ class ProductRoutesTest {
         assertEquals(HttpStatusCode.OK, response.status)
         val body = Json.decodeFromString<List<ProductResponse>>(response.bodyAsText())
         assertEquals(listOf("Volkoren brood", "Croissant"), body.map { it.name })
-        assertEquals(listOf("LISTED", "RESERVED"), body.map { it.status })
+        assertEquals(listOf(ProductStatus.LISTED, ProductStatus.RESERVED), body.map { it.status })
         assertEquals(listOf(2.10, 2.10), body.map { it.currentPrice })
     }
 
