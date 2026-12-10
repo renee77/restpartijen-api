@@ -1,8 +1,8 @@
 package nl.restpartijen.app.core.session
 
 import kotlinx.serialization.Serializable
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 
 /**
  * What the session file holds: the fields of a [Session] in a form that survives a round trip through JSON.

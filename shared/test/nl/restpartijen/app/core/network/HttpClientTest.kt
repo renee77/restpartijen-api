@@ -15,8 +15,8 @@ import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import nl.restpartijen.core.error.ErrorCode
 import nl.restpartijen.core.error.ErrorResponse
 import kotlin.test.AfterTest

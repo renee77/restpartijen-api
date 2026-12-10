@@ -2,8 +2,8 @@ package nl.restpartijen.app.core.session
 
 import androidx.datastore.core.CorruptionException
 import kotlinx.coroutines.runBlocking
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test

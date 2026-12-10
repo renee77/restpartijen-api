@@ -2,8 +2,8 @@ package nl.restpartijen.app.core.session
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
