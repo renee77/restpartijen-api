@@ -1,12 +1,13 @@
 # Restpartijen
 
-The restpartijenplatform (proftaak, AI-powered software development). The repository has three modules:
+The restpartijenplatform (proftaak, AI-powered software development). The repository has four modules:
 
 | Module | What | Period |
 |---|---|---|
 | `server` | Ktor Web API | 1 |
 | `shared` | The app: screens, ViewModels, repositories and `core` (Kotlin Multiplatform, target Android) | 2 |
 | `android` | The thin Android app that starts `shared` | 2 |
+| `core` | What the server and the app both use: the enums and the request and response models that go over the wire, and the rules both sides check, such as the barcode format (Kotlin Multiplatform, targets JVM and Android, #154) | 2 |
 
 Design documents in `docs/`:
 
@@ -70,7 +71,7 @@ first maintenance run, five minutes after the start.
 
 - `main` always works. Nobody commits directly to `main`.
 - Every change goes through a pull request with at least one review.
-- Changes in `shared/src/nl/restpartijen/app/core/` and in the shared files `App.kt`, `AppModule.kt`, `AppNavigation.kt`, `strings.xml`, `libs.versions.toml` and the `module.yaml` files need a review from both other team members: everyone builds on them.
+- Changes in the module `core`, in `shared/src/nl/restpartijen/app/core/` and in the shared files `App.kt`, `AppModule.kt`, `AppNavigation.kt`, `strings.xml`, `libs.versions.toml` and the `module.yaml` files need a review from both other team members: everyone builds on them.
 
 ## Configuration
 
@@ -172,7 +173,7 @@ unset JWT_SECRET OFF_CONTACT_EMAIL
 
 ## Code style
 
-The Kotlin code in `server/`, `shared/` and `android/` is checked with ktlint 1.8.0. The rules are in `.editorconfig`: the `intellij_idea` code style with a maximum line length of 120 characters.
+The Kotlin code in `server/`, `core/`, `shared/` and `android/` is checked with ktlint 1.8.0. The rules are in `.editorconfig`: the `intellij_idea` code style with a maximum line length of 120 characters.
 
 Install ktlint once:
 
@@ -185,13 +186,13 @@ ktlint needs a Java runtime on the `PATH`; the application itself does not.
 Check the code:
 
 ```bash
-ktlint "server/**/*.kt" "shared/**/*.kt" "android/**/*.kt"
+ktlint "server/**/*.kt" "core/**/*.kt" "shared/**/*.kt" "android/**/*.kt"
 ```
 
 Fix what ktlint can fix by itself:
 
 ```bash
-ktlint --format "server/**/*.kt" "shared/**/*.kt" "android/**/*.kt"
+ktlint --format "server/**/*.kt" "core/**/*.kt" "shared/**/*.kt" "android/**/*.kt"
 ```
 
 Until `shared/src/nl/restpartijen/app/AppNavigation.kt` has code, ktlint reports it as an empty file. That is expected.
