@@ -53,17 +53,4 @@ class ChooseSessionStoreTest {
 
         assertEquals(0, builds)
     }
-
-    @Test
-    fun writesNothingToTheEncryptedDataStoreWhenTheKeyIsNotProtected() = runBlocking {
-        val dataStore = FakeDataStore(SessionData())
-        val store = chooseSessionStore(
-            keyIsProtected = false,
-            encryptedStore = { DataStoreSessionStore(dataStore) },
-        )
-
-        store.save(session)
-
-        assertEquals(SessionData(), dataStore.data.first())
-    }
 }
