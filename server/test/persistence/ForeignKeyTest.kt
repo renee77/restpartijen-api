@@ -1,10 +1,10 @@
 package com.restpartijen.api.persistence
 
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.reservation.repository.ReservationsTable
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertProduct
 import com.restpartijen.api.testsupport.insertUser
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction

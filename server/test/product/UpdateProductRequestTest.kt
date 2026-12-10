@@ -1,13 +1,13 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.UpdateProductRequest
 import com.restpartijen.api.product.dto.toCommand
 import com.restpartijen.api.product.dto.validateUpdateProductRequest
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.server.plugins.requestvalidation.ValidationResult
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.product.dto.UpdateProductRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

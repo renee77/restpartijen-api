@@ -5,7 +5,6 @@ import com.restpartijen.api.persistence.UsersTable
 import com.restpartijen.api.product.model.OpeningHours
 import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.SupplierOpeningHoursTable
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.SupplierSummary
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertSupplier
@@ -17,6 +16,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails

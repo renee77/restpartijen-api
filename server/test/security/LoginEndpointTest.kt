@@ -1,13 +1,9 @@
 package com.restpartijen.api.security
 
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.plugins.ErrorCode
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.security.dto.LoginResponse
 import com.restpartijen.api.security.service.JwtConfig
 import com.restpartijen.api.security.service.PROVIDER_NAME
 import com.restpartijen.api.security.service.configureSecurity
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.setUpAuthTestApp
 import io.ktor.client.HttpClient
@@ -27,6 +23,10 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorCode
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.security.dto.LoginResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

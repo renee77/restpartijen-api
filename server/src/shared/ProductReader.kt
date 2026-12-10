@@ -1,5 +1,6 @@
 package com.restpartijen.api.shared
 
+import nl.restpartijen.core.ProductStatus
 import kotlin.time.Instant
 
 /**

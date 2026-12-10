@@ -1,5 +1,7 @@
 package nl.restpartijen.app.product.data
 
+import nl.restpartijen.core.Allergen
+
 /**
  * The outcome of a barcode lookup (US-02): a suggestion for a new product. The form is filled in with it, and the
  * supplier checks it.

@@ -1,6 +1,7 @@
 package nl.restpartijen.app.product.data
 
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.core.Allergen
 
 /** The products of a supplier. A ViewModel only knows this interface, so its test can use a fake (FTD §8.2). */
 interface ProductRepository {

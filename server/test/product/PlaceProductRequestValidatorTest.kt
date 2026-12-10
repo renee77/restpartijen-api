@@ -1,11 +1,11 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.PlaceProductRequest
 import com.restpartijen.api.product.dto.validatePlaceProductRequest
-import com.restpartijen.api.shared.ProductCategory
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.server.plugins.requestvalidation.ValidationResult
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.product.dto.PlaceProductRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

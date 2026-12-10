@@ -2,8 +2,8 @@ package com.restpartijen.api.pricing
 
 import com.restpartijen.api.pricing.service.PricingService
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
 import com.restpartijen.api.testsupport.FixedClock
+import nl.restpartijen.core.ProductCategory
 import org.junit.jupiter.api.Assertions.assertTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals

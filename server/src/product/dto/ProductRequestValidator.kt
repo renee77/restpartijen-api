@@ -1,9 +1,12 @@
 package com.restpartijen.api.product.dto
 
-import com.restpartijen.api.product.model.MAX_TEXT_LENGTH
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.server.plugins.requestvalidation.ValidationResult
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.core.product.MAX_TEXT_LENGTH
+import nl.restpartijen.core.product.dto.PlaceProductRequest
+import nl.restpartijen.core.product.dto.UpdateProductRequest
+import nl.restpartijen.core.product.isValidBarcode
 
 /**
  * Checks the shape of a POST /api/v1/products body before the route uses it (§10.2, ADR-05).
@@ -49,17 +52,14 @@ private fun validateProductFields(
 /** The last date a request may carry: the largest year with four digits, as in plain ISO 8601. */
 private val LAST_BEST_BEFORE_DATE = LocalDate(9999, 12, 31)
 
-/** UPC-E (7) up to GTIN-14 (14), only the digits 0-9. */
-private val BARCODE = Regex("[0-9]{7,14}")
-
 /**
- * The one barcode rule, for the lookup and for POST and PUT (US-02, decision Eva 22 Oct).
+ * The one barcode rule (isValidBarcode in core), for the lookup and for POST and PUT (US-02, decision Eva 22 Oct).
  * In the lookup the barcode becomes part of the URL to Open Food Facts, so this is a trust boundary.
  *
  * @throws ValidationException when [barcode] is not 7 to 14 digits; StatusPages turns it into a 400.
  */
 internal fun requireBarcode(barcode: String) {
-    if (!BARCODE.matches(barcode)) {
+    if (!isValidBarcode(barcode)) {
         throw ValidationException("barcode must be 7 to 14 digits", field = "barcode")
     }
 }

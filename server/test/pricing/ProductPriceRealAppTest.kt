@@ -2,7 +2,6 @@ package com.restpartijen.api.pricing
 
 import com.restpartijen.api.module
 import com.restpartijen.api.persistence.ProductsTable
-import com.restpartijen.api.product.dto.ProductResponse
 import com.restpartijen.api.testsupport.testConfig
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -10,6 +9,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.product.dto.ProductResponse
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.math.roundToLong

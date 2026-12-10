@@ -16,11 +16,11 @@ import com.restpartijen.api.security.TestTokens
 import com.restpartijen.api.security.service.JwtConfig
 import com.restpartijen.api.security.service.configureSecurity
 import com.restpartijen.api.shared.PriceProvider
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.plugins.di.provide
+import nl.restpartijen.core.Role
 import kotlin.time.Clock
 
 // Shared by the route tests of F1 (GET, POST, PUT, DELETE of /products, the barcode lookup and the opening

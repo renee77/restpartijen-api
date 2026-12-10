@@ -4,7 +4,7 @@ import com.restpartijen.api.pricing.model.AmbientDiscountPolicy
 import com.restpartijen.api.pricing.model.DiscountPolicyResolver
 import com.restpartijen.api.pricing.model.FreshDiscountPolicy
 import com.restpartijen.api.pricing.model.FrozenDiscountPolicy
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.ProductCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

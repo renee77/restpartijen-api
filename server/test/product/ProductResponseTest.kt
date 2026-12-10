@@ -1,15 +1,15 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.PickupWindowResponse
-import com.restpartijen.api.product.dto.ProductResponse
 import com.restpartijen.api.product.dto.toResponse
 import com.restpartijen.api.product.service.ProductDetail
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
 import com.restpartijen.api.shared.PriceBreakdown
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.PickupWindowResponse
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

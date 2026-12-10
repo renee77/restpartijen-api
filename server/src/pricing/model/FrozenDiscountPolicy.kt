@@ -1,6 +1,6 @@
 package com.restpartijen.api.pricing.model
 
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 

@@ -1,6 +1,6 @@
 package com.restpartijen.api.persistence
 
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.datetime.timestamp
 

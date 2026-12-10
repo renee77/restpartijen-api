@@ -1,7 +1,7 @@
 package com.restpartijen.api.persistence
 
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.datetime.timestamp
 

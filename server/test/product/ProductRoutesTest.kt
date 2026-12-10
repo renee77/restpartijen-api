@@ -1,14 +1,14 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.product.dto.ProductResponse
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.FixedClock
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -4,8 +4,8 @@ import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.persistence.dbQuery
 import com.restpartijen.api.product.model.SurplusProduct
-import com.restpartijen.api.shared.Allergen
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.or

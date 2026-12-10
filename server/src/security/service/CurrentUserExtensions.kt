@@ -1,11 +1,11 @@
 package com.restpartijen.api.security.service
 
 import com.restpartijen.api.security.model.CurrentUser
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.UnauthorizedException
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
+import nl.restpartijen.core.Role
 
 /**
  * Returns the user making this request (id and role), read from the JWTPrincipal.

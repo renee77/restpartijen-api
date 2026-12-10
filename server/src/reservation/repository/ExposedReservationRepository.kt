@@ -2,8 +2,8 @@ package com.restpartijen.api.reservation.repository
 
 import com.restpartijen.api.persistence.dbQuery
 import com.restpartijen.api.reservation.model.Reservation
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.shared.Money
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and

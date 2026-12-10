@@ -3,9 +3,9 @@ package com.restpartijen.api.pricing
 import com.restpartijen.api.pricing.service.AdminProductService
 import com.restpartijen.api.shared.IllegalStateTransitionException
 import com.restpartijen.api.shared.NotFoundException
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

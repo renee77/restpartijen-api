@@ -6,11 +6,11 @@ import com.restpartijen.api.security.service.JwtClaims
 import com.restpartijen.api.security.service.JwtConfig
 import com.restpartijen.api.security.service.LoginService
 import com.restpartijen.api.security.service.PasswordHasher
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.UnauthorizedException
 import com.restpartijen.api.testsupport.FakeSupplierIdLookup
 import com.restpartijen.api.testsupport.FakeUserRepository
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

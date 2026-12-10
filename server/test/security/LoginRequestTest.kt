@@ -1,6 +1,6 @@
 package com.restpartijen.api.security
 
-import com.restpartijen.api.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.LoginRequest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

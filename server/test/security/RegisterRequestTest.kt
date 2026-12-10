@@ -1,6 +1,6 @@
 package com.restpartijen.api.security
 
-import com.restpartijen.api.security.dto.RegisterRequest
+import nl.restpartijen.core.security.dto.RegisterRequest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

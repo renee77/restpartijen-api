@@ -1,7 +1,7 @@
 package com.restpartijen.api.security.service
 
 import com.auth0.jwt.interfaces.Payload
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 
 /** The claim names in our tokens and the one way to read them back (GI-3, decision 3.3). */
 object JwtClaims {

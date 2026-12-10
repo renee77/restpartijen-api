@@ -3,8 +3,8 @@ package com.restpartijen.api.pricing
 import com.restpartijen.api.pricing.model.MaintenanceReport
 import com.restpartijen.api.pricing.service.ExpiryScheduler
 import com.restpartijen.api.security.TestClock
-import com.restpartijen.api.shared.ProductStatus
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

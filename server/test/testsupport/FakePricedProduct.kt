@@ -2,7 +2,7 @@ package com.restpartijen.api.pricing
 
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PricedProduct
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Clock
 import kotlin.time.Duration
 

@@ -2,7 +2,7 @@ package com.restpartijen.api.reservation.repository
 
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.reservation.model.ReservationStatus
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.datetime.timestamp
 

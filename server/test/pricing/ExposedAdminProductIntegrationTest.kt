@@ -9,7 +9,6 @@ import com.restpartijen.api.product.repository.ExposedProductRepository
 import com.restpartijen.api.product.repository.ExposedProductStatusUpdater
 import com.restpartijen.api.product.repository.ProductAllergensTable
 import com.restpartijen.api.product.repository.SupplierOpeningHoursTable
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.reservation.repository.ExposedReservationRepository
 import com.restpartijen.api.reservation.repository.ReservationsTable
 import com.restpartijen.api.reservation.service.ReservationMaintenanceService
@@ -17,11 +16,12 @@ import com.restpartijen.api.security.service.PasswordHasher
 import com.restpartijen.api.seed.SeedData
 import com.restpartijen.api.shared.IllegalStateTransitionException
 import com.restpartijen.api.shared.NotFoundException
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.ProductStatusUpdater
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.BeforeTest

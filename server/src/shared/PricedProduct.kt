@@ -1,5 +1,6 @@
 package com.restpartijen.api.shared
 
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Clock
 import kotlin.time.Duration
 

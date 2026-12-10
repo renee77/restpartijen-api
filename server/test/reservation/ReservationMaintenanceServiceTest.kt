@@ -1,13 +1,13 @@
 package com.restpartijen.api.reservation
 
 import com.restpartijen.api.reservation.model.Reservation
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.reservation.service.ReservationMaintenanceService
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

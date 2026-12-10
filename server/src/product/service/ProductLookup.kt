@@ -1,6 +1,6 @@
 package com.restpartijen.api.product.service
 
-import com.restpartijen.api.shared.Allergen
+import nl.restpartijen.core.Allergen
 
 /**
  * The suggestion the barcode lookup gives the supplier (§5.2); the supplier checks it before placing a product.

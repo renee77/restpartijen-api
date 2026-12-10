@@ -1,5 +1,7 @@
 package com.restpartijen.api.shared
 
+import nl.restpartijen.core.ProductStatus
+
 /**
  * Read-only view of a surplus product for other features (K-1, K-6).
  * Provided by: F1 (Eva), implemented by SurplusProduct.

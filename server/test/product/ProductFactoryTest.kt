@@ -4,12 +4,12 @@ import com.restpartijen.api.product.model.AmbientProduct
 import com.restpartijen.api.product.model.FreshProduct
 import com.restpartijen.api.product.model.FrozenProduct
 import com.restpartijen.api.product.model.SurplusProduct.ProductFactory
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.SupplierSummary
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
