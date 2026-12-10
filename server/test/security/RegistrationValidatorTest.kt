@@ -10,6 +10,7 @@ import kotlin.test.assertFailsWith
 /**
  * RegistrationValidator: the rules of every field (A11). The password and e-mail limits are tested on both
  * sides of the boundary; the display name one character above and one character below its maximum.
+ * The cases of the e-mail format are in core (RegistrationRulesTest); here one shows that the validator uses it.
  */
 class RegistrationValidatorTest {
 
@@ -111,38 +112,6 @@ class RegistrationValidatorTest {
         val exception = assertFailsWith<ValidationException> {
             RegistrationValidator.validate(
                 email = mail,
-                password = "testPassword",
-                displayName = "TestName",
-            )
-        }
-        assertEquals("email", exception.field)
-    }
-
-    @Test
-    fun `email without dot is rejected`() {
-        // Arrange: an email without a .
-        val mail = "NotReally@AMail"
-
-        // Act + Assert: validation must throw, and the error points at the email field
-        val exception = assertFailsWith<ValidationException> {
-            RegistrationValidator.validate(
-                email = mail,
-                password = "testPassword",
-                displayName = "TestName",
-            )
-        }
-        assertEquals("email", exception.field)
-    }
-
-    @Test
-    fun `e-mail with spaces is rejected`() {
-        // Arrange: an email with spaces
-        val spaceMail = "ThisIs NotAMail"
-
-        // Act + Assert: validation must throw, and the error points at the email field
-        val exception = assertFailsWith<ValidationException> {
-            RegistrationValidator.validate(
-                email = spaceMail,
                 password = "testPassword",
                 displayName = "TestName",
             )

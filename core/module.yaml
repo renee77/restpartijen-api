@@ -22,3 +22,7 @@ dependencies:
   # LocalDate, LocalTime and DayOfWeek in the requests. Exported: they are part of the models, so the server and the
   # app need them to use the models. The same catalog entry as the server, so both resolve the same version.
   - $libs.kotlinx.datetime: exported
+
+test-dependencies:
+  # JSON format for kotlinx.serialization: the tests read JSON into the models, as the server and the app do.
+  - $kotlin.serialization.json

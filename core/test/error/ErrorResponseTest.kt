@@ -1,13 +1,11 @@
-package nl.restpartijen.app.core.network
+package nl.restpartijen.core.error
 
 import kotlinx.serialization.json.Json
-import nl.restpartijen.core.error.ErrorCode
-import nl.restpartijen.core.error.ErrorResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 // The server sends one error shape for the whole API: { code, message, field? }
-// (core/src/error/ErrorResponse.kt). These tests check that the app reads it.
+// (ErrorResponse.kt). These tests check that the JSON is read into it, as the app does (ApiCall.kt in shared).
 class ErrorResponseTest {
     @Test
     fun readsAnErrorWithAField() {
