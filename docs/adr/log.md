@@ -3,12 +3,18 @@ type: Log
 title: "Log architectuurbeslissingen — Restpartijenplatform"
 description: "Wijzigingen aan de ADR's, de nieuwste bovenaan. De versies voor oktober 2026 zijn afgeleid uit de revisiehistorie van het FTD."
 tags: [adr, restpartijen, log]
-timestamp: 2026-12-06T00:00:00
+timestamp: 2026-12-10T00:00:00
 ---
 
 # Log architectuurbeslissingen
 
 De nieuwste wijziging staat bovenaan. Het overzicht van alle ADR's staat in de [index](index.md).
+
+## 2026-12-10 — ADR-17 toegevoegd
+
+- Nieuw: ADR-17, een module `core` voor wat de server en de app delen (voorgesteld besluit A-37, #154). Status "Voorgesteld" tot de pull request van #154 is goedgekeurd.
+- ADR-10: een zin dat gedeelde code in de module `core` staat, en dat die iets anders is dan de package `core` in `shared`. Het besluit is niet veranderd.
+- ADR-12: `ErrorResponseDto` heet nu `ErrorResponse` en staat in `core`. Het besluit is niet veranderd.
 
 ## 2026-12-06 — ADR's van de app toegevoegd
 
