@@ -26,7 +26,6 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryMyOffersScreen
-import nl.restpartijen.app.TemporaryProductDetailScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
@@ -36,6 +35,7 @@ import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.LoginScreen
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -66,20 +66,17 @@ fun AppNavigation() {
         entry<DiscoverRoute> {
             TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
-        entry<ProductDetailRoute> { route ->
-            TemporaryProductDetailScreen(
-                productId = route.productId,
-                onNextProduct = { navigator.navigate(ProductDetailRoute(route.productId + 1)) },
-                // K-A3: the login opens on top of the current tab, so the screen and its ViewModel stay below it.
-                onLoginRequired = { navigator.navigate(LoginRoute) },
-                onBack = navigator::goBack,
-            )
-        }
+
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
         // a login that screen retries its action; after back it drops it (#106).
         entry<LoginRoute> {
             LoginScreen(onLoggedIn = navigator::goBack, onBack = navigator::goBack)
         }
+
+        entry<ProductDetailRoute> { route ->
+            ProductDetailScreen(productId = route.productId, onBack = navigator::goBack)
+        }
+
         entry<ReservationsRoute> {
             TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
