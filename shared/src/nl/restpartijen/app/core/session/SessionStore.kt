@@ -17,5 +17,10 @@ interface SessionStore {
      */
     suspend fun save(session: Session)
 
+    /**
+     * Removes the session, so nobody is logged in anymore.
+     *
+     * @throws IOException If the change could not be written to storage.
+     */
     suspend fun clear()
 }
