@@ -38,4 +38,9 @@
     <string name="permission_network_where">You can turn the permission on yourself in the settings of your phone, under Apps &gt; Restpartijen &gt; Permissions.</string>
     <string name="permission_ask_again">Ask again</string>
     <string name="permission_not_now">Not now</string>
+    <!-- Product detail screen (pricing, US-07). -->
+    <string name="product_detail_original_price">Original price</string>
+    <string name="product_detail_discount">Discount</string>
+    <string name="product_detail_current_price">Current price</string>
+    <string name="product_detail_expired">This product is no longer available.</string>
 </resources>

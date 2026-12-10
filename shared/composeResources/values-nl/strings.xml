@@ -38,4 +38,9 @@
     <string name="permission_network_where">Je kunt de toestemming zelf aanzetten in de instellingen van je telefoon, bij Apps &gt; Restpartijen &gt; Toestemmingen.</string>
     <string name="permission_ask_again">Opnieuw vragen</string>
     <string name="permission_not_now">Niet nu</string>
+    <!-- Productdetail (pricing, US-07). -->
+    <string name="product_detail_original_price">Oorspronkelijke prijs</string>
+    <string name="product_detail_discount">Korting</string>
+    <string name="product_detail_current_price">Actuele prijs</string>
+    <string name="product_detail_expired">Deze partij is niet meer beschikbaar.</string>
 </resources>
