@@ -4,10 +4,10 @@ import com.restpartijen.api.persistence.dbQuery
 import com.restpartijen.api.shared.IllegalStateTransitionException
 import com.restpartijen.api.shared.NotFoundException
 import com.restpartijen.api.shared.ProductReader
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.ProductStatusUpdater
 import com.restpartijen.api.shared.ProductView
 import com.restpartijen.api.shared.ReservationMaintenance
+import nl.restpartijen.core.ProductStatus
 
 /**
  * The admin's product management (US-09): the overview and removing a product.

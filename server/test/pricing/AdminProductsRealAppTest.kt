@@ -1,10 +1,6 @@
 package com.restpartijen.api.pricing
 
 import com.restpartijen.api.module
-import com.restpartijen.api.pricing.dto.AdminProductResponse
-import com.restpartijen.api.security.dto.LoginRequest
-import com.restpartijen.api.security.dto.LoginResponse
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.testConfig
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
@@ -18,6 +14,10 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.pricing.dto.AdminProductResponse
+import nl.restpartijen.core.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.LoginResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

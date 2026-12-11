@@ -5,7 +5,7 @@ tags: [GI-4, foutafhandeling, StatusPages, ErrorResponse]
 # Uitleg: `field` in `ErrorResponse`
 
 Bronnen: [[FTD-restpartijen-webapi-v2_2#10.2 Validatie en foutafhandeling|§10.2]], GI-4 (besluit 4.1, 4.3, 4.4)
-Code: `../../server/src/plugins/StatusPages.kt`, `server/src/plugins/ErrorResponse.kt`,
+Code: `../../server/src/plugins/StatusPages.kt`, `core/src/error/ErrorResponse.kt` (since #154),
 `server/src/shared/DomainException.kt`
 
 ---

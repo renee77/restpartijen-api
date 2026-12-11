@@ -1,12 +1,12 @@
 package com.restpartijen.api.security.service
 
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.UnauthorizedException
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.jwt.jwt
+import nl.restpartijen.core.Role
 
 /** Name of the JWT provider; routes refer to it via authenticate(PROVIDER_NAME). */
 const val PROVIDER_NAME = "jwt-auth"

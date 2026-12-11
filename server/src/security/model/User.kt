@@ -1,6 +1,6 @@
 package com.restpartijen.api.security.model
 
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 import kotlin.time.Instant
 
 /**

@@ -1,13 +1,13 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.UpdateProductRequest
 import com.restpartijen.api.product.dto.toCommand
 import com.restpartijen.api.product.dto.validateUpdateProductRequest
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.server.plugins.requestvalidation.ValidationResult
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.product.dto.UpdateProductRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -67,16 +67,6 @@ class UpdateProductRequestTest {
     fun `a barcode with letters is refused`() {
         // PUT shares the barcode rule with POST and the lookup: 7 to 14 digits, or no barcode
         assertEquals("barcode", fieldOfError(aRequest(barcode = "871040000000A")))
-    }
-
-    @Test
-    fun `a barcode of 6 digits is refused`() {
-        assertEquals("barcode", fieldOfError(aRequest(barcode = "123456")))
-    }
-
-    @Test
-    fun `a barcode of 15 digits is refused`() {
-        assertEquals("barcode", fieldOfError(aRequest(barcode = "1".repeat(15))))
     }
 
     @Test

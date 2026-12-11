@@ -2,9 +2,9 @@ package com.restpartijen.api.product
 
 import com.restpartijen.api.product.repository.ExposedProductReader
 import com.restpartijen.api.product.repository.ExposedProductRepository
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.FixedClock
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

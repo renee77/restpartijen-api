@@ -5,7 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.restpartijen.api.product.service.mapAllergenTags
-import com.restpartijen.api.shared.Allergen
+import nl.restpartijen.core.Allergen
 import org.slf4j.LoggerFactory
 import kotlin.test.AfterTest
 import kotlin.test.Test

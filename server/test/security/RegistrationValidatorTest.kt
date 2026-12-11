@@ -2,6 +2,7 @@ package com.restpartijen.api.security
 
 import com.restpartijen.api.security.service.RegistrationValidator
 import com.restpartijen.api.shared.ValidationException
+import nl.restpartijen.core.security.RegistrationRules
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -9,6 +10,7 @@ import kotlin.test.assertFailsWith
 /**
  * RegistrationValidator: the rules of every field (A11). The password and e-mail limits are tested on both
  * sides of the boundary; the display name one character above and one character below its maximum.
+ * The cases of the e-mail format are in core (RegistrationRulesTest); here one shows that the validator uses it.
  */
 class RegistrationValidatorTest {
 
@@ -16,7 +18,7 @@ class RegistrationValidatorTest {
     @Test
     fun `password of 7 characters is rejected`() {
         // Arrange: a password one character below the minimum, and otherwise valid input
-        val tooShort = "a".repeat(RegistrationValidator.PASSWORD_MIN_LENGTH - 1)
+        val tooShort = "a".repeat(RegistrationRules.PASSWORD_MIN_LENGTH - 1)
 
         // Act + Assert: validation must throw, and the error points at the password field
         val exception = assertFailsWith<ValidationException> {
@@ -45,7 +47,7 @@ class RegistrationValidatorTest {
     @Test
     fun `password of 64 characters is accepted`() {
         // Arrange: A password that is exactly 64 characters.
-        val justRightLong = "a".repeat(RegistrationValidator.PASSWORD_MAX_LENGTH)
+        val justRightLong = "a".repeat(RegistrationRules.PASSWORD_MAX_LENGTH)
 
         // Act and Assert: No exception
         RegistrationValidator.validate(
@@ -58,7 +60,7 @@ class RegistrationValidatorTest {
     @Test
     fun `password of 65 characters is rejected`() {
         // Arrange: a password one character above the maximum, and otherwise valid input
-        val tooLong = "a".repeat(RegistrationValidator.PASSWORD_MAX_LENGTH + 1)
+        val tooLong = "a".repeat(RegistrationRules.PASSWORD_MAX_LENGTH + 1)
 
         // Act + Assert: validation must throw, and the error points at the password field
         val exception = assertFailsWith<ValidationException> {
@@ -118,42 +120,10 @@ class RegistrationValidatorTest {
     }
 
     @Test
-    fun `email without dot is rejected`() {
-        // Arrange: an email without a .
-        val mail = "NotReally@AMail"
-
-        // Act + Assert: validation must throw, and the error points at the email field
-        val exception = assertFailsWith<ValidationException> {
-            RegistrationValidator.validate(
-                email = mail,
-                password = "testPassword",
-                displayName = "TestName",
-            )
-        }
-        assertEquals("email", exception.field)
-    }
-
-    @Test
-    fun `e-mail with spaces is rejected`() {
-        // Arrange: an email with spaces
-        val spaceMail = "ThisIs NotAMail"
-
-        // Act + Assert: validation must throw, and the error points at the email field
-        val exception = assertFailsWith<ValidationException> {
-            RegistrationValidator.validate(
-                email = spaceMail,
-                password = "testPassword",
-                displayName = "TestName",
-            )
-        }
-        assertEquals("email", exception.field)
-    }
-
-    @Test
     fun `email of 254 characters is accepted`() {
         // Arrange: An email that is exactly 254 characters.
         val domain = "@mail.com"
-        val justRightLong = "a".repeat(RegistrationValidator.EMAIL_MAX_LENGTH - domain.length) + domain
+        val justRightLong = "a".repeat(RegistrationRules.EMAIL_MAX_LENGTH - domain.length) + domain
 
         // Act and Assert: No exception
         RegistrationValidator.validate(
@@ -166,7 +136,7 @@ class RegistrationValidatorTest {
     @Test
     fun `email of 255 characters is rejected`() {
         // Arrange: an email one character above the maximum, and otherwise valid input
-        val tooLong = "testmail@word." + "a".repeat(RegistrationValidator.EMAIL_MAX_LENGTH - 13)
+        val tooLong = "testmail@word." + "a".repeat(RegistrationRules.EMAIL_MAX_LENGTH - 13)
 
         // Act + Assert: validation must throw, and the error points at the email field
         val exception = assertFailsWith<ValidationException> {
@@ -199,7 +169,7 @@ class RegistrationValidatorTest {
     @Test
     fun `username of 51 characters is rejected`() {
         // Arrange: a username one character above the maximum, and otherwise valid input
-        val tooLong = "a".repeat(RegistrationValidator.DISPLAY_NAME_MAX_LENGTH + 1)
+        val tooLong = "a".repeat(RegistrationRules.DISPLAY_NAME_MAX_LENGTH + 1)
 
         // Act + Assert: validation must throw, and the error points at the displayName field
         val exception = assertFailsWith<ValidationException> {
@@ -214,8 +184,8 @@ class RegistrationValidatorTest {
 
     @Test
     fun `username of 50 characters is accepted`() {
-        // Arrange: a username one character below the maximum, and otherwise valid input
-        val justRight = "a".repeat(RegistrationValidator.DISPLAY_NAME_MAX_LENGTH - 1)
+        // Arrange: a username of exactly the maximum, and otherwise valid input
+        val justRight = "a".repeat(RegistrationRules.DISPLAY_NAME_MAX_LENGTH)
 
         // Act and Assert: No exception
         RegistrationValidator.validate(

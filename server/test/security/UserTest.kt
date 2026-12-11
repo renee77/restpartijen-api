@@ -1,7 +1,7 @@
 package com.restpartijen.api.security
 
 import com.restpartijen.api.security.model.User
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue

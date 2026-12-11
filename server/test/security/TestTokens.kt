@@ -4,8 +4,8 @@ import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.restpartijen.api.security.service.JwtClaims
 import com.restpartijen.api.security.service.JwtSettings
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
+import nl.restpartijen.core.Role
 import java.util.Date
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours

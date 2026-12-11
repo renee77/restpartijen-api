@@ -15,8 +15,10 @@ import io.ktor.http.Url
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.Serializable
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorCode
+import nl.restpartijen.core.error.ErrorResponse
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,7 +71,7 @@ class HttpClientTest {
 
         val error = assertFailsWith<ClientRequestException> { client.get("items/9") }
 
-        assertEquals(ErrorResponseDto("NOT_FOUND", "Item not found"), error.response.body<ErrorResponseDto>())
+        assertEquals(ErrorResponse(ErrorCode.NOT_FOUND, "Item not found"), error.response.body<ErrorResponse>())
     }
 
     // The client holds no address of its own: it sends to the host it was given (testApiConfig here, the

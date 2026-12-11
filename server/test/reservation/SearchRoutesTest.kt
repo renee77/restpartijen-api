@@ -1,10 +1,7 @@
 package com.restpartijen.api.reservation
 
-import com.restpartijen.api.plugins.ErrorCode
-import com.restpartijen.api.plugins.ErrorResponse
 import com.restpartijen.api.plugins.configureSerialization
 import com.restpartijen.api.plugins.configureStatusPages
-import com.restpartijen.api.reservation.dto.SearchResultResponse
 import com.restpartijen.api.reservation.routes.configureSearchRouting
 import com.restpartijen.api.reservation.service.ProductSearchService
 import com.restpartijen.api.shared.Money
@@ -24,6 +21,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nl.restpartijen.core.error.ErrorCode
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.reservation.dto.SearchResultResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock

@@ -6,6 +6,7 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.serialization.ContentConvertException
 import kotlinx.io.IOException
+import nl.restpartijen.core.error.ErrorResponse
 
 /**
  * Runs one call to the API and turns its outcome into an [ApiResult] (A-22). The one place where the exceptions of
@@ -33,12 +34,13 @@ suspend fun <T> apiCall(logger: Logger? = null, call: suspend () -> T): ApiResul
     ApiResult.Failure(ApiError.Network)
 }
 
-// Reads the API's error body { code, message, field? }. Without it (an unknown path, a proxy, an HTML page) the
-// status description, such as "Not Found", becomes the message: it only goes to the log, so it just has to be clear.
+// Reads the API's error body { code, message, field? } into ErrorResponse from core, the class the server sends it
+// with (#154). Without it (an unknown path, a proxy, an HTML page) the status description, such as "Not Found",
+// becomes the message: it only goes to the log, so it just has to be clear.
 private suspend fun ResponseException.toHttpError(): ApiError.Http {
     val status = response.status
     val body = try {
-        response.body<ErrorResponseDto>()
+        response.body<ErrorResponse>()
     } catch (e: NoTransformationFoundException) {
         null // The body is not JSON, so there is nothing to read it with.
     } catch (e: ContentConvertException) {

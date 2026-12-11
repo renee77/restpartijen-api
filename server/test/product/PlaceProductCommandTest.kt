@@ -2,7 +2,7 @@ package com.restpartijen.api.product
 
 import com.restpartijen.api.product.service.PlaceProductCommand
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.ProductCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

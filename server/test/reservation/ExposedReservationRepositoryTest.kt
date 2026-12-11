@@ -3,7 +3,6 @@ package com.restpartijen.api.reservation
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.UsersTable
 import com.restpartijen.api.reservation.model.Reservation
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.reservation.repository.ExposedReservationRepository
 import com.restpartijen.api.reservation.repository.ReservationsTable
 import com.restpartijen.api.shared.Money
@@ -11,6 +10,7 @@ import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertProduct
 import com.restpartijen.api.testsupport.insertUser
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

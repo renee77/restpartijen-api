@@ -8,6 +8,7 @@ import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
+import nl.restpartijen.core.Allergen
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,9 +64,9 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "No product found for this barcode")), result)
     }
 
-    // An allergen the app does not know means the Allergen of the app is no longer a copy of the server's. That is
-    // a programming error, not something the user can retry, so the lookup throws instead of giving a Failure
-    // (FTD §11.2, the note under A-22). Leaving the unknown allergen out would be worse: the form would show a
+    // An allergen the app does not know means the app was built with an older Allergen (core) than the server runs.
+    // That is a programming error, not something the user can retry, so the lookup throws instead of giving a
+    // Failure (FTD §11.2, the note under A-22). Leaving the unknown allergen out would be worse: the form would show a
     // product with fewer allergens than it has.
     @Test
     fun throwsForAnAllergenTheAppDoesNotKnow() = runTest {

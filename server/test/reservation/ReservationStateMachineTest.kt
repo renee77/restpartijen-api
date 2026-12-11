@@ -1,10 +1,10 @@
 package com.restpartijen.api.reservation
 
 import com.restpartijen.api.reservation.model.ReservationEvent
-import com.restpartijen.api.reservation.model.ReservationStatus
 import com.restpartijen.api.reservation.service.ReservationStateMachine
 import com.restpartijen.api.shared.IllegalStateTransitionException
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

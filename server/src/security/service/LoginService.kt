@@ -1,10 +1,10 @@
 package com.restpartijen.api.security.service
 
-import com.restpartijen.api.security.dto.LoginResponse
 import com.restpartijen.api.security.repository.UserRepository
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.SupplierIdLookup
 import com.restpartijen.api.shared.UnauthorizedException
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.security.dto.LoginResponse
 
 /**
  * Checks a user's credentials and issues a JWT (decision 3.8).

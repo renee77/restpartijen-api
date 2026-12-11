@@ -1,15 +1,15 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.PickupWindowResponse
-import com.restpartijen.api.product.dto.ProductResponse
 import com.restpartijen.api.product.dto.toResponse
 import com.restpartijen.api.product.service.ProductDetail
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
 import com.restpartijen.api.shared.PriceBreakdown
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.PickupWindowResponse
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -51,13 +51,13 @@ class ProductResponseTest {
             ProductResponse(
                 id = 12,
                 supplierId = aSupplier.id,
-                category = "FROZEN",
+                category = ProductCategory.FROZEN,
                 name = "Spinazie",
                 barcode = "8710400000001",
                 originalPrice = 3.49,
                 bestBeforeAt = "2026-10-04T00:00:00Z",
                 quantity = 3,
-                status = "LISTED",
+                status = ProductStatus.LISTED,
                 pickupWindow = PickupWindowResponse(from = "2026-10-01T09:00:00Z", until = "2026-10-01T17:00:00Z"),
                 allergens = setOf(Allergen.MILK),
                 discountPercentage = 40,
@@ -77,7 +77,7 @@ class ProductResponseTest {
         val response = detail.toResponse()
 
         // Assert
-        assertEquals("EXPIRED", response.status)
+        assertEquals(ProductStatus.EXPIRED, response.status)
         assertNull(response.discountPercentage)
         assertNull(response.currentPrice)
     }

@@ -2,7 +2,7 @@ package com.restpartijen.api.security.service
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 import kotlin.time.Clock
 import kotlin.time.toJavaInstant
 

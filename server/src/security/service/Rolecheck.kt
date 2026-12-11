@@ -1,13 +1,13 @@
 package com.restpartijen.api.security.service
 
 import com.restpartijen.api.shared.ForbiddenException
-import com.restpartijen.api.shared.Role
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.auth.AuthenticationChecked
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.server.routing.Route
+import nl.restpartijen.core.Role
 
 /** Configuration of the RoleCheck plugin. */
 class RoleCheckConfig {

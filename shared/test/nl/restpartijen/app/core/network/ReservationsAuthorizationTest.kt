@@ -6,8 +6,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

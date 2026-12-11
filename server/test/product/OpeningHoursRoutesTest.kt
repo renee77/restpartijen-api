@@ -2,13 +2,10 @@ package com.restpartijen.api.product
 
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.product.dto.OpeningHoursResponse
 import com.restpartijen.api.product.model.OpeningHours
 import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.SupplierOpeningHoursTable
 import com.restpartijen.api.product.repository.SupplierRepository
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertSupplier
@@ -27,6 +24,9 @@ import io.ktor.server.testing.testApplication
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.product.dto.OpeningHoursResponse
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.Test

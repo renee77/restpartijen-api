@@ -1,7 +1,7 @@
 package com.restpartijen.api.product.repository
 
 import com.restpartijen.api.persistence.ProductsTable
-import com.restpartijen.api.shared.Allergen
+import nl.restpartijen.core.Allergen
 import org.jetbrains.exposed.v1.core.Table
 
 /**

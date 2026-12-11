@@ -1,19 +1,17 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.product.dto.PlaceProductRequest
 import com.restpartijen.api.product.dto.toCommand
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.product.dto.PlaceProductRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 /**
- * The request for POST /api/v1/products: reading JSON, and turning it into a command.
- * The shape checks are in PlaceProductRequestValidatorTest.
+ * The request for POST /api/v1/products: turning it into a command. Reading the JSON is tested in core
+ * (PlaceProductRequestTest), the shape checks are in PlaceProductRequestValidatorTest.
  */
 class PlaceProductRequestTest {
 
@@ -25,22 +23,6 @@ class PlaceProductRequestTest {
         bestBeforeAt = LocalDate(2026, 10, 4),
         quantity = 2,
     )
-
-    @Test
-    fun `JSON with an ISO date and allergen names is read into a request`() {
-        // Arrange
-        val json = """
-            {"category": "FRESH", "name": "Volkoren brood", "originalPrice": 3.49,
-             "bestBeforeAt": "2026-10-04", "quantity": 2, "allergens": ["MILK"]}
-        """
-
-        // Act
-        val request = Json.decodeFromString<PlaceProductRequest>(json)
-
-        // Assert
-        assertEquals(LocalDate(2026, 10, 4), request.bestBeforeAt)
-        assertEquals(setOf(Allergen.MILK), request.allergens)
-    }
 
     @Test
     fun `toCommand turns the price in euros into whole cents`() {

@@ -1,8 +1,8 @@
 package com.restpartijen.api.product.service
 
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Instant
 
 /**

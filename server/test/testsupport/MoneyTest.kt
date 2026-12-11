@@ -5,26 +5,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Conversions of the shared Money type between euros and cents. */
+/**
+ * The shared Money type: from cents, to euros, never negative. The cases of the euro-to-cents rounding are in core
+ * (EuroConversionTest); here one shows that fromEuros uses it.
+ */
 class MoneyTest {
     @Test
-    fun `euros are rounded to the nearest cent`() {
+    fun `fromEuros rounds to the nearest cent with the shared conversion`() {
+        // 0.29 * 100 is 28.999999999999996: cutting off would give 28
         assertEquals(29L, Money.fromEuros(0.29).cents)
-    }
-
-    @Test
-    fun `3_49 euros is 349 cents`() {
-        assertEquals(349L, Money.fromEuros(3.49).cents)
     }
 
     @Test
     fun `349 cents is 3_49 euros`() {
         assertEquals(3.49, Money.fromCents(349).toEuros())
-    }
-
-    @Test
-    fun `whole euros convert without a remainder`() {
-        assertEquals(500L, Money.fromEuros(5.00).cents)
     }
 
     @Test

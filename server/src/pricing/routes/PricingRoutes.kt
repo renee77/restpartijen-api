@@ -4,8 +4,6 @@ import com.restpartijen.api.pricing.dto.toAdminResponse
 import com.restpartijen.api.pricing.service.AdminProductService
 import com.restpartijen.api.pricing.service.ExpiryScheduler
 import com.restpartijen.api.security.service.requireRole
-import com.restpartijen.api.shared.ProductStatus
-import com.restpartijen.api.shared.Role.ADMIN
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -15,6 +13,8 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role.ADMIN
 
 /**
  * F3 admin routes (US-08, US-09): the manual maintenance run, the product overview and removing a product.

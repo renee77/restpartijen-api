@@ -1,7 +1,5 @@
 package com.restpartijen.api.security
 
-import com.restpartijen.api.security.dto.LoginRequest
-import com.restpartijen.api.security.dto.LoginResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.request.bearerAuth
@@ -19,6 +17,8 @@ import io.ktor.server.engine.ConnectorType
 import io.ktor.server.netty.EngineMain
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.LoginResponse
 import java.io.File
 import java.net.InetAddress
 import java.security.KeyStore

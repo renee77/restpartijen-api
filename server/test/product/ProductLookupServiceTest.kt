@@ -3,7 +3,6 @@ package com.restpartijen.api.product
 import com.restpartijen.api.product.client.OpenFoodFactsClient
 import com.restpartijen.api.product.service.ProductLookup
 import com.restpartijen.api.product.service.ProductLookupService
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.NotFoundException
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.MovableClock
@@ -14,6 +13,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.Allergen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
