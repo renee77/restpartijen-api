@@ -11,4 +11,11 @@ interface ProductRepository {
      * know: that is a programming error (see [Allergen]).
      */
     suspend fun lookup(barcode: String): ApiResult<ProductLookup>
+
+    /**
+     * Asks the API for the current offer of the supplier with [supplierId], for My offer (US-03). The API gives only
+     * its LISTED and RESERVED products, so the app does not filter them. A supplier without products gives an empty
+     * list; an unknown supplier, or an error of the API or the network, is a Failure, not an exception (A-22).
+     */
+    suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>>
 }
