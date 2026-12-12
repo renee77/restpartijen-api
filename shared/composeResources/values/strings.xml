@@ -27,6 +27,18 @@
     <string name="login_welcome">Welcome!</string>
     <!-- One message for a wrong email and a wrong password: it never says which one was wrong (FTD §5.6). -->
     <string name="login_invalid_credentials">Email address or password is incorrect.</string>
+    <!-- The registration screen texts -->
+    <string name="register_welcome">Create an account</string>
+    <string name="register_display_name">Display name</string>
+    <string name="register_submit">Create account</string>
+    <string name="login_to_register">No account yet? Create one</string>
+    <string name="register_email_taken">An account with this email address already exists.</string>
+    <string name="register_login_failed">Your account was created, but logging in failed. Log in with your new account.</string>
+    <string name="register_email_required">Enter your email address.</string>
+    <string name="register_email_invalid">Enter a valid email address.</string>
+    <string name="register_display_name_required">Enter a display name.</string>
+    <string name="register_password_too_short">At least %1$d characters.</string>
+    <string name="register_too_long">At most %1$d characters.</string>
     <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Login</string>
     <string name="login_temporary_note">Temporary test screen. Choose a role to continue.</string>

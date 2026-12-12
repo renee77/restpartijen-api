@@ -171,11 +171,63 @@ class AuthViewModelTest {
         // The session is still there, so the user is still logged in.
         assertEquals(AuthUiState.Error, viewModel.uiState.value)
     }
+
+    @Test
+    fun savesTheSessionAndIsDoneAfterASuccessfulRegistration() = runTest {
+        val session = Session("test-token", Role.COLLECTOR, null)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Success(session)), store)
+
+        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
+
+        assertEquals(session, store.session.first())
+        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheFieldForAShortPassword() = runTest {
+        val failure = ApiResult.Failure(ApiError.Http(400, "Password must be at least 8 characters", "password"))
+        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
+        val viewModel = AuthViewModel(repository, FakeSessionStore())
+
+        viewModel.register("afhaler-a@mail.com", "Afhaler A", "short")
+
+        assertEquals(AuthUiState.InvalidField("password"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsEmailTakenForAConflict() = runTest {
+        val failure = ApiResult.Failure(ApiError.Http(409, "Email is already registered"))
+        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
+        val viewModel = AuthViewModel(repository, FakeSessionStore())
+
+        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
+
+        assertEquals(AuthUiState.EmailTaken, viewModel.uiState.value)
+    }
+
+    @Test
+    fun tellsTheUserToLogInWhenTheLoginAfterTheRegistrationFails() = runTest {
+        val store = FakeSessionStore()
+        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = AuthViewModel(repository, store)
+
+        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
+
+        assertEquals(AuthUiState.RegisteredNotLoggedIn, viewModel.uiState.value)
+        assertNull(store.session.first())
+    }
 }
 
-/** Answers every login with the [result] it was created with, like a repository on a fake server. */
-private class FakeAuthRepository(var result: ApiResult<Session>) : AuthRepository {
+/** Answers every login and registration with the results it was created with, like a repository on a fake server. */
+private class FakeAuthRepository(
+    var result: ApiResult<Session>,
+    var registerResult: ApiResult<Unit> = ApiResult.Success(Unit),
+) : AuthRepository {
     override suspend fun login(email: String, password: String): ApiResult<Session> = result
+
+    override suspend fun register(email: String, displayName: String, password: String): ApiResult<Unit> =
+        registerResult
 }
 
 /** A store whose save always fails, like a DataStore that cannot write to disk. */
@@ -199,6 +251,9 @@ private class GatedAuthRepository(private val session: Session) : AuthRepository
         gate.await()
         return ApiResult.Success(session)
     }
+
+    override suspend fun register(email: String, displayName: String, password: String): ApiResult<Unit> =
+        ApiResult.Success(Unit)
 
     fun release() {
         gate.complete(Unit)
