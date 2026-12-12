@@ -1,0 +1,206 @@
+package nl.restpartijen.app.product.ui
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.error.assertErrorMessage
+import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.session.MemorySessionStore
+import nl.restpartijen.app.product.data.ProductLookup
+import nl.restpartijen.app.product.data.ProductRepository
+import nl.restpartijen.app.product.data.SupplierProduct
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
+import shared.generated.resources.Res
+import shared.generated.resources.error_network
+import shared.generated.resources.error_not_found
+import shared.generated.resources.error_server
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+// The ViewModel test of the list on My offer (US-03): the ViewModel with a fake repository and a session in memory,
+// so the test only checks what the ViewModel adds: whose offer it asks for, and which state the screen gets for each
+// answer. Which text belongs to which status is tested in core/error; here only that the ViewModel uses it.
+@OptIn(ExperimentalCoroutinesApi::class)
+class SupplierOfferViewModelTest {
+    private val sessionStore = MemorySessionStore()
+
+    @BeforeTest
+    fun setMainDispatcher() {
+        // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
+    private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
+
+    private fun viewModelFor(repository: ProductRepository) = SupplierOfferViewModel(repository, sessionStore)
+
+    private fun assertError(expected: ErrorMessage, canRetry: Boolean, actual: SupplierOfferUiState) {
+        val error = assertIs<SupplierOfferUiState.Error>(actual)
+        assertErrorMessage(expected, error.message)
+        assertEquals(canRetry, error.canRetry)
+    }
+
+    @Test
+    fun showsTheOfferWhenLoadingSucceeds() = runTest {
+        logInAsSupplier()
+        val offer = listOf(
+            product(id = 1, status = ProductStatus.LISTED),
+            product(id = 2, status = ProductStatus.RESERVED),
+        )
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Success(offer)))
+
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+
+    // A supplier without products is no error: the list is empty and the screen says so.
+    @Test
+    fun showsAnEmptyOfferForASupplierWithoutProducts() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Success(emptyList())))
+
+        assertEquals(SupplierOfferUiState.ShowOffer(emptyList()), viewModel.uiState.value)
+    }
+
+    // K-A4: the offer is the one of the supplier in the session, not a fixed or passed-in id.
+    @Test
+    fun asksForTheOfferOfTheLoggedInSupplier() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+
+        viewModelFor(repository)
+
+        assertEquals(listOf(7L), repository.requested)
+    }
+
+    @Test
+    fun showsLoadingWhileTheOfferIsLoading() = runTest {
+        logInAsSupplier()
+        val offer = listOf(product())
+        val repository = FakeProductRepository(ApiResult.Success(offer)).apply { hold() }
+        val viewModel = viewModelFor(repository)
+
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+
+        repository.release()
+
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+
+    // After an error the screen shows "Opnieuw". A tap must show Loading again straight away, not keep the old
+    // error on screen while the offer is fetched again (FTD §5.8: loading is visible).
+    @Test
+    fun showsLoadingAgainWhileTryingAgain() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModelFor(repository)
+        assertIs<SupplierOfferUiState.Error>(viewModel.uiState.value)
+
+        repository.result = ApiResult.Success(listOf(product()))
+        repository.hold()
+        viewModel.load()
+
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+    }
+
+    // An unknown supplier gives 404 (ProductService.getSupplierProducts); trying again gives the same answer.
+    @Test
+    fun showsTheNotFoundTextWithoutRetryForAnUnknownSupplier() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Failure(ApiError.Http(404, "Supplier not found"))))
+
+        assertError(ErrorMessage(Res.string.error_not_found), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // FTD §11.2: only a network error and a 5xx can pass by themselves, so only those offer "Opnieuw".
+    @Test
+    fun offersRetryAfterAServerError() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Failure(ApiError.Http(500, "Internal error"))))
+
+        assertError(ErrorMessage(Res.string.error_server), canRetry = true, actual = viewModel.uiState.value)
+    }
+
+    @Test
+    fun offersRetryWhenThereIsNoNetwork() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Failure(ApiError.Network)))
+
+        assertError(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheOfferAfterTryingAgain() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModelFor(repository)
+        assertIs<SupplierOfferUiState.Error>(viewModel.uiState.value)
+
+        val offer = listOf(product())
+        repository.result = ApiResult.Success(offer)
+        viewModel.load()
+
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+}
+
+/** One product of the offer; only what a test varies is a parameter. */
+private fun product(id: Long = 1, status: ProductStatus = ProductStatus.LISTED) = SupplierProduct(
+    id = id,
+    name = "Goudse kaas",
+    currentPriceCents = 249,
+    allergens = setOf(Allergen.MILK),
+    pickupFrom = "2026-12-13T16:00:00Z",
+    pickupUntil = "2026-12-13T17:00:00Z",
+    status = status,
+    quantity = 3,
+    bestBeforeAt = "2026-12-14T22:59:59Z",
+)
+
+/**
+ * Answers with [result], which a test can change, and remembers for which suppliers the offer was asked. After
+ * [hold], the next answers wait until [release], so a test can look at the state while the offer is loading.
+ */
+private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>) : ProductRepository {
+    val requested = mutableListOf<Long>()
+    private var gate: CompletableDeferred<Unit>? = null
+
+    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> {
+        requested += supplierId
+        gate?.await()
+        return result
+    }
+
+    // The list of My offer never looks up a barcode; that is Partij toevoegen (US-02).
+    override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by My offer")
+
+    fun hold() {
+        gate = CompletableDeferred()
+    }
+
+    fun release() {
+        gate?.complete(Unit)
+    }
+}
