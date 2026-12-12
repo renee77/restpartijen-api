@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -37,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.AppLogo
 import nl.restpartijen.app.core.ui.PrimaryButton
+import nl.restpartijen.app.core.ui.SecondaryButton
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -46,6 +48,7 @@ import shared.generated.resources.login_email
 import shared.generated.resources.login_invalid_credentials
 import shared.generated.resources.login_password
 import shared.generated.resources.login_submit
+import shared.generated.resources.login_to_register
 import shared.generated.resources.login_welcome
 
 /**
@@ -57,7 +60,7 @@ import shared.generated.resources.login_welcome
  * [AuthUiState.Done], the same way as for the temporary login screen.
  */
 @Composable
-fun AuthScreen(onLoggedIn: () -> Unit) {
+fun AuthScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
     val viewModel = koinViewModel<AuthViewModel>()
     // Collects only while the screen is visible, so a screen in the background does no work.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +72,7 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
         if (uiState == AuthUiState.Done) currentOnLoggedIn()
     }
 
-    AuthContent(uiState = uiState, onLogin = viewModel::login)
+    AuthContent(uiState = uiState, onLogin = viewModel::login, onRegister = onRegister)
 }
 
 /**
@@ -77,7 +80,7 @@ fun AuthScreen(onLoggedIn: () -> Unit) {
  * from the ViewModel, so a test or preview can pass in any state.
  */
 @Composable
-fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String) -> Unit) {
+fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String) -> Unit, onRegister: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
@@ -134,6 +137,12 @@ fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String)
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            SecondaryButton(
+                text = stringResource(Res.string.login_to_register),
+                onClick = onRegister,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             if (busy) CircularProgressIndicator()
         }
     }
@@ -142,7 +151,7 @@ fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String)
 // The pink box of the design: a message above the form, in the colours of the theme for an error (errorContainer).
 // A polite live region: a screen reader reads the message when it appears.
 @Composable
-private fun MessageBanner(text: String) {
+internal fun MessageBanner(text: String) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -155,9 +164,10 @@ private fun MessageBanner(text: String) {
 
 // A field with its label above it and a white background, as in the design. Material's own label floats inside the
 // border, so the label is a separate text. A screen reader gets the label from the field (contentDescription), so the
-// visible text is hidden from it and nothing is read twice (NFR-A7).
+// visible text is hidden from it and nothing is read twice (NFR-A7). An [errorText] is shown under the field and is
+// read with it, so the error does not depend on the red border alone.
 @Composable
-private fun LabeledField(
+internal fun LabeledField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -166,6 +176,7 @@ private fun LabeledField(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    errorText: String? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
 
@@ -177,7 +188,8 @@ private fun LabeledField(
             onValueChange = onValueChange,
             singleLine = true,
             enabled = enabled,
-            isError = isError,
+            isError = isError || errorText != null,
+            supportingText = errorText?.let { { Text(it) } },
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
@@ -187,7 +199,10 @@ private fun LabeledField(
                 errorContainerColor = container,
                 disabledContainerColor = container,
             ),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                if (errorText != null) error(errorText)
+            },
         )
     }
 }
