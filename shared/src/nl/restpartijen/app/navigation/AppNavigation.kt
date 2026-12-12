@@ -82,6 +82,8 @@ fun AppNavigation() {
         }
 
         entry<RegisterRoute> {
+            // Register lies on top of Login, so two steps back remove both and return to the screen that asked for
+            // the login (K-A3).
             RegisterScreen(onRegistered = { navigator.goBack(); navigator.goBack() })
         }
 

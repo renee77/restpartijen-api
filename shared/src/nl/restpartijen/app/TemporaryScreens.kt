@@ -128,7 +128,12 @@ fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
 }
 
 @Composable
-fun TemporaryMyOffersScreen(onOpenLogin: () -> Unit, onLoginAsCollector: () -> Unit, onLoginAsSupplier: () -> Unit, onLogout: () -> Unit) {
+fun TemporaryMyOffersScreen(
+    onOpenLogin: () -> Unit,
+    onLoginAsCollector: () -> Unit,
+    onLoginAsSupplier: () -> Unit,
+    onLogout: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .safeDrawingPadding()
