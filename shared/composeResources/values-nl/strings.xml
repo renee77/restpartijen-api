@@ -34,6 +34,11 @@
     <string name="login_to_register">Nog geen account? Maak er een aan</string>
     <string name="register_email_taken">Er bestaat al een account met dit e-mailadres.</string>
     <string name="register_login_failed">Je account is gemaakt, maar inloggen is mislukt. Log in met je nieuwe account.</string>
+    <string name="register_email_required">Vul je e-mailadres in.</string>
+    <string name="register_email_invalid">Vul een geldig e-mailadres in.</string>
+    <string name="register_display_name_required">Vul een weergavenaam in.</string>
+    <string name="register_password_too_short">Minimaal %1$d tekens.</string>
+    <string name="register_too_long">Maximaal %1$d tekens.</string>
     <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Inloggen</string>
     <string name="login_temporary_note">Tijdelijk testscherm. Kies een rol om door te gaan.</string>

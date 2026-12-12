@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.AppLogo
 import nl.restpartijen.app.core.ui.PrimaryButton
+import nl.restpartijen.core.security.RegistrationRules
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -40,9 +41,14 @@ import shared.generated.resources.error_invalid_field
 import shared.generated.resources.login_email
 import shared.generated.resources.login_password
 import shared.generated.resources.register_display_name
+import shared.generated.resources.register_display_name_required
+import shared.generated.resources.register_email_invalid
+import shared.generated.resources.register_email_required
 import shared.generated.resources.register_email_taken
 import shared.generated.resources.register_login_failed
+import shared.generated.resources.register_password_too_short
 import shared.generated.resources.register_submit
+import shared.generated.resources.register_too_long
 import shared.generated.resources.register_welcome
 
 // The names of the fields in a 400 of POST /auth/register (server/src/security/service/RegistrationValidator.kt).
@@ -77,23 +83,37 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
     var displayName by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
+    // False until the user taps "Create account" for the first time, so no message appears after the first letter.
+    // After that the messages follow the input and go away as soon as a field is right.
+    var submitted by rememberSaveable { mutableStateOf(false) }
+
     // While the registration runs, or after it is done, nothing can be changed or tapped.
     val busy = uiState == AuthUiState.Saving || uiState == AuthUiState.Done
-    val canRegister = !busy && email.isNotBlank() && displayName.isNotBlank() && password.isNotEmpty()
-    val submit: () -> Unit = { if (canRegister) onRegister(email.trim(), displayName.trim(), password) }
 
-    // The server decides what is valid, so the screen only checks that all three are filled in.
+    // The rules of the server (RegistrationRules in core, B-56) are checked here first, so the user sees what is
+    // wrong without a request, and with a concrete text. Nothing is sent while a field is wrong. The server checks
+    // everything again and stays the last word: a 400 still shows its message at the field.
+    val problems = if (submitted) checkRegistration(email, displayName, password) else RegistrationProblems()
+    val submit: () -> Unit = {
+        if (!busy) {
+            submitted = true
+            submitRegistration(email, displayName, password, onRegister)
+        }
+    }
+
     val invalidField = (uiState as? AuthUiState.InvalidField)?.field
     val checkField = stringResource(Res.string.error_invalid_field)
     val emailTaken = stringResource(Res.string.register_email_taken)
 
-    val emailError = when {
+    // A problem found here comes first; the message of the server is for what the server found.
+    val emailError = problems.email?.message() ?: when {
         uiState == AuthUiState.EmailTaken -> emailTaken
         invalidField == EMAIL_FIELD -> checkField
         else -> null
     }
-    val displayNameError = if (invalidField == DISPLAY_NAME_FIELD) checkField else null
-    val passwordError = if (invalidField == PASSWORD_FIELD) checkField else null
+    val displayNameError =
+        problems.displayName?.message() ?: if (invalidField == DISPLAY_NAME_FIELD) checkField else null
+    val passwordError = problems.password?.message() ?: if (invalidField == PASSWORD_FIELD) checkField else null
 
     // What does not belong to one field goes in the banner. A field that this screen does not know is a problem of
     // the app, not something the user can fix, so it is the general error.
@@ -171,4 +191,31 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
             if (busy) CircularProgressIndicator()
         }
     }
+}
+
+// The texts of the problems. The numbers come from RegistrationRules in core and are an argument of the text, so
+// they stand in one place only.
+@Composable
+private fun EmailProblem.message(): String = when (this) {
+    EmailProblem.Required -> stringResource(Res.string.register_email_required)
+    EmailProblem.Invalid -> stringResource(Res.string.register_email_invalid)
+    EmailProblem.TooLong -> stringResource(Res.string.register_too_long, RegistrationRules.EMAIL_MAX_LENGTH)
+}
+
+@Composable
+private fun DisplayNameProblem.message(): String = when (this) {
+    DisplayNameProblem.Required -> stringResource(Res.string.register_display_name_required)
+
+    DisplayNameProblem.TooLong ->
+        stringResource(Res.string.register_too_long, RegistrationRules.DISPLAY_NAME_MAX_LENGTH)
+}
+
+@Composable
+private fun PasswordProblem.message(): String = when (this) {
+    PasswordProblem.TooShort -> stringResource(
+        Res.string.register_password_too_short,
+        RegistrationRules.PASSWORD_MIN_LENGTH,
+    )
+
+    PasswordProblem.TooLong -> stringResource(Res.string.register_too_long, RegistrationRules.PASSWORD_MAX_LENGTH)
 }
