@@ -5,15 +5,15 @@ import com.restpartijen.api.security.model.User
 import com.restpartijen.api.security.repository.ExposedUserRepository
 import com.restpartijen.api.security.service.PasswordHasher
 import com.restpartijen.api.security.service.RegistrationService
-import com.restpartijen.api.security.service.RegistrationValidator
 import com.restpartijen.api.shared.ConflictException
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.ValidationException
 import com.restpartijen.api.testsupport.FakeUserRepository
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.RaceUserRepository
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.security.RegistrationRules
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,7 +39,7 @@ class RegistrationServiceTest {
         // Act
         val user = service.register(
             email = email,
-            password = "a".repeat(RegistrationValidator.PASSWORD_MIN_LENGTH),
+            password = "a".repeat(RegistrationRules.PASSWORD_MIN_LENGTH),
             displayName = "TestName",
         )
 
@@ -110,7 +110,7 @@ class RegistrationServiceTest {
     @Test
     fun `invalid input is rejected and nothing is saved`() = runTest {
         // Arrange: a password that is too short, otherwise valid input
-        val tooShort = "a".repeat(RegistrationValidator.PASSWORD_MIN_LENGTH - 1)
+        val tooShort = "a".repeat(RegistrationRules.PASSWORD_MIN_LENGTH - 1)
 
         // Act: registration must fail on validation
         val exception = assertFailsWith<ValidationException> {
@@ -131,7 +131,7 @@ class RegistrationServiceTest {
         // Act: register with the service built on the fixed clock
         val user = service.register(
             email = "test@mail.com",
-            password = "a".repeat(RegistrationValidator.PASSWORD_MIN_LENGTH),
+            password = "a".repeat(RegistrationRules.PASSWORD_MIN_LENGTH),
             displayName = "TestName",
         )
 

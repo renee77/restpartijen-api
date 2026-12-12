@@ -23,6 +23,8 @@ settings:
       version: 3.6.0
 
 dependencies:
+  # The enums and models that the server uses too (#154).
+  - //core
   - $compose.foundation: exported
   # Pinned in libs.versions.toml, see step 1.3.
   - $libs.compose.material3: exported

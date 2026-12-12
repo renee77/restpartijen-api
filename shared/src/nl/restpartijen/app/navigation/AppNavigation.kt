@@ -27,7 +27,6 @@ import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryMyOffersScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -39,6 +38,7 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthViewModel
+import nl.restpartijen.core.Role
 import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.RegisterScreen
 import org.jetbrains.compose.resources.painterResource

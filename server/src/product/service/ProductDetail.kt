@@ -2,7 +2,7 @@ package com.restpartijen.api.product.service
 
 import com.restpartijen.api.product.model.SurplusProduct
 import com.restpartijen.api.shared.PriceBreakdown
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.ProductStatus
 
 /**
  * What ProductService returns for one product: the product with its price breakdown (§5.7, SD-3).

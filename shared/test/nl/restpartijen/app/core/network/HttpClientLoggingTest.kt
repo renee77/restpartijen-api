@@ -15,8 +15,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test

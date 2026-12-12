@@ -1,0 +1,29 @@
+# The contract between the server and the app (#154): the enums and every request and response model of the API,
+# and the rules the FTD lets both sides check, such as the barcode format. That includes models the app does not
+# use yet, so a new screen starts from the server's class instead of a copy. The recommended KMP structure: a `core`
+# module shared between the server and the clients, next to a `server` module and the app modules (JetBrains,
+# "Recommended Kotlin Multiplatform project structure").
+# Not here: code that only the server shares between its features (server/src/shared), and code that only the app
+# uses (shared).
+product:
+  type: kmp/lib
+  # jvm for the server, android for the app.
+  platforms: [ jvm, android ]
+
+settings:
+  kotlin:
+    # Pinned, like the server and the app. Must match server/, shared/ and android/module.yaml.
+    version: 2.4.20
+    # The models are @Serializable: both sides read and write them as JSON.
+    serialization: enabled
+    # A warning stops the build, so warnings cannot pile up (NFR-A2).
+    allWarningsAsErrors: true
+
+dependencies:
+  # LocalDate, LocalTime and DayOfWeek in the requests. Exported: they are part of the models, so the server and the
+  # app need them to use the models. The same catalog entry as the server, so both resolve the same version.
+  - $libs.kotlinx.datetime: exported
+
+test-dependencies:
+  # JSON format for kotlinx.serialization: the tests read JSON into the models, as the server and the app do.
+  - $kotlin.serialization.json

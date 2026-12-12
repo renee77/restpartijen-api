@@ -2,7 +2,6 @@ package com.restpartijen.api
 
 import com.restpartijen.api.product.aProduct
 import com.restpartijen.api.product.client.OpenFoodFactsClient
-import com.restpartijen.api.product.dto.ProductResponse
 import com.restpartijen.api.product.fakeProductRepository
 import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.ProductRepository
@@ -17,6 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

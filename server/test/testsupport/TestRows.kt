@@ -3,8 +3,8 @@ package com.restpartijen.api.testsupport
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.Role
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.time.Duration.Companion.days

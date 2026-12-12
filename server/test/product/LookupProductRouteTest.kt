@@ -1,10 +1,5 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.plugins.ErrorCode
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.product.dto.ProductLookupResponse
-import com.restpartijen.api.shared.Allergen
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.NUTELLA_BODY
 import io.ktor.client.engine.mock.MockEngine
@@ -20,6 +15,11 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorCode
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.product.dto.ProductLookupResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

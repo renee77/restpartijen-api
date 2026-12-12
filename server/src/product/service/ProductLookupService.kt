@@ -2,8 +2,8 @@ package com.restpartijen.api.product.service
 
 import com.restpartijen.api.product.client.LookupResult
 import com.restpartijen.api.product.client.OpenFoodFactsClient
-import com.restpartijen.api.product.model.MAX_TEXT_LENGTH
 import com.restpartijen.api.shared.NotFoundException
+import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds

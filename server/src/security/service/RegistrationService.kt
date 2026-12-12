@@ -3,7 +3,7 @@ package com.restpartijen.api.security.service
 import com.restpartijen.api.security.model.User
 import com.restpartijen.api.security.repository.UserRepository
 import com.restpartijen.api.shared.ConflictException
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 import kotlin.time.Clock
 
 /**

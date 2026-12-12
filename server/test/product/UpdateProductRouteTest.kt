@@ -3,15 +3,10 @@ package com.restpartijen.api.product
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.product.dto.ProductResponse
 import com.restpartijen.api.product.repository.ExposedProductRepository
 import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.ProductAllergensTable
 import com.restpartijen.api.product.repository.SupplierOpeningHoursTable
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertProduct
@@ -28,6 +23,11 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.product.dto.ProductResponse
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -85,8 +85,8 @@ class UpdateProductRouteTest {
         assertEquals(1L, product.id)
         assertEquals("Wit brood", product.name)
         assertEquals(2.49, product.originalPrice)
-        assertEquals("FROZEN", product.category)
-        assertEquals("LISTED", product.status)
+        assertEquals(ProductCategory.FROZEN, product.category)
+        assertEquals(ProductStatus.LISTED, product.status)
     }
 
     @Test

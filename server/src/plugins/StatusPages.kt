@@ -18,6 +18,8 @@ import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.MissingFieldException
+import nl.restpartijen.core.error.ErrorCode
+import nl.restpartijen.core.error.ErrorResponse
 
 /**
  * Turns every exception that escapes a route into one HTTP response with an ErrorResponse body

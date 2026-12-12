@@ -3,7 +3,7 @@ type: Index
 title: "Architectuurbeslissingen (ADR's) — Restpartijenplatform"
 description: "Overzicht van alle architectuurbeslissingen van de Web API en de app, met per ADR het onderdeel, de status, de eigenaar en een korte samenvatting."
 tags: [adr, restpartijen, index]
-timestamp: 2026-12-06T00:00:00
+timestamp: 2026-12-10T00:00:00
 ---
 
 # Architectuurbeslissingen
@@ -11,7 +11,7 @@ timestamp: 2026-12-06T00:00:00
 Elk ADR legt één besluit vast: de context, het besluit, de status, de gevolgen en de alternatieven. ADR-01 tot en met
 ADR-07 horen bij de Web API. Tot en met v2.3 stonden zij in §8.6 van het
 [FTD van de Web API](../FTD-restpartijen-webapi-v3_0.md). ADR-08 en verder horen bij de app en leggen besluiten vast
-uit het [FTD van de app](../FTD-restpartijen-android-app-v2_7.md). Wat er sinds het begin aan de ADR's is veranderd,
+uit het [FTD van de app](../FTD-restpartijen-android-app-v2_7.md); ADR-17 hoort bij beide. Wat er sinds het begin aan de ADR's is veranderd,
 staat in het [log](log.md).
 
 | ADR | Onderdeel | Titel                                                                                                         | Status     | Eigenaar        | Samenvatting                                                                                         |
@@ -32,6 +32,7 @@ staat in het [log](log.md).
 | 14  | App       | [Een Koin-module per feature, met strenge modus](adr-14-koin-module-per-feature.md)                           | Aangenomen | Eva, Lonneke    | Een module per feature en per platform. Een dubbele definitie geeft een fout bij het starten.        |
 | 15  | App       | [Token en `401` via de eigen plugin `SessionAuthorization`](adr-15-token-en-401-via-eigen-plugin.md)          | Aangenomen | Lonneke, Eva    | Een eigen plugin stuurt het token mee naar de eigen API en wist de sessie bij een `401`.             |
 | 16  | App       | [Eén ingang naar de API: `ApiClient`](adr-16-een-ingang-naar-de-api.md)                                       | Aangenomen | Stefan, Eva     | Een repository bereikt de API alleen via `ApiClient.call`. Koin kent de `HttpClient` zelf niet.      |
+| 17  | Beide     | [Een module `core` voor wat de server en de app delen](adr-17-module-core-voor-server-en-app.md)              | Voorgesteld | Eva            | Modellen, enums en regels die beide kanten gebruiken, staan in één module in plaats van in kopieën.  |
 
 De eigenaren van ADR-01 tot en met ADR-07 komen uit de takenlijst van het team
 (`../../samenwerken/api/FTD-restpartijen-webapi-v2_2-tasks.md`). Die van ADR-08 en verder komen uit de kolom

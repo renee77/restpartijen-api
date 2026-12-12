@@ -15,8 +15,8 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.core.Role
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest

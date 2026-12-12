@@ -1,5 +1,6 @@
 package nl.restpartijen.app.core.model
 
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

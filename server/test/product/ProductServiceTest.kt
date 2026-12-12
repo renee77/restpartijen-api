@@ -12,12 +12,12 @@ import com.restpartijen.api.shared.PickupWindow
 import com.restpartijen.api.shared.PriceBreakdown
 import com.restpartijen.api.shared.PriceProvider
 import com.restpartijen.api.shared.PricedProduct
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.FixedClock
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

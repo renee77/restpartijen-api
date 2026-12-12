@@ -2,8 +2,8 @@ package com.restpartijen.api.security
 
 import com.auth0.jwt.JWT
 import com.restpartijen.api.security.service.JwtConfig
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant

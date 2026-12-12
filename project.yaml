@@ -1,5 +1,6 @@
 modules:
   - android
+  - core
   - server
   - shared
 

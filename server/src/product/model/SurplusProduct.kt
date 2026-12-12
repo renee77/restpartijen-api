@@ -1,13 +1,13 @@
 package com.restpartijen.api.product.model
 
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.DomainRuleException
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.ProductView
 import com.restpartijen.api.shared.SupplierSummary
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant

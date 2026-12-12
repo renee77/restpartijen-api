@@ -14,15 +14,11 @@ import com.restpartijen.api.product.repository.ProductRepository
 import com.restpartijen.api.product.repository.SupplierRepository
 import com.restpartijen.api.product.service.OwnershipGuard
 import com.restpartijen.api.product.service.ProductService
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
 import com.restpartijen.api.shared.PriceBreakdown
 import com.restpartijen.api.shared.PriceProvider
 import com.restpartijen.api.shared.PricedProduct
-import com.restpartijen.api.shared.ProductCategory
-import com.restpartijen.api.shared.ProductStatus
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.SupplierSummary
 import com.restpartijen.api.testsupport.FakeRepository
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
@@ -32,6 +28,10 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction

@@ -1,8 +1,5 @@
 package com.restpartijen.api.product.routes
 
-import com.restpartijen.api.product.dto.OpeningHoursRequest
-import com.restpartijen.api.product.dto.PlaceProductRequest
-import com.restpartijen.api.product.dto.UpdateProductRequest
 import com.restpartijen.api.product.dto.requireBarcode
 import com.restpartijen.api.product.dto.requireWholeMinutes
 import com.restpartijen.api.product.dto.toCommand
@@ -12,7 +9,6 @@ import com.restpartijen.api.product.service.ProductLookupService
 import com.restpartijen.api.product.service.ProductService
 import com.restpartijen.api.security.service.currentUser
 import com.restpartijen.api.security.service.requireRole
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -25,6 +21,10 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
 import io.ktor.server.util.getOrFail
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.product.dto.OpeningHoursRequest
+import nl.restpartijen.core.product.dto.PlaceProductRequest
+import nl.restpartijen.core.product.dto.UpdateProductRequest
 
 /**
  * Registers the F1 product routes.

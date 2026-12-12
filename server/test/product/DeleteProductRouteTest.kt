@@ -3,12 +3,9 @@ package com.restpartijen.api.product
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.persistence.UsersTable
-import com.restpartijen.api.plugins.ErrorResponse
 import com.restpartijen.api.product.repository.ExposedProductRepository
 import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.ProductAllergensTable
-import com.restpartijen.api.shared.ProductStatus
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertProduct
@@ -22,6 +19,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.error.ErrorResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock

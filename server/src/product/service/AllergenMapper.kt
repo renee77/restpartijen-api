@@ -1,6 +1,6 @@
 package com.restpartijen.api.product.service
 
-import com.restpartijen.api.shared.Allergen
+import nl.restpartijen.core.Allergen
 import org.slf4j.LoggerFactory
 
 /** Logs the tags that could not be mapped; named after the file, because there is no class. */

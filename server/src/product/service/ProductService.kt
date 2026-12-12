@@ -11,7 +11,7 @@ import com.restpartijen.api.shared.IllegalStateTransitionException
 import com.restpartijen.api.shared.NotFoundException
 import com.restpartijen.api.shared.PickupWindow
 import com.restpartijen.api.shared.PriceProvider
-import com.restpartijen.api.shared.ProductStatus
+import nl.restpartijen.core.ProductStatus
 import kotlin.time.Clock
 import kotlin.time.Instant
 

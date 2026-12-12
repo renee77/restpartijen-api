@@ -12,7 +12,7 @@ import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.pricing.data.ProductDetail
 import nl.restpartijen.app.pricing.data.ProductDetailRepository
-import nl.restpartijen.app.pricing.data.ProductStatus
+import nl.restpartijen.core.ProductStatus
 import shared.generated.resources.Res
 import shared.generated.resources.common_error
 

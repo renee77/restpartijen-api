@@ -1,7 +1,5 @@
 package com.restpartijen.api.security.routes
 
-import com.restpartijen.api.security.dto.LoginRequest
-import com.restpartijen.api.security.dto.RegisterRequest
 import com.restpartijen.api.security.dto.toResponse
 import com.restpartijen.api.security.service.LoginService
 import com.restpartijen.api.security.service.RegistrationService
@@ -12,6 +10,8 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import nl.restpartijen.core.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.RegisterRequest
 
 /**
  * GI-3 routes, open without a token: registering a collector account (201 with the new user)

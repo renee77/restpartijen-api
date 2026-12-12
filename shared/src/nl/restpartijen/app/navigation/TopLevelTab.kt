@@ -1,10 +1,10 @@
 package nl.restpartijen.app.navigation
 
 import androidx.navigation3.runtime.NavKey
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res

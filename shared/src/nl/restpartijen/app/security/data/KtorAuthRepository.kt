@@ -8,6 +8,8 @@ import io.ktor.http.contentType
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.core.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.LoginResponse
 
 /** [AuthRepository] on the API. Reaches it only through [ApiClient], so every outcome is an [ApiResult] (A-34). */
 class KtorAuthRepository(private val apiClient: ApiClient) : AuthRepository {
@@ -16,8 +18,8 @@ class KtorAuthRepository(private val apiClient: ApiClient) : AuthRepository {
         post("auth/login") {
             // The client sets no default content type; without it ContentNegotiation does not make JSON of the body.
             contentType(ContentType.Application.Json)
-            setBody(LoginRequestDto(email, password))
-        }.body<LoginResponseDto>().toSession()
+            setBody(LoginRequest(email, password))
+        }.body<LoginResponse>().toSession()
     }
 
     // The server answers 201 with the new user and no token. The app needs none of it, so the body is not read:

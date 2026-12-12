@@ -1,12 +1,12 @@
 package com.restpartijen.api.plugins
 
-import com.restpartijen.api.product.dto.PlaceProductRequest
-import com.restpartijen.api.product.dto.UpdateProductRequest
 import com.restpartijen.api.product.dto.validatePlaceProductRequest
 import com.restpartijen.api.product.dto.validateUpdateProductRequest
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.plugins.requestvalidation.RequestValidation
+import nl.restpartijen.core.product.dto.PlaceProductRequest
+import nl.restpartijen.core.product.dto.UpdateProductRequest
 
 /**
  * Checks the content of request bodies before a route uses them (§10.2, ADR-05).

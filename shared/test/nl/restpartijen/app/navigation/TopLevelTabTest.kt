@@ -1,6 +1,6 @@
 package nl.restpartijen.app.navigation
 
-import nl.restpartijen.app.core.model.Role
+import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

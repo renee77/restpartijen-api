@@ -3,11 +3,11 @@ package com.restpartijen.api.product.repository
 import com.restpartijen.api.persistence.ProductsTable
 import com.restpartijen.api.persistence.SuppliersTable
 import com.restpartijen.api.product.model.SurplusProduct
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.SupplierSummary
+import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq

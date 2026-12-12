@@ -1,11 +1,9 @@
 package com.restpartijen.api.reservation.routes
 
-import com.restpartijen.api.reservation.dto.CreateReservationRequest
 import com.restpartijen.api.reservation.dto.toResponse
 import com.restpartijen.api.reservation.service.ReservationService
 import com.restpartijen.api.security.service.currentUser
 import com.restpartijen.api.security.service.requireRole
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -16,6 +14,8 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.reservation.dto.CreateReservationRequest
 
 /** F2 routes. The role rules for F2 endpoints are written here, per decision 3.6 (option B). */
 fun Application.configureReservationRouting() {

@@ -8,11 +8,11 @@ import com.restpartijen.api.reservation.repository.ReservationsTable
 import com.restpartijen.api.reservation.service.ReservationService
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PickupWindow
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.FixedClock
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
 import com.restpartijen.api.testsupport.insertProduct
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
 import org.jetbrains.exposed.v1.jdbc.selectAll

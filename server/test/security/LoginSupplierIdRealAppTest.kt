@@ -1,10 +1,6 @@
 package com.restpartijen.api.security
 
 import com.restpartijen.api.module
-import com.restpartijen.api.product.dto.ProductResponse
-import com.restpartijen.api.security.dto.LoginRequest
-import com.restpartijen.api.security.dto.LoginResponse
-import com.restpartijen.api.shared.Role
 import com.restpartijen.api.testsupport.testConfig
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -16,6 +12,10 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.Role
+import nl.restpartijen.core.product.dto.ProductResponse
+import nl.restpartijen.core.security.dto.LoginRequest
+import nl.restpartijen.core.security.dto.LoginResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

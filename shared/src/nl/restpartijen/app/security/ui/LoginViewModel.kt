@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
-import nl.restpartijen.app.core.model.Role
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.core.Role
 
 // TEMPORARY: a fixed test session per role.
 private val COLLECTOR_SESSION = Session(token = "test-token", role = Role.COLLECTOR, supplierId = null)

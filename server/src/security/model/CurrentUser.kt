@@ -1,6 +1,6 @@
 package com.restpartijen.api.security.model
 
-import com.restpartijen.api.shared.Role
+import nl.restpartijen.core.Role
 
 /**
  * The user making a request, as read from a verified token by currentUser().

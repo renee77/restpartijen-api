@@ -3,8 +3,8 @@ package com.restpartijen.api.pricing.service
 import com.restpartijen.api.shared.Money
 import com.restpartijen.api.shared.PriceBreakdown
 import com.restpartijen.api.shared.PricedProduct
-import com.restpartijen.api.shared.ProductCategory
 import com.restpartijen.api.testsupport.FixedClock
+import nl.restpartijen.core.ProductCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock

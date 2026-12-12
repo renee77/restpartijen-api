@@ -1,7 +1,7 @@
 package com.restpartijen.api.product.service
 
-import com.restpartijen.api.shared.Allergen
 import com.restpartijen.api.shared.Money
+import nl.restpartijen.core.Allergen
 import kotlin.time.Instant
 
 /**

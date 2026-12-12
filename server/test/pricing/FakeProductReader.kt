@@ -1,8 +1,8 @@
 package com.restpartijen.api.pricing
 
 import com.restpartijen.api.shared.ProductReader
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.shared.ProductView
+import nl.restpartijen.core.ProductStatus
 import kotlin.time.Instant
 
 /**

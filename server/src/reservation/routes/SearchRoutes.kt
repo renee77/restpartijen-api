@@ -4,7 +4,6 @@ import com.restpartijen.api.reservation.dto.toResponse
 import com.restpartijen.api.reservation.model.SearchCriteria
 import com.restpartijen.api.reservation.service.ProductSearchService
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
 import com.restpartijen.api.shared.ValidationException
 import io.ktor.http.Parameters
 import io.ktor.server.application.Application
@@ -12,6 +11,7 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Duration.Companion.hours
 
 /** F2: searching the offer (US-04). Open to everyone, also without a token (§5.4). */

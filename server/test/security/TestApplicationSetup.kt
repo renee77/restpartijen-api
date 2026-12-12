@@ -7,12 +7,12 @@ import com.restpartijen.api.security.service.PROVIDER_NAME
 import com.restpartijen.api.security.service.configureSecurity
 import com.restpartijen.api.security.service.currentUser
 import com.restpartijen.api.security.service.requireRole
-import com.restpartijen.api.shared.Role
 import io.ktor.server.application.Application
 import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import nl.restpartijen.core.Role
 
 /** The JwtConfig of the test apps: the default test settings, and the fixed clock for tokens it creates itself. */
 val jwtConfig = JwtConfig(TestJwtSettings.default, TestClock.fixed)

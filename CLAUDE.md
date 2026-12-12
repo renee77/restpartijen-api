@@ -14,9 +14,10 @@ rules:
 3. Set the issue type from the template's `type` key (`Bug`, `Task`,
    `Feature`, `Epic`, `Overleg`). Do not use labels for the kind of issue.
 4. Add a label for every part the issue touches. Use only these labels:
-   - module: `server`, `android`, `shared`, `demo-frontend`
-   - shared app package: `core:netwerk`, `core:sessie`, `core:navigatie`,
-     `core:thema`, `core:fouten`
+   - module: `server`, `core:module`, `android`, `shared`, `demo-frontend`
+     (`core:module` is the module `core` that the server and the app share)
+   - package `core` of the app (in `shared`): `core:netwerk`, `core:sessie`,
+     `core:navigatie`, `core:thema`, `core:fouten`
    - feature package: `product`, `reservation`, `security`, `pricing`
    - build and project setup: `config`
 5. Write the body in Dutch, with one `### <label>` heading per field, in the

@@ -1,14 +1,14 @@
 package com.restpartijen.api.product
 
-import com.restpartijen.api.plugins.ErrorResponse
-import com.restpartijen.api.product.dto.ProductResponse
-import com.restpartijen.api.shared.ProductStatus
 import com.restpartijen.api.testsupport.FixedClock
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.error.ErrorResponse
+import nl.restpartijen.core.product.dto.ProductResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -72,7 +72,7 @@ class ProductRoutesTest {
         // Assert
         assertEquals(HttpStatusCode.OK, response.status)
         val body = Json.decodeFromString<ProductResponse>(response.bodyAsText())
-        assertEquals("EXPIRED", body.status)
+        assertEquals(ProductStatus.EXPIRED, body.status)
         assertNull(body.discountPercentage)
         assertNull(body.currentPrice)
     }
@@ -120,7 +120,7 @@ class ProductRoutesTest {
         assertEquals(HttpStatusCode.OK, response.status)
         val body = Json.decodeFromString<List<ProductResponse>>(response.bodyAsText())
         assertEquals(listOf("Volkoren brood", "Croissant"), body.map { it.name })
-        assertEquals(listOf("LISTED", "RESERVED"), body.map { it.status })
+        assertEquals(listOf(ProductStatus.LISTED, ProductStatus.RESERVED), body.map { it.status })
         assertEquals(listOf(2.10, 2.10), body.map { it.currentPrice })
     }
 

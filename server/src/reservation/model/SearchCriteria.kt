@@ -1,7 +1,7 @@
 package com.restpartijen.api.reservation.model
 
 import com.restpartijen.api.shared.Money
-import com.restpartijen.api.shared.ProductCategory
+import nl.restpartijen.core.ProductCategory
 import kotlin.time.Duration
 
 /**

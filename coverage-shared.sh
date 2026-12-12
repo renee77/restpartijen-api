@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
-# Measures test coverage of the shared module (the app) and renders the JaCoCo HTML report.
-# The Kotlin Toolchain runs Maven plugins only for JVM modules, so the server's JaCoCo setup
-# (coverage.sh) does not work for shared, a kmp/lib module. Instead this script attaches the
-# JaCoCo agent through `./kotlin test --jvm-args` and renders the report with the JaCoCo CLI.
+# Measures test coverage of the app (shared) and of core, the module the server and the app share (#154),
+# and renders one JaCoCo HTML report. The Kotlin Toolchain runs Maven plugins only for JVM modules, so the
+# server's JaCoCo setup (coverage.sh) does not work for shared and core, both kmp/lib modules. Instead
+# this script attaches the JaCoCo agent through `./kotlin test --jvm-args` and renders the report with
+# the JaCoCo CLI.
 set -e
 cd "$(dirname "$0")"
 
@@ -11,7 +12,12 @@ TOOLS=build/coverage-tools
 EXEC=build/coverage/shared.exec
 REPORT=build/coverage/shared
 JAR=build/tasks/_shared_jarAndroidDebug/shared-jvm.jar
+# The JVM build of core: its classes must be the ones the tests ran, or JaCoCo cannot match them.
+CORE_JAR=build/tasks/_core_jarJvm/core-jvm.jar
 CLASSES=build/coverage/shared-classes
+# The sources of core under their package path. JaCoCo looks a source up as <dir>/nl/restpartijen/core/<File>.kt,
+# but core/src leaves out the common root of the package, as the Kotlin coding conventions recommend.
+CORE_SOURCES=build/coverage/core-sources
 
 # Downloads a JaCoCo jar from Maven Central once and checks it against the published SHA-1.
 fetch() {
@@ -36,20 +42,26 @@ fetch org.jacoco.cli nodeps
 rm -f "$EXEC"
 # Absolute paths: the test JVM does not start in the project directory.
 # --jvm-args splits its value on spaces, so the inner quotes keep a path with a space in one piece.
-./kotlin test -m shared --jvm-args="\"-javaagent:$(pwd)/$TOOLS/org.jacoco.agent.jar=destfile=$(pwd)/$EXEC\""
+./kotlin test -m shared -m core --jvm-args="\"-javaagent:$(pwd)/$TOOLS/org.jacoco.agent.jar=destfile=$(pwd)/$EXEC\""
 
 # The JaCoCo CLI has no option to exclude classes, so the report only gets our own package (nl/).
-# The rest of the jar is generated accessor code for composeResources (shared.generated.resources);
+# The rest of the shared jar is generated accessor code for composeResources (shared.generated.resources);
 # it has no tests of its own and would pull the total down.
 rm -rf "$CLASSES"
 mkdir -p "$CLASSES"
 # jar xf extracts into the working directory, so it runs inside $CLASSES with an absolute jar path.
 jar_file="$(pwd)/$JAR"
-(cd "$CLASSES" && jar xf "$jar_file" nl)
+core_jar_file="$(pwd)/$CORE_JAR"
+(cd "$CLASSES" && jar xf "$jar_file" nl && jar xf "$core_jar_file" nl)
+
+rm -rf "$CORE_SOURCES"
+mkdir -p "$CORE_SOURCES/nl/restpartijen"
+cp -R core/src "$CORE_SOURCES/nl/restpartijen/core"
 
 java -jar "$TOOLS/org.jacoco.cli.jar" report "$EXEC" \
     --classfiles "$CLASSES" \
     --sourcefiles shared/src \
     --sourcefiles shared/src@android \
+    --sourcefiles "$CORE_SOURCES" \
     --html "$REPORT"
 echo "Coverage report: $REPORT/index.html"

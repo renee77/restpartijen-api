@@ -5,14 +5,14 @@ import com.restpartijen.api.reservation.model.ReservationEvent.CANCEL
 import com.restpartijen.api.reservation.model.ReservationEvent.COLLECT
 import com.restpartijen.api.reservation.model.ReservationEvent.LAPSE
 import com.restpartijen.api.reservation.model.ReservationEvent.RESERVE
-import com.restpartijen.api.reservation.model.ReservationStatus
-import com.restpartijen.api.reservation.model.ReservationStatus.ACTIVE
-import com.restpartijen.api.reservation.model.ReservationStatus.CANCELLED
-import com.restpartijen.api.reservation.model.ReservationStatus.LAPSED
 import com.restpartijen.api.shared.IllegalStateTransitionException
-import com.restpartijen.api.shared.ProductStatus
-import com.restpartijen.api.shared.ProductStatus.LISTED
-import com.restpartijen.api.shared.ProductStatus.RESERVED
+import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.ProductStatus.LISTED
+import nl.restpartijen.core.ProductStatus.RESERVED
+import nl.restpartijen.core.reservation.model.ReservationStatus
+import nl.restpartijen.core.reservation.model.ReservationStatus.ACTIVE
+import nl.restpartijen.core.reservation.model.ReservationStatus.CANCELLED
+import nl.restpartijen.core.reservation.model.ReservationStatus.LAPSED
 
 /**
  * Decides whether an event is allowed for the current product and reservation status (§9.5).
