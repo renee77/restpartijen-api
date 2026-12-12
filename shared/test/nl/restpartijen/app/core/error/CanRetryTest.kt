@@ -33,6 +33,12 @@ class CanRetryTest {
         assertFalse(ApiError.Http(600, "Unknown").canRetry())
     }
 
+    // A 401 is tried again, but by K-A3 after logging in (§8.5), not by a "Opnieuw" button on the screen.
+    @Test
+    fun cannotRetryWhenLoginIsRequired() {
+        assertFalse(ApiError.Http(401, "Unauthorized").canRetry())
+    }
+
     // A 404 gives the same answer again: the thing is not there.
     @Test
     fun cannotRetryWhenSomethingIsNotFound() {
