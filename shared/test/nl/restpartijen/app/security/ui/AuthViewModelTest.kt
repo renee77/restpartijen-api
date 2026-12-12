@@ -16,6 +16,7 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.security.data.AuthRepository
+import nl.restpartijen.app.security.data.FakeBiometricUnlock
 import nl.restpartijen.core.Role
 import java.io.IOException
 import kotlin.test.AfterTest
@@ -25,7 +26,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 // The example for the ViewModel test of the login (US-12): the ViewModel with a fake repository and a fake store,
-// so the test only checks what the ViewModel adds: the state of the screen and what it saves.
+// so the test only checks what the ViewModel adds: the state of the screen and what it saves. The fingerprint is a
+// device without one (FakeBiometricUnlock starts like that), and the persisted store is a fresh fake: the tests of
+// the fingerprint are in AuthViewModelFingerprintTest.
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
     @BeforeTest
@@ -43,7 +46,12 @@ class AuthViewModelTest {
     fun savesTheSessionAndIsDoneAfterASuccessfulLogin() = runTest {
         val session = Session("test-token", Role.SUPPLIER, 1L)
         val store = FakeSessionStore()
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Success(session)), store)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Success(session)),
+            store,
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.login("supermarkt@mail.com", "test-password")
 
@@ -55,7 +63,7 @@ class AuthViewModelTest {
     fun showsOneMessageForWrongCredentials() = runTest {
         val store = FakeSessionStore()
         val failure = ApiResult.Failure(ApiError.Http(401, "Invalid email or password"))
-        val viewModel = AuthViewModel(FakeAuthRepository(failure), store)
+        val viewModel = AuthViewModel(FakeAuthRepository(failure), store, FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.login("afhaler-a@mail.com", "wrong-password")
 
@@ -66,7 +74,12 @@ class AuthViewModelTest {
     @Test
     fun showsAGeneralErrorWhenTheSessionCannotBeSaved() = runTest {
         val session = Session("test-token", Role.COLLECTOR, null)
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Success(session)), StoreThatCannotSave())
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Success(session)),
+            StoreThatCannotSave(),
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.login("afhaler-a@mail.com", "test-password")
 
@@ -77,7 +90,12 @@ class AuthViewModelTest {
     fun logoutClearsTheSession() = runTest {
         val store = FakeSessionStore(Session("test-token", Role.COLLECTOR, null))
         // Logout does not call the repository, so any answer will do.
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Failure(ApiError.Network)), store)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
+            store,
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.logout()
 
@@ -89,7 +107,7 @@ class AuthViewModelTest {
         val session = Session("test-token", Role.COLLECTOR, null)
         val store = FakeSessionStore()
         val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Http(401, "Invalid email or password")))
-        val viewModel = AuthViewModel(repository, store)
+        val viewModel = AuthViewModel(repository, store, FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.login("afhaler-a@mail.com", "wrong-password")
         assertEquals(AuthUiState.InvalidCredentials, viewModel.uiState.value)
@@ -106,7 +124,12 @@ class AuthViewModelTest {
     fun canLogInAgainAfterLogout() = runTest {
         val session = Session("test-token", Role.COLLECTOR, null)
         val store = FakeSessionStore()
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Success(session)), store)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Success(session)),
+            store,
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.login("afhaler-a@mail.com", "test-password")
         viewModel.logout()
@@ -125,7 +148,7 @@ class AuthViewModelTest {
     fun showsAGeneralErrorForAServerError() = runTest {
         val store = FakeSessionStore()
         val failure = ApiResult.Failure(ApiError.Http(500, "Internal server error"))
-        val viewModel = AuthViewModel(FakeAuthRepository(failure), store)
+        val viewModel = AuthViewModel(FakeAuthRepository(failure), store, FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.login("afhaler-a@mail.com", "test-password")
 
@@ -136,7 +159,12 @@ class AuthViewModelTest {
     @Test
     fun showsAGeneralErrorWhenThereIsNoNetwork() = runTest {
         val store = FakeSessionStore()
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Failure(ApiError.Network)), store)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
+            store,
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.login("afhaler-a@mail.com", "test-password")
 
@@ -147,7 +175,7 @@ class AuthViewModelTest {
     @Test
     fun ignoresASecondLoginWhileSaving() = runTest {
         val repository = GatedAuthRepository(Session("test-token", Role.COLLECTOR, null))
-        val viewModel = AuthViewModel(repository, FakeSessionStore())
+        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.login("afhaler-a@mail.com", "test-password")
         assertEquals(AuthUiState.Saving, viewModel.uiState.value)
@@ -163,8 +191,12 @@ class AuthViewModelTest {
     @Test
     fun logoutGivesAnErrorWhenTheSessionCannotBeCleared() = runTest {
         val session = Session("test-token", Role.COLLECTOR, null)
-        val viewModel =
-            AuthViewModel(FakeAuthRepository(ApiResult.Failure(ApiError.Network)), StoreThatCannotClear(session))
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
+            StoreThatCannotClear(session),
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.logout()
 
@@ -173,8 +205,11 @@ class AuthViewModelTest {
     }
 }
 
-/** Answers every login with the [result] it was created with, like a repository on a fake server. */
-private class FakeAuthRepository(var result: ApiResult<Session>) : AuthRepository {
+/**
+ * Answers every login with the [result] it was created with, like a repository on a fake server. Not private:
+ * AuthViewModelFingerprintTest uses it too.
+ */
+class FakeAuthRepository(var result: ApiResult<Session>) : AuthRepository {
     override suspend fun login(email: String, password: String): ApiResult<Session> = result
 }
 

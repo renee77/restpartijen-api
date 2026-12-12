@@ -27,6 +27,15 @@
     <string name="login_welcome">Welkom!</string>
     <!-- Eén melding voor een fout e-mailadres en een fout wachtwoord: er staat nooit welke van de twee fout was. -->
     <string name="login_invalid_credentials">E-mailadres of wachtwoord klopt niet.</string>
+    <!-- Biometric Login (security, US-13) -->
+    <string name="biometric_title">Vingerafdruk</string>
+    <string name="biometric_subtitle_store">Bevestig om op dit toestel ingelogd te blijven</string>
+    <string name="biometric_subtitle_unlock">Log in met je vingerafdruk</string>
+    <string name="biometric_cancel">Annuleren</string>
+    <string name="biometric_offer_title">Volgende keer inloggen met je vingerafdruk?</string>
+    <string name="biometric_offer_text">Je login wordt dan op dit toestel bewaard, vergrendeld met je vingerafdruk. Je kunt altijd uitloggen.</string>
+    <string name="biometric_offer_accept">Vingerafdruk gebruiken</string>
+    <string name="biometric_offer_decline">Niet nu</string>
     <!-- Temporary login screen (security, A-32): removed before hand-in. -->
     <string name="login_title">Inloggen</string>
     <string name="login_temporary_note">Tijdelijk testscherm. Kies een rol om door te gaan.</string>

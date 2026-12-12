@@ -55,6 +55,8 @@ dependencies:
   - $ktor.serialization.kotlinx.json
   # JSON format for kotlinx.serialization: reads the API's JSON.
   - $kotlin.serialization.json
+  # The Android BiometricPrompt API, for the biometric gate in core/permission (GB-3, L1, A-13).
+  - $libs.biometric
 
 test-dependencies:
   # runTest and a test Main dispatcher, so viewModelScope works in a plain JVM test.

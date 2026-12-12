@@ -42,6 +42,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.runtime.setValue
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -54,6 +55,18 @@ fun AppNavigation() {
     // An enum is saveable, so the selected tab survives rotation too.
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
+
+    // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
+    // this the user would be logged out at every start. The flag is saved, so a rotation does not ask for the
+    // fingerprint again.
+    val restoreViewModel = koinViewModel<AuthViewModel>()
+    var restoreStarted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!restoreStarted) {
+            restoreStarted = true
+            restoreViewModel.unlockWithFingerprint()
+        }
+    }
 
     // The role decides which tabs the bar shows (decision 6). Until the first session arrives: logged out.
     val sessionStore = koinInject<SessionStore>()
