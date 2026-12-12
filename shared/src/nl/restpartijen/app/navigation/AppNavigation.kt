@@ -38,9 +38,9 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthViewModel
-import nl.restpartijen.core.Role
 import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.RegisterScreen
+import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -84,7 +84,10 @@ fun AppNavigation() {
         entry<RegisterRoute> {
             // Register lies on top of Login, so two steps back remove both and return to the screen that asked for
             // the login (K-A3).
-            RegisterScreen(onRegistered = { navigator.goBack(); navigator.goBack() })
+            RegisterScreen(onRegistered = {
+                navigator.goBack()
+                navigator.goBack()
+            })
         }
 
         entry<ProductDetailRoute> { route ->

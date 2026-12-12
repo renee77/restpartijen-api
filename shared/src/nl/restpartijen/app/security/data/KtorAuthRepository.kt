@@ -10,6 +10,7 @@ import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.core.security.dto.LoginRequest
 import nl.restpartijen.core.security.dto.LoginResponse
+import nl.restpartijen.core.security.dto.RegisterRequest
 
 /** [AuthRepository] on the API. Reaches it only through [ApiClient], so every outcome is an [ApiResult] (A-34). */
 class KtorAuthRepository(private val apiClient: ApiClient) : AuthRepository {
@@ -28,7 +29,7 @@ class KtorAuthRepository(private val apiClient: ApiClient) : AuthRepository {
         apiClient.call {
             post("auth/register") {
                 contentType(ContentType.Application.Json)
-                setBody(RegisterRequestDto(email, displayName, password))
+                setBody(RegisterRequest(email, displayName, password))
             }
         }
 }
