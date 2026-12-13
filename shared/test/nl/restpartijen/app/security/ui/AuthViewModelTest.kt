@@ -27,8 +27,8 @@ import kotlin.test.assertNull
 
 // The example for the ViewModel test of the login (US-12): the ViewModel with a fake repository and a fake store,
 // so the test only checks what the ViewModel adds: the state of the screen and what it saves. The fingerprint is a
-// device without one (FakeBiometricUnlock starts like that), and the persisted store is a fresh fake: the tests of
-// the fingerprint are in AuthViewModelFingerprintTest.
+// device without one (FakeBiometricUnlock starts like that) and the persisted store is a fresh fake: the tests of the
+// fingerprint are in AuthViewModelFingerprintTest.
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
     @BeforeTest
@@ -204,11 +204,18 @@ class AuthViewModelTest {
         assertEquals(AuthUiState.Error, viewModel.uiState.value)
     }
 
+    // ---- Registering (US-13) ----
+
     @Test
     fun savesTheSessionAndIsDoneAfterASuccessfulRegistration() = runTest {
         val session = Session("test-token", Role.COLLECTOR, null)
         val store = FakeSessionStore()
-        val viewModel = AuthViewModel(FakeAuthRepository(ApiResult.Success(session)), store)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Success(session)),
+            store,
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
 
         viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
 
@@ -220,7 +227,7 @@ class AuthViewModelTest {
     fun showsTheFieldForAShortPassword() = runTest {
         val failure = ApiResult.Failure(ApiError.Http(400, "Password must be at least 8 characters", "password"))
         val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
-        val viewModel = AuthViewModel(repository, FakeSessionStore())
+        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.register("afhaler-a@mail.com", "Afhaler A", "short")
 
@@ -231,7 +238,7 @@ class AuthViewModelTest {
     fun showsEmailTakenForAConflict() = runTest {
         val failure = ApiResult.Failure(ApiError.Http(409, "Email is already registered"))
         val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
-        val viewModel = AuthViewModel(repository, FakeSessionStore())
+        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
 
@@ -241,8 +248,9 @@ class AuthViewModelTest {
     @Test
     fun tellsTheUserToLogInWhenTheLoginAfterTheRegistrationFails() = runTest {
         val store = FakeSessionStore()
+        // The registration works, but the login that follows does not.
         val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network))
-        val viewModel = AuthViewModel(repository, store)
+        val viewModel = AuthViewModel(repository, store, FakeBiometricUnlock(), FakeSessionStore())
 
         viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
 
@@ -252,12 +260,10 @@ class AuthViewModelTest {
 }
 
 /**
- * Answers every login with the [result] it was created with, like a repository on a fake server. Not private:
- * AuthViewModelFingerprintTest uses it too.
+ * Answers every login and registration with the results it was created with, like a repository on a fake server.
+ * Not private: AuthViewModelFingerprintTest uses it too.
  */
-class FakeAuthRepository(var result: ApiResult<Session>) : AuthRepository {
-/** Answers every login and registration with the results it was created with, like a repository on a fake server. */
-private class FakeAuthRepository(
+class FakeAuthRepository(
     var result: ApiResult<Session>,
     var registerResult: ApiResult<Unit> = ApiResult.Success(Unit),
 ) : AuthRepository {

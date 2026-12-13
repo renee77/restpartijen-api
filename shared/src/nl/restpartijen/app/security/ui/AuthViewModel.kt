@@ -16,8 +16,9 @@ import nl.restpartijen.app.security.data.BiometricUnlock
 import nl.restpartijen.app.security.data.UnlockResult
 
 /**
- * Logs the user in and out (US-12) and unlocks the app with a fingerprint (US-14). A wrong email or password is one
- * message, so the screen never tells which field was wrong (FTD §5.6); every other login failure is the general error.
+ * Logs the user in and out (US-12), registers an account (US-13) and unlocks the app with a fingerprint (US-14). A
+ * wrong email or password is one message, so the screen never tells which field was wrong (FTD §5.6); every other login
+ * failure is the general error.
  *
  * The session is kept in up to three places (option 1):
  * - [sessionStore]: the session in use. The whole app reads it. It is always the first place a session goes to.
@@ -40,6 +41,9 @@ class AuthViewModel(
     // When the user leaves the screen without answering, it is lost and counts as "no".
     private var pendingSession: Session? = null
 
+    // True once the session is being watched, so calling removeKeptCopiesWhenTheSessionEnds() again does nothing.
+    private var watchingSession = false
+
     /** Logs in. Does nothing while a login is busy or after it is done; after an error the user can try again. */
     fun login(email: String, password: String) {
         if (!startSaving()) return
@@ -51,7 +55,7 @@ class AuthViewModel(
 
     /**
      * Registers a collector account and logs in with it straight away (US-13). The server answers 201 without a
-     * token, so a successful registration is followed by an ordinary login.
+     * token, so a successful registration is followed by an ordinary login, with the same offer of the fingerprint.
      */
     fun register(email: String, displayName: String, password: String) {
         if (!startSaving()) return
@@ -61,22 +65,19 @@ class AuthViewModel(
                 is ApiResult.Success -> {
                     // The account exists now. If the login fails, registering again would give a 409.
                     val state = logIn(email, password)
-                    if (state == AuthUiState.Done) state else AuthUiState.RegisteredNotLoggedIn
+                    // Done or the offer of the fingerprint: the user is logged in.
+                    if (state == AuthUiState.Done || state == AuthUiState.OfferingFingerprint) {
+                        state
+                    } else {
+                        AuthUiState.RegisteredNotLoggedIn
+                    }
                 }
 
                 is ApiResult.Failure -> result.error.toRegisterUiState()
-            uiState.value = when (val result = authRepository.login(email, password)) {
-                is ApiResult.Success -> startSession(result.data)
-                is ApiResult.Failure -> result.error.toUiState()
             }
         }
     }
 
-    /**
-     * Called when the app opens: asks for the fingerprint when a session is stored behind it (US-14). Does nothing
-     * while it is busy or after the user is logged in, so a second call (for example after a rotation) does not show
-     * a second question.
-     */
     /**
      * Called when the app opens: brings back the session of the last time. First from the ordinary store (a user who
      * logged in on a device without a fingerprint), then by asking for the fingerprint when a session is stored
@@ -95,6 +96,96 @@ class AuthViewModel(
                 askTheFingerprint()
             }
         }
+    }
+
+    /**
+     * The user says yes to the offer after the first login: the session is stored behind the fingerprint. The user
+     * stays logged in whatever the fingerprint does: when it is dismissed or fails, the session simply is not kept.
+     */
+    fun acceptFingerprintOffer() {
+        val session = pendingSession ?: return
+        // Check and set in one step, so a second tap while the fingerprint question is open does nothing.
+        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
+        pendingSession = null
+
+        viewModelScope.launch {
+            biometricUnlock.store(session)
+            uiState.value = finishOffer(session)
+        }
+    }
+
+    /** The user says no to the offer: the session only lives in memory, and nothing is kept on the device. */
+    fun declineFingerprintOffer() {
+        val session = pendingSession ?: return
+        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
+        pendingSession = null
+
+        viewModelScope.launch {
+            uiState.value = finishOffer(session)
+        }
+    }
+
+    /**
+     * Removes the session everywhere. Every place is tried, also when an earlier one fails, so no token stays behind.
+     * When a store cannot be cleared the user may still be logged in, so the state becomes Error.
+     */
+    fun logout() {
+        pendingSession = null
+
+        viewModelScope.launch {
+            // Both are tried: listOf evaluates both calls before all() looks at the answers.
+            val cleared = listOf(sessionStore.tryClear(), persistedSessionStore.tryClearIfNotEmpty()).all { it }
+            biometricUnlock.clear()
+            uiState.value = if (cleared) AuthUiState.Waiting else AuthUiState.Error
+        }
+    }
+
+    /**
+     * Removes saved session copies when the session in use ends, such as after a 401 or logout.
+     * The initial empty state is ignored so a saved session can still be restored at startup.
+     */
+    fun removeKeptCopiesWhenTheSessionEnds() {
+        if (watchingSession) return
+        watchingSession = true
+
+        viewModelScope.launch {
+            var hadSession = false
+            sessionStore.session.collect { current ->
+                if (current != null) {
+                    hadSession = true
+                } else if (hadSession) {
+                    hadSession = false
+                    val ordinaryCopyCleared = persistedSessionStore.tryClearIfNotEmpty()
+                    biometricUnlock.clear()
+                    if (!ordinaryCopyCleared) uiState.value = AuthUiState.Error
+                }
+            }
+        }
+    }
+
+    // The login itself, for login() and for register(): it gives the state that follows.
+    private suspend fun logIn(email: String, password: String): AuthUiState =
+        when (val result = authRepository.login(email, password)) {
+            is ApiResult.Success -> startSession(result.data)
+            is ApiResult.Failure -> result.error.toUiState()
+        }
+
+    // The session of a successful login starts here. On a device with a fingerprint it only starts after the user
+    // answered the offer: the app reacts to a new session at once (the tabs follow the role, so the screen that asks
+    // the question can be removed) and the question would disappear.
+    private suspend fun startSession(session: Session): AuthUiState {
+        if (biometricUnlock.isAvailable()) {
+            // The user decides where the session is kept. Nothing is stored or started until the answer is there.
+            pendingSession = session
+            return AuthUiState.OfferingFingerprint
+        }
+
+        val inUse = save(session)
+        if (inUse != AuthUiState.Done) return inUse
+
+        // No fingerprint: the session is kept in the ordinary encrypted store, as before US-14 (O-18, to be
+        // confirmed with the group).
+        return persist(session)
     }
 
     private suspend fun askTheFingerprint(): AuthUiState = when (val result = biometricUnlock.unlock()) {
@@ -117,55 +208,6 @@ class AuthViewModel(
         UnlockResult.NotRecognised, UnlockResult.Unavailable, UnlockResult.Error -> AuthUiState.LoginRequired
     }
 
-    /**
-     * The user says yes to the offer after the first login: the session is stored behind the fingerprint. The user
-     * stays logged in whatever the fingerprint does: when it is dismissed or fails, the session simply is not kept.
-     */
-    fun acceptFingerprintOffer() {
-        val session = pendingSession ?: return
-        // Check and set in one step, so a second tap while the fingerprint question is open does nothing.
-        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
-        pendingSession = null
-
-        viewModelScope.launch {
-            biometricUnlock.store(session)
-            uiState.value = removeOrdinaryCopy()
-        }
-    }
-
-    /** The user says no to the offer: the session only lives in memory, and nothing is kept on the device. */
-    fun declineFingerprintOffer() {
-        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
-        pendingSession = null
-
-        viewModelScope.launch {
-            uiState.value = removeOrdinaryCopy()
-        }
-    }
-
-    /**
-     * Removes the session everywhere. Every place is tried, also when an earlier one fails, so no token stays behind.
-     * When a store cannot be cleared the user may still be logged in, so the state becomes Error.
-     */
-    fun logout() {
-        pendingSession = null
-
-        viewModelScope.launch {
-            // Both are tried: listOf evaluates both calls before all() looks at the answers.
-            val cleared = listOf(sessionStore.tryClear(), persistedSessionStore.tryClear()).all { it }
-            biometricUnlock.clear()
-            uiState.value = if (cleared) AuthUiState.Waiting else AuthUiState.Error
-        }
-    }
-
-    // The login itself, for login() and for register(): it gives the state that follows.
-    private suspend fun logIn(email: String, password: String): AuthUiState =
-        when (val result = authRepository.login(email, password)) {
-            is ApiResult.Success -> save(result.data)
-            is ApiResult.Failure -> result.error.toUiState()
-        }
-
-    // Check and set in one step, before the coroutine starts, so two quick taps cannot both get through.
     // Check and set in one step, before the coroutine starts, so two quick taps cannot both get through. A login
     // that waits for the answer to the offer is also busy: a new login would overwrite the session that is waiting.
     private fun startSaving(): Boolean {
@@ -178,23 +220,6 @@ class AuthViewModel(
                 return false
             }
             if (uiState.compareAndSet(current, AuthUiState.Saving)) return true
-        }
-    }
-
-    // The session of a successful login starts here: first in the store in use, then, depending on the device, either
-    // the offer or the ordinary store.
-    private suspend fun startSession(session: Session): AuthUiState {
-        val inUse = save(session)
-        if (inUse != AuthUiState.Done) return inUse
-
-        return if (biometricUnlock.isAvailable()) {
-            // The user decides where the session is kept. Nothing is stored until the answer is there.
-            pendingSession = session
-            AuthUiState.OfferingFingerprint
-        } else {
-            // No fingerprint: the session is kept in the ordinary encrypted store, as before US-14 (O-18, to be
-            // confirmed with the group).
-            persist(session)
         }
     }
 
@@ -218,13 +243,19 @@ class AuthViewModel(
         return AuthUiState.Done
     }
 
-    // After the answer to the offer, yes or no, the token must not also sit in the ordinary store, for example from
-    // before the fingerprint was set up on the device. When that copy cannot be removed the user is told.
-    private suspend fun removeOrdinaryCopy(): AuthUiState = if (persistedSessionStore.tryClear()) {
-        AuthUiState.Done
-    } else {
-        AuthUiState.Error
+    // After the answer to the offer, yes or no: the session starts. The token must not also sit in the ordinary store,
+    // for example from before the fingerprint was set up on the device. When that copy cannot be removed the user is
+    // told.
+    private suspend fun finishOffer(session: Session): AuthUiState {
+        val inUse = save(session)
+        if (inUse != AuthUiState.Done) return inUse
+
+        return if (persistedSessionStore.tryClearIfNotEmpty()) AuthUiState.Done else AuthUiState.Error
     }
+
+    // Clears a store that holds a session. An empty store is left alone: clearing a DataStore writes a file, so clearing an
+    // empty one would only make an empty session.bin appear.
+    private suspend fun SessionStore.tryClearIfNotEmpty(): Boolean = if (session.first() == null) true else tryClear()
 
     // True when the store is cleared, false when it could not be. Only an IOException is caught, as in save().
     private suspend fun SessionStore.tryClear(): Boolean = try {
@@ -250,4 +281,5 @@ class AuthViewModel(
 
         ApiError.Network -> AuthUiState.Error
     }
+
 }

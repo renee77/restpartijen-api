@@ -2,7 +2,9 @@ package nl.restpartijen.app.security.ui
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -11,6 +13,7 @@ import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.FakeSessionStore
+import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.security.data.FakeBiometricUnlock
 import nl.restpartijen.app.security.data.StoreResult
 import nl.restpartijen.app.security.data.UnlockResult
@@ -297,5 +300,45 @@ class AuthViewModelFingerprintTest {
         assertNull(persisted.session.first())
         assertNull(unlock.storedSession)
         assertEquals(1, unlock.clearCount)
+    }
+
+    @Test
+    fun doesNotClearAnEmptyOrdinaryStoreWhenTheUserSaysNo() = runTest {
+        val persisted = ClearCountingSessionStore()
+        val viewModel = AuthViewModel(
+            repositoryThatLogsIn(),
+            FakeSessionStore(),
+            FakeBiometricUnlock(available = true),
+            persisted,
+        )
+        viewModel.login("afhaler-a@mail.com", "test-password")
+
+        viewModel.declineFingerprintOffer()
+
+        assertEquals(0, persisted.clearCount)
+    }
+
+    @Test
+    fun doesNotClearAnEmptyOrdinaryStoreOnLogout() = runTest {
+        val persisted = ClearCountingSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), FakeBiometricUnlock(), persisted)
+
+        viewModel.logout()
+
+        assertEquals(0, persisted.clearCount)
+    }
+}
+
+/** A store that is always empty and counts how often it is cleared, to see that an empty store is left alone. */
+private class ClearCountingSessionStore : SessionStore {
+    override val session: Flow<Session?> = flowOf(null)
+
+    var clearCount = 0
+        private set
+
+    override suspend fun save(session: Session) = Unit
+
+    override suspend fun clear() {
+        clearCount++
     }
 }

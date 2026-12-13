@@ -14,8 +14,8 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.core.Role
@@ -78,10 +78,8 @@ private sealed interface Answer {
  * the key invalid, so the stored session can never be opened again and the user logs in with the password.
  * This is only checked on the emulator, not in a JVM test.
  */
-internal class AndroidBiometricUnlock(
-    private val context: Context,
-    private val currentActivity: CurrentActivity,
-) : BiometricUnlock {
+internal class AndroidBiometricUnlock(private val context: Context, private val currentActivity: CurrentActivity) :
+    BiometricUnlock {
     private val file = File(context.filesDir, BIOMETRIC_FILE_NAME)
 
     override fun isAvailable(): Boolean =
@@ -196,17 +194,17 @@ internal class AndroidBiometricUnlock(
         BiometricPrompt.ERROR_USER_CANCELED,
         BiometricPrompt.ERROR_NEGATIVE_BUTTON,
         BiometricPrompt.ERROR_CANCELED,
-            -> Answer.Dismissed
+        -> Answer.Dismissed
 
         // Too many fingers that did not match.
         BiometricPrompt.ERROR_LOCKOUT,
         BiometricPrompt.ERROR_LOCKOUT_PERMANENT,
-            -> Answer.NotRecognised
+        -> Answer.NotRecognised
 
         BiometricPrompt.ERROR_NO_BIOMETRICS,
         BiometricPrompt.ERROR_HW_NOT_PRESENT,
         BiometricPrompt.ERROR_HW_UNAVAILABLE,
-            -> Answer.Unavailable
+        -> Answer.Unavailable
 
         else -> Answer.Error
     }

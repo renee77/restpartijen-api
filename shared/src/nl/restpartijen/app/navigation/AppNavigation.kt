@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -37,6 +38,7 @@ import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
+import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.RegisterScreen
@@ -45,7 +47,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.runtime.setValue
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -60,14 +61,31 @@ fun AppNavigation() {
     val navigator = remember { TabNavigator(backStacks, currentTab) }
 
     // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
-    // this the user would be logged out at every start. The flag is saved, so a rotation does not ask for the
-    // fingerprint again.
+    // this the user would be logged out at every start. This ViewModel belongs to the activity and not to a screen, so
+    // it lives as long as the app. The flags are saved, so a rotation does not ask for the fingerprint again and does
+    // not open the login screen a second time.
     val restoreViewModel = koinViewModel<AuthViewModel>()
+    val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
     var restoreStarted by rememberSaveable { mutableStateOf(false) }
+    var loginOpened by rememberSaveable { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         if (!restoreStarted) {
             restoreStarted = true
             restoreViewModel.unlockWithFingerprint()
+        }
+        // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
+        restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
+    }
+
+    // A stored session that cannot be opened with the fingerprint (not recognised, no biometrics left, an invalid key
+    // or a failing Keystore) needs the password: the plain login screen opens (FTD §5.7). A closed question does not
+    // come here: that user carries on as a visitor. A device that never had a fingerprint restores its ordinary
+    // session, or stays a visitor, without a login screen.
+    LaunchedEffect(restoreState) {
+        if (restoreState == AuthUiState.LoginRequired && !loginOpened) {
+            loginOpened = true
+            navigator.navigate(LoginRoute)
         }
     }
 
