@@ -1,11 +1,11 @@
 package nl.restpartijen.app.security.ui
 
-/** The state of the login screen (US-12). */
+/** The state of the login and register screens (US-12, US-13). */
 sealed interface AuthUiState {
     /** Waiting for the user to fill in the form and tap the button. */
     data object Waiting : AuthUiState
 
-    /** The login is busy: the request runs or the session is being saved. */
+    /** The login or registration is busy: the request runs or the session is being saved. */
     data object Saving : AuthUiState
 
     /** Logged in; the screen tells the navigation. */
@@ -22,4 +22,16 @@ sealed interface AuthUiState {
 
     /** The fingerprint did not unlock the app: the screen shows the normal login screen (US-14). */
     data object LoginRequired : AuthUiState
+
+    /** The server answered 400 for one input of the registration (B-56): the screen shows the text at [field]. */
+    data class InvalidField(val field: String) : AuthUiState
+
+    /** The server answered 409: an account with this email address already exists. */
+    data object EmailTaken : AuthUiState
+
+    /**
+     * The account was made (201), but logging in afterwards failed. Registering again would give a 409, so the
+     * screen tells the user to log in with the new account.
+     */
+    data object RegisteredNotLoggedIn : AuthUiState
 }

@@ -45,6 +45,26 @@ class AuthViewModel(
         if (!startSaving()) return
 
         viewModelScope.launch {
+            uiState.value = logIn(email, password)
+        }
+    }
+
+    /**
+     * Registers a collector account and logs in with it straight away (US-13). The server answers 201 without a
+     * token, so a successful registration is followed by an ordinary login.
+     */
+    fun register(email: String, displayName: String, password: String) {
+        if (!startSaving()) return
+
+        viewModelScope.launch {
+            uiState.value = when (val result = authRepository.register(email, displayName, password)) {
+                is ApiResult.Success -> {
+                    // The account exists now. If the login fails, registering again would give a 409.
+                    val state = logIn(email, password)
+                    if (state == AuthUiState.Done) state else AuthUiState.RegisteredNotLoggedIn
+                }
+
+                is ApiResult.Failure -> result.error.toRegisterUiState()
             uiState.value = when (val result = authRepository.login(email, password)) {
                 is ApiResult.Success -> startSession(result.data)
                 is ApiResult.Failure -> result.error.toUiState()
@@ -138,6 +158,14 @@ class AuthViewModel(
         }
     }
 
+    // The login itself, for login() and for register(): it gives the state that follows.
+    private suspend fun logIn(email: String, password: String): AuthUiState =
+        when (val result = authRepository.login(email, password)) {
+            is ApiResult.Success -> save(result.data)
+            is ApiResult.Failure -> result.error.toUiState()
+        }
+
+    // Check and set in one step, before the coroutine starts, so two quick taps cannot both get through.
     // Check and set in one step, before the coroutine starts, so two quick taps cannot both get through. A login
     // that waits for the answer to the offer is also busy: a new login would overwrite the session that is waiting.
     private fun startSaving(): Boolean {
@@ -209,6 +237,17 @@ class AuthViewModel(
     // A sealed type, so adding a new kind of error forces a decision here.
     private fun ApiError.toUiState(): AuthUiState = when (this) {
         is ApiError.Http -> if (status == 401) AuthUiState.InvalidCredentials else AuthUiState.Error
+        ApiError.Network -> AuthUiState.Error
+    }
+
+    // The registration: a 400 with a field is shown at that field (B-56), a 409 means the email is taken.
+    private fun ApiError.toRegisterUiState(): AuthUiState = when (this) {
+        is ApiError.Http -> when {
+            status == 400 && field != null -> AuthUiState.InvalidField(field)
+            status == 409 -> AuthUiState.EmailTaken
+            else -> AuthUiState.Error
+        }
+
         ApiError.Network -> AuthUiState.Error
     }
 }
