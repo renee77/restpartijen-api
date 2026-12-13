@@ -70,22 +70,19 @@ fun AppNavigation() {
     var loginOpened by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        if (!restoreStarted) {
-            restoreStarted = true
-            restoreViewModel.unlockWithFingerprint()
-        }
+        restoreViewModel.unlockWithFingerprint()
         // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
 
-    // A stored session that cannot be opened with the fingerprint (not recognised, no biometrics left, an invalid key
-    // or a failing Keystore) needs the password: the plain login screen opens (FTD §5.7). A closed question does not
-    // come here: that user carries on as a visitor. A device that never had a fingerprint restores its ordinary
-    // session, or stays a visitor, without a login screen.
+    // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
+    // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
-        if (restoreState == AuthUiState.LoginRequired && !loginOpened) {
-            loginOpened = true
-            navigator.navigate(LoginRoute)
+        if (restoreState == AuthUiState.LoginRequired) {
+            // The back stacks are saved: after the death of the process the login screen can already be there.
+            if (backStacks.values.none { LoginRoute in it }) navigator.navigate(LoginRoute)
+            // The request is used up, so a rotation does not open the login screen again.
+            restoreViewModel.loginScreenOpened()
         }
     }
 

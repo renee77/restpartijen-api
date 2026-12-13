@@ -83,8 +83,8 @@ fun RegisterScreen(onRegistered: () -> Unit) {
  * Draws [uiState]. The text of the three fields lives here and survives a rotation (FTD §5.8); everything else comes
  * from the ViewModel, so a test or preview can pass in any state.
  */
-@Composable
 // RegisterContent(): twee extra parameters
+@Composable
 fun RegisterContent(
     uiState: AuthUiState,
     onRegister: (email: String, displayName: String, password: String) -> Unit,
