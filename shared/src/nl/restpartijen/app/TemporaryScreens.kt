@@ -127,36 +127,6 @@ fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
     }
 }
 
-@Composable
-fun TemporaryMyOffersScreen(
-    onOpenLogin: () -> Unit,
-    onLoginAsCollector: () -> Unit,
-    onLoginAsSupplier: () -> Unit,
-    onLogout: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .safeDrawingPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Button(onClick = onOpenLogin) {
-            Text("Inloggen (echt scherm)")
-        }
-
-        Text(text = stringResource(Res.string.tab_my_offers))
-        Button(onClick = onLoginAsCollector) {
-            Text("Inloggen als afhaler")
-        }
-        Button(onClick = onLoginAsSupplier) {
-            Text("Inloggen als aanbieder")
-        }
-        Button(onClick = onLogout) {
-            Text("Uitloggen")
-        }
-    }
-}
-
 /**
  * Shows [productId] and two counters: one in a [CounterViewModel] and one in `rememberSaveable`. Fetches its own
  * ViewModel, against the usual split into a stateless screen and a connecting composable: this screen is only a check.

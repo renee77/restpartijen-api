@@ -55,4 +55,18 @@
     <string name="product_detail_discount">Discount</string>
     <string name="product_detail_current_price">Current price</string>
     <string name="product_detail_expired">This product is no longer available.</string>
+    <!-- My offer screen (product, US-03). -->
+    <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch: a reservation
+         takes the whole batch, for one price (Web API FTD W-17; decision Eva, 13 Dec). "Quantity" and not "pieces",
+         because a unit can also be a pack or a bag. -->
+    <string name="supplier_offer_quantity_price">Quantity: %1$s · now %2$s for the whole batch</string>
+    <!-- %1$s is the pickup window from formatPickupWindow, with the day and time of start and end, such as
+         "Sat 12 Dec 9:00 – Mon 14 Dec 18:00". -->
+    <string name="supplier_offer_pickup_window">Pickup between: %1$s</string>
+    <!-- The status label on a card. My offer only gets LISTED and RESERVED from the API; a reserved product cannot
+         be changed (FTD §5.2). -->
+    <string name="supplier_offer_status_listed">Available</string>
+    <string name="supplier_offer_status_reserved">Reserved</string>
+    <!-- For an empty offer: the API gave an empty list, not an error. -->
+    <string name="supplier_offer_empty">You have no batches in your offer yet.</string>
 </resources>
