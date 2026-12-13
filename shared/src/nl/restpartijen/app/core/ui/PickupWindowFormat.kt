@@ -24,8 +24,12 @@ private val ENGLISH_MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "J
  *
  * The server lets a window run from the first opening moment to the last closing moment before the best-before date,
  * so it often spans days, nights and closed days in between (PickupWindowCalculator). Both ends therefore carry a day.
- * The times are in Amsterdam time, the time zone of the platform. [languageTag] picks Dutch for every tag that starts
- * with `nl`, as in [formatPrice], and English otherwise.
+ * The times are in Amsterdam time, the time zone of the platform; seconds and fractions are dropped. [languageTag]
+ * picks Dutch for every tag that starts with `nl`, as in [formatPrice], and English otherwise. The style is a choice
+ * for a compact line: short names without a dot (`dec`, not `dec.`) and a 24-hour clock in both languages, with the
+ * day before the month as in British English. Used by My offer (app FTD §5.2) and the reservation screens (§5.5).
+ *
+ * The order of [from] and [until] is not checked: the server guarantees that a window ends after it starts.
  *
  * @param from the start of the window, an ISO 8601 instant in UTC such as `2026-12-12T08:00:00Z`
  * @param until the end of the window, in the same form

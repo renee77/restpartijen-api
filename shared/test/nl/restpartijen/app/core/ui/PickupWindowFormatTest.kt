@@ -60,12 +60,36 @@ class PickupWindowFormatTest {
         assertEquals("zo 13 dec 0.30 – 18.00", window)
     }
 
-    // Two windows on the same date in UTC can be on different days in Amsterdam, and the other way round.
+    // Both ends are on 12 December in UTC, but the end is already 13 December in Amsterdam: comparing in UTC
+    // would wrongly show the day once.
     @Test
     fun comparesTheDaysInAmsterdamTime() {
-        val window = formatPickupWindow("2026-12-12T22:00:00Z", "2026-12-13T22:00:00Z", "nl")
+        val window = formatPickupWindow("2026-12-12T20:00:00Z", "2026-12-12T23:30:00Z", "nl")
 
-        assertEquals("za 12 dec 23.00 – zo 13 dec 23.00", window)
+        assertEquals("za 12 dec 21.00 – zo 13 dec 0.30", window)
+    }
+
+    // Summer time ends on Sunday 25 October 2026: the start is in CEST (UTC+2), the end in CET (UTC+1).
+    @Test
+    fun usesTheRightOffsetAtEachEndOfAWindowOverTheChangeToWinterTime() {
+        val window = formatPickupWindow("2026-10-24T07:00:00Z", "2026-10-26T17:00:00Z", "nl")
+
+        assertEquals("za 24 okt 9.00 – ma 26 okt 18.00", window)
+    }
+
+    // The server starts a window at the current moment when the shop is open, so seconds and fractions occur.
+    @Test
+    fun dropsSecondsAndFractions() {
+        val window = formatPickupWindow("2026-12-12T08:05:42.123456Z", "2026-12-12T17:00:00Z", "nl")
+
+        assertEquals("za 12 dec 9.05 – 18.00", window)
+    }
+
+    @Test
+    fun fallsBackToEnglishForAnotherLanguage() {
+        val window = formatPickupWindow("2026-12-12T08:00:00Z", "2026-12-12T17:00:00Z", "de")
+
+        assertEquals("Sat 12 Dec 9:00 – 18:00", window)
     }
 
     @Test
@@ -75,17 +99,30 @@ class PickupWindowFormatTest {
         assertEquals("Sat 12 Dec 9:05 – 18:00", window)
     }
 
-    // Every month and weekday has its own short name; one window per language covers the lists end to end.
+    // The 15th of each month at noon UTC (13.00 or 14.00 in Amsterdam), so every short month name is checked.
     @Test
-    fun namesTheFirstAndLastMonthOfTheYear() {
-        assertEquals(
-            "do 1 jan 9.00 – do 31 dec 18.00",
-            formatPickupWindow("2026-01-01T08:00:00Z", "2026-12-31T17:00:00Z", "nl"),
-        )
-        assertEquals(
-            "Thu 1 Jan 9:00 – Thu 31 Dec 18:00",
-            formatPickupWindow("2026-01-01T08:00:00Z", "2026-12-31T17:00:00Z", "en"),
-        )
+    fun namesEveryMonth() {
+        val dutch = listOf("jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec")
+        val english = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+        for (month in 1..12) {
+            val instant = "2026-${month.toString().padStart(2, '0')}-15T12:00:00Z"
+            assertEquals(dutch[month - 1], formatPickupWindow(instant, instant, "nl").split(" ")[2], "month $month")
+            assertEquals(english[month - 1], formatPickupWindow(instant, instant, "en").split(" ")[2], "month $month")
+        }
+    }
+
+    // Monday 14 up to Sunday 20 December 2026, so every short day name is checked.
+    @Test
+    fun namesEveryDayOfTheWeek() {
+        val dutch = listOf("ma", "di", "wo", "do", "vr", "za", "zo")
+        val english = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+        for (offset in 0..6) {
+            val instant = "2026-12-${14 + offset}T12:00:00Z"
+            assertEquals(dutch[offset], formatPickupWindow(instant, instant, "nl").split(" ")[0], "day $offset")
+            assertEquals(english[offset], formatPickupWindow(instant, instant, "en").split(" ")[0], "day $offset")
+        }
     }
 
     // A text that is not an instant breaks the contract with the API: a programming error, not a user error (A-22).
@@ -93,6 +130,13 @@ class PickupWindowFormatTest {
     fun throwsForATextThatIsNotAnInstant() {
         assertFailsWith<IllegalArgumentException> {
             formatPickupWindow("tomorrow", "2026-12-12T17:00:00Z", "nl")
+        }
+    }
+
+    @Test
+    fun throwsForAnEndThatIsNotAnInstant() {
+        assertFailsWith<IllegalArgumentException> {
+            formatPickupWindow("2026-12-12T08:00:00Z", "18:00", "nl")
         }
     }
 }
