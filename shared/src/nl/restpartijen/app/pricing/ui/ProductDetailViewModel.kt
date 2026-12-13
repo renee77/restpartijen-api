@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
@@ -58,12 +59,6 @@ class ProductDetailViewModel(private val productId: Long, private val repository
         return ProductDetailUiState.Available(name, originalPriceCents, discount, currentPrice)
     }
 
-    // The text comes from toErrorMessage(), the one place that picks it (FTD §11.2); the server's message is never shown.
+    // Text and Retry come from core/error, the one place for each (FTD §11.2); the server's message is never shown.
     private fun ApiError.toState(): ProductDetailUiState = ProductDetailUiState.Error(toErrorMessage(), canRetry())
-
-    // Only a network error and a 5xx can pass by themselves; a 404 or 403 will give the same answer again (FTD §11.2).
-    private fun ApiError.canRetry(): Boolean = when (this) {
-        ApiError.Network -> true
-        is ApiError.Http -> status in 500..599
-    }
 }
