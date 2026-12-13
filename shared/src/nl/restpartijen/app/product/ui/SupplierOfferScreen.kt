@@ -24,6 +24,7 @@ import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
 import nl.restpartijen.app.core.ui.formatPickupWindow
 import nl.restpartijen.app.core.ui.formatPrice
+import nl.restpartijen.app.product.data.SupplierProduct
 import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -83,48 +84,62 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(Spacing.small),
                     ) {
                         items(uiState.products) { product ->
-                            // My offer only gets LISTED and RESERVED (the server filters); the end states get no label.
-                            val statusLabel: StringResource? = when (product.status) {
-                                ProductStatus.LISTED -> Res.string.supplier_offer_status_listed
-                                ProductStatus.RESERVED -> Res.string.supplier_offer_status_reserved
-                                ProductStatus.COLLECTED, ProductStatus.EXPIRED, ProductStatus.REMOVED -> null
-                            }
-
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            ) {
-                                Row(modifier = Modifier.padding(Spacing.medium)) {
-                                    // Takes the width the label leaves, so a long name cannot push the label off the card.
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(text = product.name)
-                                        Text(
-                                            text = stringResource(
-                                                Res.string.supplier_offer_quantity_price,
-                                                product.quantity,
-                                                formatPrice(product.currentPriceCents, languageTag),
-                                            ),
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                Res.string.supplier_offer_pickup_window,
-                                                formatPickupWindow(
-                                                    product.pickupFrom,
-                                                    product.pickupUntil,
-                                                    languageTag,
-                                                ),
-                                            ),
-                                        )
-                                    }
-                                    if (statusLabel != null) {
-                                        Text(text = stringResource(statusLabel))
-                                    }
-                                }
-                            }
+                            SupplierProductCard(product = product, languageTag = languageTag)
                         }
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * One product of the offer on a card: name, quantity and the current price for the whole batch (W-17), pickup window,
+ * and the status label at the top right.
+ *
+ * @param languageTag the language of the device, for the notation of the price and the pickup window
+ */
+@Composable
+private fun SupplierProductCard(product: SupplierProduct, languageTag: String) {
+    val statusLabel = product.status.statusLabel()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(modifier = Modifier.padding(Spacing.medium)) {
+            // Takes the width the label leaves, so a long name cannot push the label off the card.
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = product.name)
+                Text(
+                    text = stringResource(
+                        Res.string.supplier_offer_quantity_price,
+                        product.quantity,
+                        formatPrice(product.currentPriceCents, languageTag),
+                    ),
+                )
+                Text(
+                    text = stringResource(
+                        Res.string.supplier_offer_pickup_window,
+                        formatPickupWindow(product.pickupFrom, product.pickupUntil, languageTag),
+                    ),
+                )
+            }
+            if (statusLabel != null) {
+                Text(text = stringResource(statusLabel))
+            }
+        }
+    }
+}
+
+/**
+ * The text of the status label on a card in My offer, or null for no label.
+ *
+ * My offer only gets LISTED and RESERVED (the server filters, FTD §5.2); the end states get no label. Internal, so a
+ * test can check it without drawing the screen.
+ */
+internal fun ProductStatus.statusLabel(): StringResource? = when (this) {
+    ProductStatus.LISTED -> Res.string.supplier_offer_status_listed
+    ProductStatus.RESERVED -> Res.string.supplier_offer_status_reserved
+    ProductStatus.COLLECTED, ProductStatus.EXPIRED, ProductStatus.REMOVED -> null
 }
