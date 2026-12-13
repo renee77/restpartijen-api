@@ -91,7 +91,7 @@ fun AppNavigation() {
         }
 
         entry<MyOfferRoute> {
-            SupplierOfferScreen()
+            SupplierOfferScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
         }
     }
 

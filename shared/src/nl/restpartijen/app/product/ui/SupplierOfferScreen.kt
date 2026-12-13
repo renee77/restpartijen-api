@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
@@ -38,17 +39,34 @@ import shared.generated.resources.supplier_offer_status_reserved
 
 /**
  * The My offer screen (US-03, FTD §5.2): the LISTED and RESERVED products of the logged-in supplier, each with its
- * name, quantity, current price for the whole batch, pickup window and status. The tab is only shown to a supplier
- * (A-33), and the ViewModel loads the offer as soon as the screen opens.
+ * name, quantity, current price for the whole batch, pickup window and status. A collector does not see the tab
+ * (A-33); without a session the screen asks for a login and loads the offer after it (O-19, K-A3). The ViewModel
+ * loads the offer as soon as the screen opens.
  *
  * Adding a product (#158) and the opening hours (US-10) get their own buttons once those screens exist; editing and
  * deleting go to the detail screen.
+ *
+ * @param onLoginRequired opens the login screen; the navigation decides where that is
  */
 @Composable
-fun SupplierOfferScreen() {
+fun SupplierOfferScreen(onLoginRequired: () -> Unit) {
     val viewModel = koinViewModel<SupplierOfferViewModel>()
     // Collects only while the screen is visible, so a screen in the background does no work.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
+
+    // Step 4 of K-A3: each time the screen is shown again, so going back from the login without logging in drops
+    // the waiting load (#106). By hand until #214 gives a shared composable for steps 2 and 4.
+    LaunchedEffect(Unit) { viewModel.onShown() }
+
+    // Step 2 of K-A3: open the login, then tell the ViewModel, or LoginRoute would be added again (§8.5).
+    LaunchedEffect(loginRequired) {
+        if (loginRequired) {
+            onLoginRequired()
+            viewModel.loginHandled()
+        }
+    }
+
     SupplierOfferContent(uiState = uiState, onRetry = viewModel::load)
 }
 

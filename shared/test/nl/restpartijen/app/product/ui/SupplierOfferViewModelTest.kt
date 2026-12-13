@@ -20,6 +20,8 @@ import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.Role
 import shared.generated.resources.Res
+import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import shared.generated.resources.error_server
@@ -27,7 +29,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 // The ViewModel test of the list on My offer (US-03): the ViewModel with a fake repository and a session in memory,
 // so the test only checks what the ViewModel adds: whose offer it asks for, and which state the screen gets for each
@@ -164,6 +168,100 @@ class SupplierOfferViewModelTest {
 
         assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
     }
+
+    // O-19 and K-A3 (A-27, §8.5): without a session there is no supplierId (K-A4), so My offer asks for a login
+    // through LoginRetry instead of loading. It is also the way into the login screen from the tab bar.
+    @Test
+    fun asksForLoginWithoutASession() = runTest {
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+
+        val viewModel = viewModelFor(repository)
+
+        assertTrue(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+    }
+
+    @Test
+    fun doesNotAskForLoginWithASession() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Success(emptyList())))
+
+        assertFalse(viewModel.loginRequired.value)
+    }
+
+    // Otherwise the screen would open LoginRoute again every time it sees the state (§8.5).
+    @Test
+    fun stopsAskingOnceTheScreenHasOpenedTheLogin() = runTest {
+        val viewModel = viewModelFor(FakeProductRepository(ApiResult.Success(emptyList())))
+
+        viewModel.loginHandled()
+
+        assertFalse(viewModel.loginRequired.value)
+    }
+
+    @Test
+    fun loadsTheOfferOfTheSupplierAfterLogin() = runTest {
+        val offer = listOf(product())
+        val repository = FakeProductRepository(ApiResult.Success(offer))
+        val viewModel = viewModelFor(repository)
+        viewModel.loginHandled()
+
+        logInAsSupplier()
+
+        assertEquals(listOf(7L), repository.requested)
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+
+    // An expired token: the plugin clears the session before the 401 reaches the ViewModel (A-30), so the ViewModel
+    // asks for a login and loads the offer again after it.
+    @Test
+    fun asksForLoginWhenTheTokenHasExpired() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Failure(ApiError.Http(401, "Token expired")))
+        repository.beforeAnswer = { sessionStore.clear() }
+
+        val viewModel = viewModelFor(repository)
+
+        assertTrue(viewModel.loginRequired.value)
+
+        val offer = listOf(product())
+        repository.result = ApiResult.Success(offer)
+        repository.beforeAnswer = {}
+        viewModel.loginHandled()
+        logInAsSupplier()
+
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+
+    // A 401 while the session stays: the plugin only clears it for the token of the current session (A-30), so this
+    // is a token the server refuses anyway. LoginRetry tries once more; a second 401 shows the error instead of
+    // asking again, so the screen cannot keep trying forever.
+    @Test
+    fun showsTheLoginTextWithoutRetryAfterASecond401() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Failure(ApiError.Http(401, "Token refused")))
+
+        val viewModel = viewModelFor(repository)
+
+        assertEquals(listOf(7L, 7L), repository.requested)
+        assertFalse(viewModel.loginRequired.value)
+        assertError(ErrorMessage(Res.string.error_login_required), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // An admin also sees the tab, but has no supplierId and so no offer (K-A4). Logging in again does not help, so
+    // no login and no "Opnieuw": the same text as a 403 (decision Eva, 13 Dec).
+    @Test
+    fun showsTheForbiddenTextWithoutRetryForASessionWithoutSupplier() = runTest {
+        sessionStore.save(Session("test-token", Role.ADMIN, supplierId = null))
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+
+        val viewModel = viewModelFor(repository)
+
+        assertError(ErrorMessage(Res.string.error_forbidden), canRetry = false, actual = viewModel.uiState.value)
+        assertFalse(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+    }
 }
 
 /** One product of the offer; only what a test varies is a parameter. */
@@ -182,14 +280,19 @@ private fun product(id: Long = 1, status: ProductStatus = ProductStatus.LISTED) 
 /**
  * Answers with [result], which a test can change, and remembers for which suppliers the offer was asked. After
  * [hold], the next answers wait until [release], so a test can look at the state while the offer is loading.
+ * [beforeAnswer] lets a test act like the plugin just before the answer arrives.
  */
 private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>) : ProductRepository {
     val requested = mutableListOf<Long>()
     private var gate: CompletableDeferred<Unit>? = null
 
+    // Runs before each answer, such as clearing the session the way the plugin does on a 401 (A-30).
+    var beforeAnswer: suspend () -> Unit = {}
+
     override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> {
         requested += supplierId
         gate?.await()
+        beforeAnswer()
         return result
     }
 
