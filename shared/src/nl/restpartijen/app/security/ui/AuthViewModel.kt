@@ -40,6 +40,7 @@ class AuthViewModel(
     // The session of the login that is waiting for the answer to the fingerprint offer. Null at all other times.
     // When the user leaves the screen without answering, it is lost and counts as "no".
     private var pendingSession: Session? = null
+
     // True after the first call of unlockWithFingerprint(). The app asks for the fingerprint once for each start of the
     // process. A rotation builds the screen again and calls it again, and must not show a second question. A new
     // process has a new ViewModel, so it asks again, which is what restoring the session needs.

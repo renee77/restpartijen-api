@@ -47,6 +47,7 @@ private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val KEY_SIZE_BITS = 256
 private const val GCM_TAG_BITS = 128
+
 /**
  * After this many fingers that do not match, the app closes the question and the user logs in with the password.
  * Android's own lockout comes after five, asks for the pin of the device and never reaches the app as an answer (seen
