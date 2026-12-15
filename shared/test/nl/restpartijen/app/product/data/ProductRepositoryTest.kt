@@ -131,15 +131,21 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Supplier not found")), result)
     }
 
-    // Only an expired product has no current price (FTD v3 B-18), and this endpoint leaves those out. A null price
-    // here means server and app disagree: a programming error, so the repository throws instead of giving a Failure
-    // (the note under A-22, FTD §11.2). checkNotNull gives an IllegalStateException, which apiCall does not catch.
-    // Leaving the product out would be worse: My offer would show less than the supplier offers, without a sign.
+    // A reserved product past its best-before date comes without a current price (PricingService gives none, and
+    // ProductService only turns a LISTED one into EXPIRED). Its reservation has lapsed too: a reservation ends with the
+    // pickup window, which ends before the best-before date. Nobody can collect it any more, so My offer leaves it out,
+    // like the server does with an expired LISTED product (decision Eva, 15 Dec). Product 18 in the seed data.
     @Test
-    fun throwsForAProductWithoutACurrentPrice() = runTest {
-        api.answers(HttpStatusCode.OK, "[" + productJson(currentPrice = "null") + "]")
+    fun leavesOutAProductWithoutACurrentPrice() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            "[" + productJson(id = 1, status = "LISTED", currentPrice = "2.49") + "," +
+                productJson(id = 18, status = "RESERVED", currentPrice = "null") + "]",
+        )
 
-        assertFailsWith<IllegalStateException> { repository.getSupplierProducts(7) }
+        val result = repository.getSupplierProducts(7)
+
+        assertEquals(ApiResult.Success(listOf(supplierProduct(id = 1))), result)
     }
 
     // One product as the API sends it (ProductResponse in core). Only what a test varies is a parameter; the rest

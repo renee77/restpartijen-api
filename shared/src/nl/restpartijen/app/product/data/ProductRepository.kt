@@ -14,7 +14,8 @@ interface ProductRepository {
 
     /**
      * Asks the API for the current offer of the supplier with [supplierId], for My offer (US-03). The API gives only
-     * its LISTED and RESERVED products, so the app does not filter them. A supplier without products gives an empty
+     * its LISTED and RESERVED products. The app leaves out one more: a RESERVED product past its best-before date,
+     * which comes without a current price and can no longer be collected. A supplier without products gives an empty
      * list; an unknown supplier, or an error of the API or the network, is a Failure, not an exception (A-22).
      */
     suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>>

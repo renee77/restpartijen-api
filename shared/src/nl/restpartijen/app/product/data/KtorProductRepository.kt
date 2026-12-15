@@ -13,11 +13,10 @@ class KtorProductRepository(private val apiClient: ApiClient) : ProductRepositor
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> =
         apiClient.call { get("products/lookup/$barcode").body<ProductLookupResponse>().toProductLookup() }
 
-    // body reads the JSON in the shape the server sends (ProductResponse from core); map then turns each product into
-    // the model of the app. A product without a current price throws on purpose (see toSupplierProduct).
-    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> =
-        apiClient.call {
-            get("suppliers/$supplierId/products")
-                .body<List<ProductResponse>>().map { it.toSupplierProduct() }
-        }
+    // body reads the JSON in the shape the server sends (ProductResponse from core); mapNotNull then turns each product
+    // into the model of the app and leaves out one without a current price (see toSupplierProduct).
+    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> = apiClient.call {
+        get("suppliers/$supplierId/products")
+            .body<List<ProductResponse>>().mapNotNull { it.toSupplierProduct() }
+    }
 }
