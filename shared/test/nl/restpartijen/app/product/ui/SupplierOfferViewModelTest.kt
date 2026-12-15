@@ -124,6 +124,8 @@ class SupplierOfferViewModelTest {
         viewModel.load()
 
         assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+        // Lets the waiting load finish, so no coroutine stays open after the test.
+        repository.release()
     }
 
     // An unknown supplier gives 404 (ProductService.getSupplierProducts); trying again gives the same answer.
@@ -224,6 +226,8 @@ class SupplierOfferViewModelTest {
         val viewModel = viewModelFor(repository)
 
         assertTrue(viewModel.loginRequired.value)
+        // While the login is open the screen waits on Loading, not on the error of the 401.
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
 
         val offer = listOf(product())
         repository.result = ApiResult.Success(offer)
@@ -247,6 +251,54 @@ class SupplierOfferViewModelTest {
         assertEquals(listOf(7L, 7L), repository.requested)
         assertFalse(viewModel.loginRequired.value)
         assertError(ErrorMessage(Res.string.error_login_required), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // Back from the login without logging in: LoginRetry drops the waiting load (§8.5), so without this the screen
+    // would stay on Loading with nothing to tap. The text of an expired login with "Opnieuw", which loads again and
+    // so opens the login again (review finding 1; decision Eva, 15 Dec).
+    @Test
+    fun showsTheLoginTextWithRetryWhenComingBackWithoutLogin() = runTest {
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+        val viewModel = viewModelFor(repository)
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+
+        assertError(ErrorMessage(Res.string.error_login_required), canRetry = true, actual = viewModel.uiState.value)
+        assertFalse(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+    }
+
+    // The ViewModel of the tab lives as long as the app (AppNavigation keeps the ViewModels per tab), so it has to
+    // follow the session: after a login as another supplier, My offer shows that supplier's offer (K-A4, review
+    // finding 2).
+    @Test
+    fun loadsTheOfferOfTheNewSupplierAfterASwitchOfAccount() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Success(listOf(product(id = 1))))
+        val viewModel = viewModelFor(repository)
+
+        val otherOffer = listOf(product(id = 2))
+        repository.result = ApiResult.Success(otherOffer)
+        sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 9))
+
+        assertEquals(listOf(7L, 9L), repository.requested)
+        assertEquals(SupplierOfferUiState.ShowOffer(otherOffer), viewModel.uiState.value)
+    }
+
+    // After a logout the offer of the previous account must not stay on screen; My offer asks for a login again, as
+    // when the tab opens without a session (FTD §5.6, review finding 2).
+    @Test
+    fun asksForLoginAgainAfterALogout() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Success(listOf(product())))
+        val viewModel = viewModelFor(repository)
+
+        sessionStore.clear()
+
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+        assertTrue(viewModel.loginRequired.value)
+        assertEquals(listOf(7L), repository.requested)
     }
 
     // An admin also sees the tab, but has no supplierId and so no offer (K-A4). Logging in again does not help, so

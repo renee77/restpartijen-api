@@ -5,12 +5,12 @@ import nl.restpartijen.core.ProductStatus
 
 /**
  * One product in the offer of a supplier, as the list of My offer shows it (US-03, FTD §5.2). Kept apart from
- * ProductResponse, so a change in the API stays inside the repository.
+ * ProductResponse, so a change in the API stays inside the repository; toSupplierProduct makes it.
  *
  * @property id the id of the product, to open or delete it
  * @property name the product name
- * @property currentPriceCents the price after the discount, in whole cents (FTD §11.1). Never missing: the API leaves
- *   expired products out of this list, and only those have no current price (FTD v3 B-18)
+ * @property currentPriceCents the price after the discount, in whole cents (FTD §11.1). Never missing: a product
+ *   without a current price is left out by toSupplierProduct (decision Eva, 15 Dec)
  * @property allergens the EU allergens the product contains
  * @property pickupFrom the start of the pickup window, as the ISO-8601 instant the API sends
  * @property pickupUntil the end of the pickup window, as the ISO-8601 instant the API sends

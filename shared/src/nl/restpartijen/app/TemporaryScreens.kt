@@ -34,7 +34,6 @@ import nl.restpartijen.app.core.session.SessionStore
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import shared.generated.resources.Res
-import shared.generated.resources.tab_my_offers
 import shared.generated.resources.tab_reservations
 
 // Temporary (GB-2, S1): screens to check the navigation and the two decorators by hand.

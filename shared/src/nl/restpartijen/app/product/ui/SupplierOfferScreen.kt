@@ -102,7 +102,8 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
                         contentPadding = PaddingValues(Spacing.medium),
                         verticalArrangement = Arrangement.spacedBy(Spacing.small),
                     ) {
-                        items(uiState.products) { product ->
+                        // The id as key, so each card keeps its own state when a batch is added or deleted later.
+                        items(uiState.products, key = { it.id }) { product ->
                             SupplierProductCard(product = product, languageTag = languageTag)
                         }
                     }

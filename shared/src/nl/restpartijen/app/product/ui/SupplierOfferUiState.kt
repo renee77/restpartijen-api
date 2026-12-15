@@ -18,9 +18,11 @@ sealed interface SupplierOfferUiState {
     data class ShowOffer(val products: List<SupplierProduct>) : SupplierOfferUiState
 
     /**
-     * The offer could not be fetched. [message] comes from toErrorMessage(), the one place that picks the text (FTD
-     * §11.2); the server's own message is never shown. [canRetry] is true when trying again can help: after a network
-     * error and a 5xx.
+     * The offer could not be fetched or cannot be shown. [message] comes from toErrorMessage(), the one place that
+     * picks the text for an answer of the API (FTD §11.2); the server's own message is never shown. Two states without
+     * an answer pick their text in the ViewModel: error_forbidden for a session without supplier, and
+     * error_login_required after coming back from the login without logging in. [canRetry] is true when trying again
+     * can help: after a network error, a 5xx, and to open the login again.
      */
     data class Error(val message: ErrorMessage, val canRetry: Boolean) : SupplierOfferUiState
 }

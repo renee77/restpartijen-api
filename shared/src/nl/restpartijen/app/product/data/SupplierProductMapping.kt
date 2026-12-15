@@ -5,8 +5,7 @@ import nl.restpartijen.core.product.dto.ProductResponse
 
 /**
  * Turns one product of GET /suppliers/{id}/products into the model of the list on My offer (US-03); the price goes
- * from euros to whole cents. ProductResponse comes from core, the class the server sends it with (#154). Kept apart
- * from [SupplierProduct], so a change in the API stays inside the repository.
+ * from euros to whole cents. ProductResponse comes from core, the class the server sends it with (#154).
  *
  * The price goes through eurosToCents, the one conversion that the server uses too (FTD v3 B-25); why it rounds
  * instead of cutting off is explained there.
