@@ -89,6 +89,8 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
                 is SupplierOfferUiState.Error -> ErrorNotice(
                     message = stringResource(uiState.message.text),
                     onRetry = if (uiState.canRetry) onRetry else null,
+                    // Full width and padding, so text and button are centred with space around, as on Productdetail.
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
                 )
 
                 // An empty offer is a normal answer of the API, not an error, so it gets its own text.
