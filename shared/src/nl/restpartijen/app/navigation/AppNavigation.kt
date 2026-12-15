@@ -40,7 +40,6 @@ import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
-import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.RegisterScreen
 import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
@@ -61,16 +60,18 @@ fun AppNavigation() {
     val navigator = remember { TabNavigator(backStacks, currentTab) }
 
     // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
-    // this the user would be logged out at every start. This ViewModel belongs to the activity and not to a screen, so
-    // it lives as long as the app. The flags are saved, so a rotation does not ask for the fingerprint again and does
-    // not open the login screen a second time.
+    // this the user would be logged out at every start. These flags prevent a rotation from starting restoration or
+    // opening the login screen a second time.
     val restoreViewModel = koinViewModel<AuthViewModel>()
     val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
     var restoreStarted by rememberSaveable { mutableStateOf(false) }
     var loginOpened by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        restoreViewModel.unlockWithFingerprint()
+        if (!restoreStarted) {
+            restoreStarted = true
+            restoreViewModel.unlockWithFingerprint()
+        }
         // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
@@ -78,11 +79,9 @@ fun AppNavigation() {
     // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
     // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
-        if (restoreState == AuthUiState.LoginRequired) {
-            // The back stacks are saved: after the death of the process the login screen can already be there.
-            if (backStacks.values.none { LoginRoute in it }) navigator.navigate(LoginRoute)
-            // The request is used up, so a rotation does not open the login screen again.
-            restoreViewModel.loginScreenOpened()
+        if (restoreState == AuthUiState.LoginRequired && !loginOpened) {
+            loginOpened = true
+            navigator.navigate(LoginRoute)
         }
     }
 
