@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -128,23 +129,44 @@ private fun SupplierProductCard(product: SupplierProduct, languageTag: String) {
         Row(modifier = Modifier.padding(Spacing.medium)) {
             // Takes the width the label leaves, so a long name cannot push the label off the card.
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = product.name)
+                Text(
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(
                     text = stringResource(
                         Res.string.supplier_offer_quantity_price,
                         product.quantity,
                         formatPrice(product.currentPriceCents, languageTag),
                     ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     text = stringResource(
                         Res.string.supplier_offer_pickup_window,
                         formatPickupWindow(product.pickupFrom, product.pickupUntil, languageTag),
                     ),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (statusLabel != null) {
-                Text(text = stringResource(statusLabel))
+                // A reserved product stands out in the strong colour, as in the design; an available one stays light.
+                // Each colour comes with the text colour that belongs to it, so the contrast stays right (NFR-A7).
+                // secondaryContainer is the theme colour closest to the soft green of the design (#E3EEDD), which the
+                // theme does not have yet; whether it should is up to Lonneke (decision Eva, 15 Dec).
+                val colors = MaterialTheme.colorScheme
+                val (container, content) = if (product.status == ProductStatus.RESERVED) {
+                    colors.primary to colors.onPrimary
+                } else {
+                    colors.secondaryContainer to colors.onSecondaryContainer
+                }
+                Surface(color = container, contentColor = content, shape = MaterialTheme.shapes.small) {
+                    Text(
+                        text = stringResource(statusLabel),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.small / 2),
+                    )
+                }
             }
         }
     }
