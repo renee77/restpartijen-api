@@ -83,8 +83,8 @@ class ProductService(
     }
 
     /**
-     * The current offer of [supplierId] for "Mijn aanbod": its LISTED and RESERVED products, each with its
-     * price breakdown (US-03, A4). A supplier without products gets an empty list.
+     * The current offer of [supplierId] for "Mijn aanbod": its LISTED and RESERVED products that have not
+     * expired, each with its price breakdown (US-03, A4). A supplier without products gets an empty list.
      *
      * @throws NotFoundException when no supplier with this id exists (404)
      */
@@ -94,9 +94,9 @@ class ProductService(
 
         val productList = repository.findBySupplier(supplierId)
 
-        // The repository already left out the stored end states. A LISTED product past its best-before
-        // shows as EXPIRED until the status updater runs (SD-3), so that one is left out here.
-        return productList.map { toDetail(it) }.filter { it.status != ProductStatus.EXPIRED }
+        // The repository already left out the stored end states. A product past its best-before has no price:
+        // a LISTED one is not yet marked EXPIRED (SD-3), and a RESERVED one can no longer be collected (#219).
+        return productList.map { toDetail(it) }.filter { it.price != null }
     }
 
     /**
