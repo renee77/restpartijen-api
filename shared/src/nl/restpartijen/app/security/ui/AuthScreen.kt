@@ -129,7 +129,7 @@ fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String)
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the
-                // move to SecureTextField.
+                // move to SecureTextField (#225).
                 visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
             )
 
@@ -178,7 +178,7 @@ internal fun LabeledField(
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the move to
-    // SecureTextField.
+    // SecureTextField (#225).
     @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None,
     errorText: String? = null,
 ) {
