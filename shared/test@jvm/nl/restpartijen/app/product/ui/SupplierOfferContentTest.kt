@@ -1,7 +1,6 @@
 package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -9,8 +8,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.ui.formatPickupWindow
 import nl.restpartijen.app.core.ui.formatPrice
-import nl.restpartijen.app.product.data.SupplierProduct
-import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
@@ -31,8 +28,11 @@ import kotlin.test.assertEquals
  * so each test passes in one [SupplierOfferUiState] and checks what the screen shows.
  *
  * The expected texts come from getString, so the tests pass in every language the JVM runs in.
+ *
+ * A UI test belongs in test@jvm, not in test/: code in test/ also runs as an Android unit test, where
+ * runComposeUiTest fails with "Method getMainLooper in android.os.Looper not mocked". On the JVM, Compose draws with
+ * Skiko and needs no Android.
  */
-@OptIn(ExperimentalTestApi::class) // runComposeUiTest is still experimental in Compose 1.13.
 class SupplierOfferContentTest {
     @Test
     fun loadingShowsAProgressIndicator() = runComposeUiTest {
@@ -66,8 +66,10 @@ class SupplierOfferContentTest {
             formatPickupWindow("2026-12-13T16:00:00Z", "2026-12-13T17:00:00Z", languageTag),
         )
 
+        val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
+
         // Act
-        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.ShowOffer(listOf(product())), onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -79,9 +81,9 @@ class SupplierOfferContentTest {
     fun aListedProductIsLabelledAvailable() = runComposeUiTest {
         // Arrange
         val available = getString(Res.string.supplier_offer_status_listed)
+        val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.LISTED)))
 
         // Act
-        val offer = SupplierOfferUiState.ShowOffer(listOf(product(status = ProductStatus.LISTED)))
         setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
 
         // Assert
@@ -92,9 +94,9 @@ class SupplierOfferContentTest {
     fun aReservedProductIsLabelledReserved() = runComposeUiTest {
         // Arrange
         val reserved = getString(Res.string.supplier_offer_status_reserved)
+        val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.RESERVED)))
 
         // Act
-        val offer = SupplierOfferUiState.ShowOffer(listOf(product(status = ProductStatus.RESERVED)))
         setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
 
         // Assert
@@ -103,9 +105,13 @@ class SupplierOfferContentTest {
 
     @Test
     fun everyProductOfTheOfferGetsACard() = runComposeUiTest {
+        // Arrange
+        val offer = SupplierOfferUiState.ShowOffer(
+            listOf(supplierProduct(id = 1, name = "Goudse kaas"), supplierProduct(id = 2, name = "Brood")),
+        )
+
         // Act
-        val products = listOf(product(id = 1, name = "Goudse kaas"), product(id = 2, name = "Brood"))
-        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.ShowOffer(products), onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -117,9 +123,9 @@ class SupplierOfferContentTest {
         // Arrange
         val message = getString(Res.string.error_login_required)
         val retry = getString(Res.string.common_retry)
+        val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
 
         // Act
-        val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
         setContent { SupplierOfferContent(uiState = error, onRetry = {}) }
 
         // Assert
@@ -146,9 +152,9 @@ class SupplierOfferContentTest {
         // Arrange: a session without supplier, where logging in again does not help (decision Eva, 13 Dec).
         val message = getString(Res.string.error_forbidden)
         val retry = getString(Res.string.common_retry)
+        val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
 
         // Act
-        val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
         setContent { SupplierOfferContent(uiState = error, onRetry = {}) }
 
         // Assert
@@ -156,17 +162,3 @@ class SupplierOfferContentTest {
         onNodeWithText(retry).assertDoesNotExist()
     }
 }
-
-// One product as the API gives it for My offer; the tests change only what they are about.
-private fun product(id: Long = 1, name: String = "Goudse kaas", status: ProductStatus = ProductStatus.LISTED) =
-    SupplierProduct(
-        id = id,
-        name = name,
-        currentPriceCents = 249,
-        allergens = setOf(Allergen.MILK),
-        pickupFrom = "2026-12-13T16:00:00Z",
-        pickupUntil = "2026-12-13T17:00:00Z",
-        status = status,
-        quantity = 3,
-        bestBeforeAt = "2026-12-14T22:59:59Z",
-    )

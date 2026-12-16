@@ -16,7 +16,6 @@ import nl.restpartijen.app.core.session.MemorySessionStore
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
-import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.Role
 import shared.generated.resources.Res
@@ -66,8 +65,8 @@ class SupplierOfferViewModelTest {
     fun showsTheOfferWhenLoadingSucceeds() = runTest {
         logInAsSupplier()
         val offer = listOf(
-            product(id = 1, status = ProductStatus.LISTED),
-            product(id = 2, status = ProductStatus.RESERVED),
+            supplierProduct(id = 1, status = ProductStatus.LISTED),
+            supplierProduct(id = 2, status = ProductStatus.RESERVED),
         )
 
         val viewModel = viewModelFor(FakeProductRepository(ApiResult.Success(offer)))
@@ -99,7 +98,7 @@ class SupplierOfferViewModelTest {
     @Test
     fun showsLoadingWhileTheOfferIsLoading() = runTest {
         logInAsSupplier()
-        val offer = listOf(product())
+        val offer = listOf(supplierProduct())
         val repository = FakeProductRepository(ApiResult.Success(offer)).apply { hold() }
         val viewModel = viewModelFor(repository)
 
@@ -119,7 +118,7 @@ class SupplierOfferViewModelTest {
         val viewModel = viewModelFor(repository)
         assertIs<SupplierOfferUiState.Error>(viewModel.uiState.value)
 
-        repository.result = ApiResult.Success(listOf(product()))
+        repository.result = ApiResult.Success(listOf(supplierProduct()))
         repository.hold()
         viewModel.load()
 
@@ -164,7 +163,7 @@ class SupplierOfferViewModelTest {
         val viewModel = viewModelFor(repository)
         assertIs<SupplierOfferUiState.Error>(viewModel.uiState.value)
 
-        val offer = listOf(product())
+        val offer = listOf(supplierProduct())
         repository.result = ApiResult.Success(offer)
         viewModel.load()
 
@@ -204,7 +203,7 @@ class SupplierOfferViewModelTest {
 
     @Test
     fun loadsTheOfferOfTheSupplierAfterLogin() = runTest {
-        val offer = listOf(product())
+        val offer = listOf(supplierProduct())
         val repository = FakeProductRepository(ApiResult.Success(offer))
         val viewModel = viewModelFor(repository)
         viewModel.loginHandled()
@@ -229,7 +228,7 @@ class SupplierOfferViewModelTest {
         // While the login is open the screen waits on Loading, not on the error of the 401.
         assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
 
-        val offer = listOf(product())
+        val offer = listOf(supplierProduct())
         repository.result = ApiResult.Success(offer)
         repository.beforeAnswer = {}
         viewModel.loginHandled()
@@ -275,10 +274,10 @@ class SupplierOfferViewModelTest {
     @Test
     fun loadsTheOfferOfTheNewSupplierAfterASwitchOfAccount() = runTest {
         logInAsSupplier()
-        val repository = FakeProductRepository(ApiResult.Success(listOf(product(id = 1))))
+        val repository = FakeProductRepository(ApiResult.Success(listOf(supplierProduct(id = 1))))
         val viewModel = viewModelFor(repository)
 
-        val otherOffer = listOf(product(id = 2))
+        val otherOffer = listOf(supplierProduct(id = 2))
         repository.result = ApiResult.Success(otherOffer)
         sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 9))
 
@@ -291,7 +290,7 @@ class SupplierOfferViewModelTest {
     @Test
     fun asksForLoginAgainAfterALogout() = runTest {
         logInAsSupplier()
-        val repository = FakeProductRepository(ApiResult.Success(listOf(product())))
+        val repository = FakeProductRepository(ApiResult.Success(listOf(supplierProduct())))
         val viewModel = viewModelFor(repository)
 
         sessionStore.clear()
@@ -315,19 +314,6 @@ class SupplierOfferViewModelTest {
         assertEquals(emptyList(), repository.requested)
     }
 }
-
-/** One product of the offer; only what a test varies is a parameter. */
-private fun product(id: Long = 1, status: ProductStatus = ProductStatus.LISTED) = SupplierProduct(
-    id = id,
-    name = "Goudse kaas",
-    currentPriceCents = 249,
-    allergens = setOf(Allergen.MILK),
-    pickupFrom = "2026-12-13T16:00:00Z",
-    pickupUntil = "2026-12-13T17:00:00Z",
-    status = status,
-    quantity = 3,
-    bestBeforeAt = "2026-12-14T22:59:59Z",
-)
 
 /**
  * Answers with [result], which a test can change, and remembers for which suppliers the offer was asked. After
