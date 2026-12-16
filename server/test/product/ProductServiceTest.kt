@@ -605,6 +605,41 @@ class ProductServiceTest {
         assertEquals("Croissant", repository.findById(1)?.name)
     }
 
+    // Issue #219: a RESERVED product past its best-before has no price and can no longer be collected.
+    @Test
+    fun `getSupplierProducts leaves out a RESERVED product that has expired`() = runTest {
+        // Arrange
+        val clock = FixedClock(testNow)
+        val repository = fakeProductRepository(
+            aProduct(id = 1, bestBeforeAt = testNow + 3.days),
+            aProduct(id = 2, bestBeforeAt = testNow - 1.days, status = ProductStatus.RESERVED),
+        )
+        val service = productService(repository, fakeSupplierRepository(aSupplier), ExpiryPriceProvider(clock), clock)
+
+        // Act
+        val details = service.getSupplierProducts(aSupplier.id)
+
+        // Assert
+        assertEquals(listOf(1L), details.map { it.product.id })
+    }
+
+    @Test
+    fun `getSupplierProducts keeps a RESERVED product that has not expired`() = runTest {
+        // Arrange
+        val clock = FixedClock(testNow)
+        val repository = fakeProductRepository(
+            aProduct(id = 1, bestBeforeAt = testNow + 3.days, status = ProductStatus.RESERVED),
+        )
+        val service = productService(repository, fakeSupplierRepository(aSupplier), ExpiryPriceProvider(clock), clock)
+
+        // Act
+        val details = service.getSupplierProducts(aSupplier.id)
+
+        // Assert
+        assertEquals(listOf(1L), details.map { it.product.id })
+        assertEquals(listOf(ProductStatus.RESERVED), details.map { it.status })
+    }
+
     /** A valid update command; a test passes only the values it is about. */
     private fun anUpdateCommand(
         name: String = "Volkoren brood",

@@ -2,13 +2,13 @@ product: jvm/app
 
 settings:
   kotlin:
-    version: 2.4.20
+    version: 2.5.0
     # The format is added as a dependency ($kotlin.serialization.json) instead of the deprecated `format` shortcut.
     serialization: enabled
     allWarningsAsErrors: true
   ktor:
     enabled: true
-    version: 3.6.0
+    version: 3.6.2
   jvm:
     mainClass: com.restpartijen.api.ApplicationKt
     jdk:

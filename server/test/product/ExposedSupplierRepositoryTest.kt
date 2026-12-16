@@ -7,6 +7,7 @@ import com.restpartijen.api.product.repository.ExposedSupplierRepository
 import com.restpartijen.api.product.repository.SupplierOpeningHoursTable
 import com.restpartijen.api.shared.SupplierSummary
 import com.restpartijen.api.testsupport.createEmptyTestDatabase
+import com.restpartijen.api.testsupport.createEmptyTestDatabaseWithoutRetry
 import com.restpartijen.api.testsupport.insertSupplier
 import com.restpartijen.api.testsupport.insertUser
 import kotlinx.coroutines.Dispatchers
@@ -207,9 +208,11 @@ class ExposedSupplierRepositoryTest {
     @Test
     fun `two simultaneous replacements of one week both succeed and leave one of the two weeks`() = runTest {
         // Arrange: a supplier without opening hours, so both transactions find nothing to delete and both insert
-        // MONDAY. Without the lock one of them breaks the primary key (a 500); the default retry of Exposed hid
-        // that, which a run with defaultMaxAttempts = 1 showed (23 Oct 2026).
-        val supplierId = emptyDatabaseWithSupplierAndOpeningHours()
+        // MONDAY. Without the lock one of them breaks the primary key (a 500). The database does not retry a
+        // failed transaction: the default retry of Exposed would hide that failure, and the test would pass
+        // without the lock too (shown on 16 Dec 2026 by running it with the lock removed).
+        createEmptyTestDatabaseWithoutRetry(UsersTable, SuppliersTable, SupplierOpeningHoursTable)
+        val supplierId = insertSupplier(insertUser(Role.SUPPLIER))
         val weeks = listOf(listOf(monday), listOf(mondayLate, saturday))
 
         // Act: on real threads at the same time, repeated, because a race does not show every time

@@ -55,7 +55,10 @@ class ExposedSupplierRepository : SupplierRepository {
             // Locks the supplier row first, so two replacements of one week run one after the other. Without it,
             // both can insert the same day and one breaks the primary key; that only worked out through the
             // default retry of Exposed.
-            SuppliersTable.selectAll().where { SuppliersTable.id eq supplierId }.forUpdate().toList()
+            // toList() is only there to run the query: Exposed sends a Query to the database when its rows are read.
+            // The rows themselves are not needed. Since Kotlin 2.5 the compiler reports an ignored result of toList(),
+            // so `val _ =` marks it as ignored on purpose (Kotlin docs, "Unused return value checker").
+            val _ = SuppliersTable.selectAll().where { SuppliersTable.id eq supplierId }.forUpdate().toList()
             SupplierOpeningHoursTable.deleteWhere { SupplierOpeningHoursTable.supplierId eq supplierId }
             SupplierOpeningHoursTable.batchInsert(openingHours) { hours ->
                 this[SupplierOpeningHoursTable.supplierId] = supplierId
