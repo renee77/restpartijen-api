@@ -13,7 +13,7 @@ product:
 settings:
   kotlin:
     # Pinned, like the server and the app. Must match server/, shared/ and android/module.yaml.
-    version: 2.4.20
+    version: 2.5.0
     # The models are @Serializable: both sides read and write them as JSON.
     serialization: enabled
     # A warning stops the build, so warnings cannot pile up (NFR-A2).

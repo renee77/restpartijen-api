@@ -3,7 +3,7 @@ product: android/app
 settings:
   kotlin:
     # Pinned, like the server. Must match shared/module.yaml.
-    version: 2.4.20
+    version: 2.5.0
     # A warning stops the build, so warnings cannot pile up (NFR-A2).
     allWarningsAsErrors: true
   android:
@@ -19,7 +19,7 @@ settings:
   compose:
     enabled: true
     # Must match shared/module.yaml, otherwise the modules use different Compose versions.
-    version: 1.12.2
+    version: 1.13.0
 
 dependencies:
   - //shared

@@ -8,8 +8,10 @@ rem Windows version of coverage-shared.sh; keep both in step.
 setlocal
 cd /d "%~dp0"
 
-set JACOCO_VERSION=0.8.15
-set TOOLS=build\coverage-tools
+rem Same version as the jacoco-maven-plugin in project.yaml and as coverage-shared.sh: raise them together.
+set JACOCO_VERSION=0.8.16
+rem One folder per version, so raising JACOCO_VERSION downloads the new jars instead of reusing the old ones.
+set TOOLS=build\coverage-tools\%JACOCO_VERSION%
 set EXEC=build\coverage\shared.exec
 set REPORT=build\coverage\shared
 set JAR=build\tasks\_shared_jarAndroidDebug\shared-jvm.jar
