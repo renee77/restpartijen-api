@@ -5,7 +5,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.serializer
 import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -49,5 +52,22 @@ class AppSavedStateConfigurationTest {
 
         // Assert
         assertEquals(everyRoute, restored.toList())
+    }
+
+    // The test above only checks the routes in everyRoute. This one fails when a route is added to the app but not to
+    // that list, so the list cannot fall behind unnoticed.
+    @OptIn(ExperimentalSerializationApi::class) // getPolymorphic and the element names of a descriptor.
+    @Test
+    fun everyRouteHoldsOneOfEveryAppRoute() {
+        // Arrange: the serial names of all subclasses of the sealed AppRoute, as its serializer lists them.
+        val namesOfAllRoutes = serializer<AppRoute>().descriptor.getElementDescriptor(1).elementNames.toSet()
+
+        // Act: the serial names under which appSavedStateConfiguration saves the routes in the list.
+        val namesInList = everyRoute.map { route ->
+            appSavedStateConfiguration.serializersModule.getPolymorphic(NavKey::class, route)?.descriptor?.serialName
+        }.toSet()
+
+        // Assert
+        assertEquals(namesOfAllRoutes, namesInList)
     }
 }
