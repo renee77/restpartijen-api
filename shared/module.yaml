@@ -72,3 +72,11 @@ test-dependencies:
   - $ktor.client.mock
   # Module.verify(): checks that Koin can build every definition (A-29).
   - $libs.koin.test
+  # Compose UI tests in common code: runComposeUiTest, finders and assertions (#186).
+  - $compose.uiTest
+
+test-dependencies@jvm:
+  # The desktop runtime (Skiko) for this OS: without it runComposeUiTest cannot draw on the JVM (#186).
+  - $compose.desktop.currentOs
+  # Dispatchers.Main on the JVM: kotlinx.coroutines has none there without a UI library such as Swing (#186).
+  - $libs.kotlinx.coroutines.swing
