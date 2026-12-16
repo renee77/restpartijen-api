@@ -7,7 +7,7 @@ import io.ktor.client.plugins.logging.Logger
  * class for all tests, so a change in Ktor's Logger interface is fixed in one place.
  *
  * The HttpClient logs a request as one message with several lines; each line is kept on its own, the way Ktor tests
- * its own log format (OkHttpFormatTest, Ktor 3.6.0).
+ * its own log format (OkHttpFormatTest, Ktor 3.6.2).
  */
 class RecordingLogger : Logger {
     val lines = mutableListOf<String>()

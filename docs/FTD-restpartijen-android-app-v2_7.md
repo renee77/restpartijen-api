@@ -4,7 +4,7 @@ tags: [ftd, scenario-project, kotlin-multiplatform, compose-multiplatform, andro
 status: actueel
 oorsprong: samenwerking-eva-en-claude
 aangemaakt: 2026-11-10
-gewijzigd: 2026-12-06
+gewijzigd: 2026-12-12
 gerelateerd:
   - "[[FTD-restpartijen-webapi-v3_0]]"
   - "[[besluiten-ftd-app]]"
@@ -601,6 +601,7 @@ GB-2 zet een antwoord van de API op één plek om naar app-gedrag:
 **Teksten van meldingen (besluit Eva, 12 nov; Stefan bouwde dit in GB-2, #105, PR #142).**
 - Elke melding is een eigen tekst uit `strings.xml`, in het Nederlands en het Engels. Twee talen is een toetsvoorwaarde (§1.3). De UI-laag kiest de tekst uit de resources (Android Developers, z.j.-n).
 - `toErrorMessage()` in `core.error` kiest de tekst op de status; `ApiError.Network` krijgt `error_network`. De namen staan in de tabel hierboven. De Nederlandse en Engelse teksten staan in `samenwerken/android/fouttekst-tabel.md` in de repository.
+- `canRetry()` in `core.error` beslist of een scherm de knop "Opnieuw" toont: alleen bij een netwerkfout en een `5xx` (#215). Wat er bij een andere status gebeurt, zoals inloggen bij `401` of verversen bij `409`, staat in de tabel hierboven.
 - Bij een fout met `field` hoort de tekst bij dat veld. `core.error` geeft dan één algemene tekst en geeft het veld door. Een scherm dat een eigen tekst voor een eigen veld wil, maakt die zelf. Zo hoeft `core` de formulieren van de features niet te kennen.
 - De `message` van de server is Engels. De app toont hem nooit; hij gaat alleen naar de log. Dat geldt ook bij `409` en bij een onbekende 4xx. De test `neverUsesTheServerMessage` in `ErrorMessageTest` bewijst dat.
 

@@ -71,7 +71,7 @@ fun createHttpClient(
             level = LogLevel.INFO
             format = LoggingFormat.OkHttp
             // Safety net: when headers are logged, the value of Authorization is hidden instead of the token.
-            // In the OkHttp format Ktor 3.6.0 prints it as ██ and ignores the placeholder argument. INFO logs
+            // In the OkHttp format Ktor 3.6.2 prints it as ██ and ignores the placeholder argument. INFO logs
             // no headers, so this only matters if someone later sets the level to HEADERS or ALL, the levels
             // that can leak the token (OkHttp logging-interceptor README).
             sanitizeHeader { header -> header == HttpHeaders.Authorization }
