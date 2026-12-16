@@ -1,0 +1,114 @@
+package nl.restpartijen.app.product.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.error.canRetry
+import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRetry
+import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.product.data.ProductRepository
+import shared.generated.resources.Res
+import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_login_required
+
+/**
+ * Holds the state of the list of My offer (US-03, FTD §5.2) and loads the offer of the logged-in supplier on creation
+ * and again for every other account, as it follows the session; [load] tries again, for example after a network
+ * error. Which state the screen gets for each answer is decided here, not in the screen (FTD §8.2). The supplier comes
+ * from the session (K-A4), never from the screen.
+ */
+class SupplierOfferViewModel(
+    private val repository: ProductRepository,
+    private val sessionStore: SessionStore,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow<SupplierOfferUiState>(SupplierOfferUiState.Loading)
+    val uiState: StateFlow<SupplierOfferUiState> = _uiState.asStateFlow()
+
+    private val loginRetry = LoginRetry(sessionStore, viewModelScope)
+
+    /** True while the screen has to open the login (step 2 of K-A3, FTD §8.5); the screen then calls [loginHandled]. */
+    val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
+
+    init {
+        viewModelScope.launch {
+            // Loads on opening and again for every other account, as the ViewModel of a tab lives as long as the app.
+            sessionStore.session
+                .map { session -> session?.let { it.role to it.supplierId } }
+                .distinctUntilChanged()
+                .collect { loadNow() }
+        }
+    }
+
+    /**
+     * Fetches the offer again and moves [uiState] through Loading to ShowOffer or Error. Called once by init and by
+     * the screen for "Opnieuw". An error of the API or the network becomes an Error state, never an exception (A-22).
+     */
+    fun load() {
+        // viewModelScope stops the loading when the ViewModel is cleared, so a closed screen gets no late answer.
+        viewModelScope.launch { loadNow() }
+    }
+
+    // A suspend function, so LoginRetry can run it as its action and see a second 401 inside it.
+    private suspend fun loadNow() {
+        // First, so a retry after an error shows Loading straight away instead of the old error.
+        _uiState.value = SupplierOfferUiState.Loading
+        val session = sessionStore.session.first()
+        if (session == null) {
+            // Step 1 of K-A3 (O-19): without a session there is no supplierId (K-A4). Only asks for the login: the
+            // session flow in init loads the offer once there is one, so the offer is not fetched twice.
+            loginRetry.require {}
+            return
+        }
+        // An admin also sees the tab, but has no offer; logging in again does not help (decision Eva, 13 Dec).
+        val supplierId = session.supplierId
+        if (supplierId == null) {
+            _uiState.value = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
+            return
+        }
+        val result = repository.getSupplierProducts(supplierId)
+        // Step 1 of K-A3: an expired token; after the login, load again. False means this already was the retry, so
+        // the 401 shows as an error below instead of asking again. GET /suppliers/{id}/products is public today, so the
+        // server does not send a 401 here (ProductRoutes); the branch stays so the screen keeps working with K-A3 as
+        // soon as the endpoint asks for a token, as the other screens do (security review, 15 Dec).
+        if (result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401) {
+            if (loginRetry.require { loadNow() }) return
+        }
+        // when is an expression: each branch gives the next state, so no answer can be left without one.
+        _uiState.value = when (result) {
+            is ApiResult.Success -> SupplierOfferUiState.ShowOffer(result.data)
+
+            is ApiResult.Failure -> SupplierOfferUiState.Error(
+                result.error.toErrorMessage(),
+                result.error.canRetry(),
+            )
+        }
+    }
+
+    /** Called by the screen once it has opened the login, so [loginRequired] is false again (§8.5). */
+    fun loginHandled() = loginRetry.loginHandled()
+
+    /**
+     * Called by the screen each time it is shown (step 4 of K-A3). Back from the login without a session, the waiting
+     * load is dropped and the screen gets error_login_required with "Opnieuw", which opens the login again.
+     */
+    fun onShown() {
+        loginRetry.onShown()
+        viewModelScope.launch {
+            // Back from the login without logging in: LoginRetry has dropped the load, so offer the way back in.
+            if (!loginRequired.value && sessionStore.session.first() == null) {
+                _uiState.value =
+                    SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
+            }
+        }
+    }
+}

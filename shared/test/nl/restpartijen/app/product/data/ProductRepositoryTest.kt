@@ -9,6 +9,7 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
 import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductStatus
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,4 +78,105 @@ class ProductRepositoryTest {
 
         assertFailsWith<JsonConvertException> { repository.lookup("8712345678901") }
     }
+
+    // US-03: My offer lists the products of the supplier with their current price in cents (FTD §5.2, §11.1). The
+    // API gives only LISTED and RESERVED products, so both appear, in the order of the API.
+    @Test
+    fun givesTheOfferOfASupplier() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            "[" + productJson(id = 1, name = "Goudse kaas", status = "LISTED", currentPrice = "2.49") + "," +
+                productJson(id = 2, name = "Volkorenbrood", status = "RESERVED", currentPrice = "1.5") + "]",
+        )
+
+        val result = repository.getSupplierProducts(7)
+
+        assertEquals(HttpMethod.Get, api.lastRequest?.method)
+        assertEquals("${testApiConfig.baseUrl}suppliers/7/products", api.lastRequest?.url.toString())
+        val expected = listOf(
+            supplierProduct(id = 1, name = "Goudse kaas", status = ProductStatus.LISTED, currentPriceCents = 249),
+            supplierProduct(id = 2, name = "Volkorenbrood", status = ProductStatus.RESERVED, currentPriceCents = 150),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // The price goes through eurosToCents, which rounds (FTD v3 B-25). As a Double, 0.29 × 100 is
+    // 28.999999999999996; cutting that off would give 28 cents instead of 29.
+    @Test
+    fun roundsThePriceToTheNearestCent() = runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(currentPrice = "0.29") + "]")
+
+        val result = repository.getSupplierProducts(7)
+
+        assertEquals(ApiResult.Success(listOf(supplierProduct(currentPriceCents = 29))), result)
+    }
+
+    // A supplier without products is no error: the API gives 200 with an empty list, and My offer shows that.
+    @Test
+    fun givesAnEmptyListForASupplierWithoutProducts() = runTest {
+        api.answers(HttpStatusCode.OK, "[]")
+
+        val result = repository.getSupplierProducts(7)
+
+        assertEquals(ApiResult.Success(emptyList()), result)
+    }
+
+    // An unknown supplier gives 404 (ProductService.getSupplierProducts). A Failure, not an exception (A-22).
+    @Test
+    fun givesAFailureForAnUnknownSupplier() = runTest {
+        api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Supplier not found"}""")
+
+        val result = repository.getSupplierProducts(99)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(404, "Supplier not found")), result)
+    }
+
+    // A reserved product past its best-before date comes without a current price (PricingService gives none, and
+    // ProductService only turns a LISTED one into EXPIRED). Its reservation has lapsed too: a reservation ends with the
+    // pickup window, which ends before the best-before date. Nobody can collect it any more, so My offer leaves it out,
+    // like the server does with an expired LISTED product (decision Eva, 15 Dec). Product 18 in the seed data.
+    @Test
+    fun leavesOutAProductWithoutACurrentPrice() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            "[" + productJson(id = 1, status = "LISTED", currentPrice = "2.49") + "," +
+                productJson(id = 18, status = "RESERVED", currentPrice = "null") + "]",
+        )
+
+        val result = repository.getSupplierProducts(7)
+
+        assertEquals(ApiResult.Success(listOf(supplierProduct(id = 1))), result)
+    }
+
+    // One product as the API sends it (ProductResponse in core). Only what a test varies is a parameter; the rest
+    // is fixed, and matches supplierProduct() below.
+    private fun productJson(
+        id: Long = 1,
+        name: String = "Goudse kaas",
+        status: String = "LISTED",
+        currentPrice: String = "2.49",
+    ) = """
+        {"id":$id,"supplierId":7,"category":"FRESH","name":"$name","barcode":"8712345678901",
+         "originalPrice":4.98,"bestBeforeAt":"2026-12-14T22:59:59Z","quantity":3,"status":"$status",
+         "pickupWindow":{"from":"2026-12-13T16:00:00Z","until":"2026-12-13T17:00:00Z"},
+         "allergens":["MILK"],"discountPercentage":50,"currentPrice":$currentPrice}
+    """.trimIndent()
+
+    // The model the repository should make of productJson() with the same values.
+    private fun supplierProduct(
+        id: Long = 1,
+        name: String = "Goudse kaas",
+        status: ProductStatus = ProductStatus.LISTED,
+        currentPriceCents: Long = 249,
+    ) = SupplierProduct(
+        id = id,
+        name = name,
+        currentPriceCents = currentPriceCents,
+        allergens = setOf(Allergen.MILK),
+        pickupFrom = "2026-12-13T16:00:00Z",
+        pickupUntil = "2026-12-13T17:00:00Z",
+        status = status,
+        quantity = 3,
+        bestBeforeAt = "2026-12-14T22:59:59Z",
+    )
 }

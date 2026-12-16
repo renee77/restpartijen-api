@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,11 +22,8 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
-import nl.restpartijen.app.TemporaryMyOffersScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
-import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOfferRoute
@@ -36,15 +32,13 @@ import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
+import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.security.ui.AuthScreen
-import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.LoginScreen
 import nl.restpartijen.app.security.ui.RegisterScreen
-import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -64,8 +58,6 @@ fun AppNavigation() {
     val tabs = visibleTabs(session?.role)
     // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose.
     LaunchedEffect(tabs) { navigator.showOnly(tabs) }
-    // save() and clear() are suspend functions, so the temporary login buttons start them in this scope.
-    val scope = rememberCoroutineScope()
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
@@ -99,18 +91,7 @@ fun AppNavigation() {
         }
 
         entry<MyOfferRoute> {
-            val authViewModel = koinViewModel<AuthViewModel>()
-            // TEMPORARY: test sessions, like the temporary login screen of Lonneke will make (A-32).
-            TemporaryMyOffersScreen(
-                onOpenLogin = { navigator.navigate(LoginRoute) },
-                onLoginAsCollector = {
-                    scope.launch { sessionStore.save(Session("test-token", Role.COLLECTOR, supplierId = null)) }
-                },
-                onLoginAsSupplier = {
-                    scope.launch { sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 1)) }
-                },
-                onLogout = authViewModel::logout,
-            )
+            SupplierOfferScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
         }
     }
 

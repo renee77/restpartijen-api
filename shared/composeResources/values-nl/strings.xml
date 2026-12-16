@@ -55,4 +55,20 @@
     <string name="product_detail_discount">Korting</string>
     <string name="product_detail_current_price">Actuele prijs</string>
     <string name="product_detail_expired">Deze partij is niet meer beschikbaar.</string>
+    <!-- Mijn aanbod (product, US-03). -->
+    <!-- %1$s is het aantal, %2$s de actuele prijs uit formatPrice. De prijs geldt voor de hele partij (Web-API-FTD
+         W-17; besluit Eva, 13 dec), maar op de kaart staat dat niet: de regel blijft kort, zoals in het ontwerp, en
+         het detailscherm legt het uit (besluit Eva, 15 dec). "Aantal" en geen "stuks", omdat een eenheid ook een pak
+         of zak kan zijn. -->
+    <string name="supplier_offer_quantity_price">Aantal: %1$s · nu %2$s</string>
+    <!-- %1$s is het afhaalvenster uit formatPickupWindow, met dag en tijd van begin en eind, zoals "za 12 dec 9.00 –
+         ma 14 dec 18.00". Het venster staat op een eigen regel (\n), zodat het niet midden in een tijd afbreekt
+         (besluit Eva, 15 dec). -->
+    <string name="supplier_offer_pickup_window">Afhalen tussen:\n%1$s</string>
+    <!-- Het statuslabel op een kaart. Mijn aanbod krijgt alleen LISTED en RESERVED van de API; een gereserveerde
+         partij is niet te wijzigen (FTD §5.2). -->
+    <string name="supplier_offer_status_listed">Beschikbaar</string>
+    <string name="supplier_offer_status_reserved">Gereserveerd</string>
+    <!-- Bij een leeg aanbod: de API gaf een lege lijst, geen fout. -->
+    <string name="supplier_offer_empty">Je hebt nog geen partijen in je aanbod.</string>
 </resources>
