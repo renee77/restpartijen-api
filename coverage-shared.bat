@@ -8,7 +8,7 @@ rem Windows version of coverage-shared.sh; keep both in step.
 setlocal
 cd /d "%~dp0"
 
-set JACOCO_VERSION=0.8.15
+set JACOCO_VERSION=0.8.16
 set TOOLS=build\coverage-tools
 set EXEC=build\coverage\shared.exec
 set REPORT=build\coverage\shared

@@ -7,7 +7,7 @@
 set -e
 cd "$(dirname "$0")"
 
-JACOCO_VERSION=0.8.15
+JACOCO_VERSION=0.8.16
 TOOLS=build/coverage-tools
 EXEC=build/coverage/shared.exec
 REPORT=build/coverage/shared
