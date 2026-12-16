@@ -71,7 +71,7 @@ class TemporaryReserveViewModel(private val sessionStore: SessionStore) : ViewMo
     }
 
     // A suspend function, and require() gets it as the action: a second 401 inside the retry then reaches require()
-    // while the retry runs, so require() can give up instead of trying forever.
+    // in the retry's own coroutine, so require() can give up instead of trying forever.
     private suspend fun reserveNow(productId: Long) {
         val result = fakeReserve()
         when {
