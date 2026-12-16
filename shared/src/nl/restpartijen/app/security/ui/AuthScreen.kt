@@ -154,7 +154,9 @@ fun AuthContent(
                 isError = uiState == AuthUiState.InvalidCredentials,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                visualTransformation = PasswordVisualTransformation(),
+                // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the
+                // move to SecureTextField (#225).
+                visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
             )
 
             PrimaryButton(
@@ -231,7 +233,9 @@ internal fun LabeledField(
     isError: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the move to
+    // SecureTextField (#225).
+    @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None,
     errorText: String? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
