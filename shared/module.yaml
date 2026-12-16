@@ -1,6 +1,7 @@
 product:
   type: kmp/lib
-  platforms: [ android ]
+  # jvm runs the headless Compose UI tests without an emulator (#186).
+  platforms: [ jvm, android ]
 
 settings:
   kotlin:

@@ -1,6 +1,5 @@
 package nl.restpartijen.app.core.route
 
-import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 /**
@@ -9,4 +8,4 @@ import kotlinx.serialization.Serializable
  * product puts a [ProductDetailRoute] on top (K-A1).
  */
 @Serializable // Lets Navigation 3 save the back stack, so it survives rotation.
-data object DiscoverRoute : NavKey
+data object DiscoverRoute : AppRoute

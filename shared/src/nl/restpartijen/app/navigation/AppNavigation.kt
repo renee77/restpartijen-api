@@ -53,7 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AppNavigation() {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
-    val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(it.root) }
+    val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
