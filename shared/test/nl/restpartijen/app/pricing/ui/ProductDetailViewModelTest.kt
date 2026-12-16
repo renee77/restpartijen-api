@@ -9,14 +9,21 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.assertErrorMessage
+import nl.restpartijen.app.core.model.Reservation
+import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.reservation.ReservationRepository
+import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.pricing.data.ProductDetail
 import nl.restpartijen.app.pricing.data.ProductDetailRepository
 import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
 import shared.generated.resources.Res
 import shared.generated.resources.common_error
+import shared.generated.resources.error_conflict
 import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import shared.generated.resources.error_server
@@ -25,11 +32,21 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-// The ViewModel test of Productdetail (US-07): the ViewModel with a fake repository, so the test only checks what the
-// ViewModel adds: which state the screen gets for each answer. The texts come from toErrorMessage() (FTD §11.2).
+// The ViewModel test of Productdetail (US-07, US-05): the ViewModel with fake repositories, so the test only checks
+// what the ViewModel adds: which state the screen gets for each answer. The texts come from toErrorMessage()
+// (FTD §11.2).
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProductDetailViewModelTest {
+    private val session = Session("test-token", Role.COLLECTOR, supplierId = null)
+    private val reservation = Reservation(1, 42, 175, "2026-12-17T18:00:00Z")
+    private val success = ApiResult.Success(reservation)
+    private val conflict = ApiResult.Failure(ApiError.Http(409, "Conflict"))
+    private val unauthorized = ApiResult.Failure(ApiError.Http(401, "Unauthorized"))
+
     @BeforeTest
     fun setMainDispatcher() {
         // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
@@ -47,8 +64,13 @@ class ProductDetailViewModelTest {
         currentPriceCents: Long? = 175,
     ) = ProductDetail("Brood", 250, discountPercentage, currentPriceCents, status)
 
-    private fun viewModelFor(result: ApiResult<ProductDetail>) =
-        ProductDetailViewModel(42, FakeProductDetailRepository(result))
+    private fun viewModelWith(
+        repository: ProductDetailRepository = FakeProductDetailRepository(ApiResult.Success(product())),
+        reservations: ReservationRepository = SequenceReservationRepository(success),
+        store: FakeSessionStore = FakeSessionStore(),
+    ) = ProductDetailViewModel(42, repository, reservations, store)
+
+    private fun viewModelFor(result: ApiResult<ProductDetail>) = viewModelWith(FakeProductDetailRepository(result))
 
     private fun assertError(expected: ErrorMessage, canRetry: Boolean, actual: ProductDetailUiState) {
         val error = assertIs<ProductDetailUiState.Error>(actual)
@@ -129,7 +151,7 @@ class ProductDetailViewModelTest {
     @Test
     fun showsTheProductAfterTryingAgain() = runTest {
         val repository = FakeProductDetailRepository(ApiResult.Failure(ApiError.Network))
-        val viewModel = ProductDetailViewModel(42, repository)
+        val viewModel = viewModelWith(repository)
         assertIs<ProductDetailUiState.Error>(viewModel.uiState.value)
 
         repository.result = ApiResult.Success(product())
@@ -141,7 +163,7 @@ class ProductDetailViewModelTest {
     @Test
     fun showsLoadingWhileTheProductIsLoading() = runTest {
         val repository = GatedProductDetailRepository(product())
-        val viewModel = ProductDetailViewModel(42, repository)
+        val viewModel = viewModelWith(repository)
 
         assertEquals(ProductDetailUiState.Loading, viewModel.uiState.value)
 
@@ -155,9 +177,112 @@ class ProductDetailViewModelTest {
     fun asksTheRepositoryForTheProductOfTheRoute() = runTest {
         val repository = FakeProductDetailRepository(ApiResult.Success(product()))
 
-        ProductDetailViewModel(42, repository)
+        viewModelWith(repository)
 
         assertEquals(listOf(42L), repository.requested)
+    }
+
+    // US-05: after a 201 the screen gets the reservation with its fixed price.
+    @Test
+    fun showsTheReservationAfterReserving() = runTest {
+        val viewModel = viewModelWith()
+
+        viewModel.reserve()
+
+        assertEquals(reservation, viewModel.reservation.value)
+    }
+
+    @Test
+    fun showsAMessageWhenTheProductIsNoLongerAvailable() = runTest {
+        val viewModel = viewModelWith(reservations = SequenceReservationRepository(conflict))
+
+        viewModel.reserve()
+
+        val message = assertNotNull(viewModel.reserveError.value)
+        assertErrorMessage(ErrorMessage(Res.string.error_conflict), message)
+    }
+
+    @Test
+    fun reloadsTheProductAfterAConflict() = runTest {
+        val repository = FakeProductDetailRepository(ApiResult.Success(product()))
+        val viewModel = viewModelWith(repository, SequenceReservationRepository(conflict))
+
+        viewModel.reserve()
+
+        assertEquals(listOf(42L, 42L), repository.requested)
+    }
+
+    @Test
+    fun showsAnErrorWhenReservingFails() = runTest {
+        val failure = ApiResult.Failure(ApiError.Network)
+        val viewModel = viewModelWith(reservations = SequenceReservationRepository(failure))
+
+        viewModel.reserve()
+
+        val message = assertNotNull(viewModel.reserveError.value)
+        assertErrorMessage(ErrorMessage(Res.string.error_network), message)
+    }
+
+    @Test
+    fun asksForALoginAfterA401WithoutSession() = runTest {
+        val viewModel = viewModelWith(reservations = SequenceReservationRepository(unauthorized))
+
+        viewModel.reserve()
+
+        assertTrue(viewModel.loginRequired.value)
+    }
+
+    @Test
+    fun reservesAfterLoggingIn() = runTest {
+        val store = FakeSessionStore()
+        val viewModel = viewModelWith(
+            reservations = SequenceReservationRepository(unauthorized, success),
+            store = store,
+        )
+
+        viewModel.reserve()
+        viewModel.loginHandled()
+        store.save(session)
+
+        assertEquals(reservation, viewModel.reservation.value)
+    }
+
+    @Test
+    fun retriesOnceAfterA401WithSession() = runTest {
+        val reservations = SequenceReservationRepository(unauthorized, success)
+        val viewModel = viewModelWith(reservations = reservations, store = FakeSessionStore(session))
+
+        viewModel.reserve()
+
+        assertEquals(2, reservations.calls)
+        assertEquals(reservation, viewModel.reservation.value)
+    }
+
+    @Test
+    fun showsAnErrorWhenTheRetryAlsoGets401() = runTest {
+        val reservations = SequenceReservationRepository(unauthorized)
+        val viewModel = viewModelWith(reservations = reservations, store = FakeSessionStore(session))
+
+        viewModel.reserve()
+
+        assertEquals(2, reservations.calls)
+        val message = assertNotNull(viewModel.reserveError.value)
+        assertErrorMessage(ErrorMessage(Res.string.error_login_required), message)
+    }
+
+    @Test
+    fun doesNotReserveWhenTheUserGoesBackFromLogin() = runTest {
+        val store = FakeSessionStore()
+        val reservations = SequenceReservationRepository(unauthorized, success)
+        val viewModel = viewModelWith(reservations = reservations, store = store)
+
+        viewModel.reserve()
+        viewModel.loginHandled()
+        viewModel.onShown()
+        store.save(session)
+
+        assertEquals(1, reservations.calls)
+        assertNull(viewModel.reservation.value)
     }
 }
 
@@ -183,4 +308,13 @@ private class GatedProductDetailRepository(private val product: ProductDetail) :
     fun release() {
         gate.complete(Unit)
     }
+}
+
+/** Gives the [results] one by one, repeats the last one and counts the calls. */
+private class SequenceReservationRepository(private vararg val results: ApiResult<Reservation>) :
+    ReservationRepository {
+    var calls = 0
+        private set
+
+    override suspend fun reserve(productId: Long): ApiResult<Reservation> = results[minOf(calls++, results.lastIndex)]
 }

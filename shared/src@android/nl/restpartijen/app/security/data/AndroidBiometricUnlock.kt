@@ -47,6 +47,12 @@ private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val KEY_SIZE_BITS = 256
 private const val GCM_TAG_BITS = 128
+/**
+ * After this many fingers that do not match, the app closes the question and the user logs in with the password.
+ * Android's own lockout comes after five, asks for the pin of the device and never reaches the app as an answer (seen
+ * on the emulator), so the app does not wait for it.
+ */
+private const val MAX_MISMATCHES = 3
 
 /** What is encrypted: the token and the supplier id. The role needs no protection (decision), so it stays outside. */
 @Serializable
@@ -163,8 +169,11 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine<Answer> { continuation ->
                 val executor = ContextCompat.getMainExecutor(activity)
+                var mismatches = 0
                 lateinit var prompt: BiometricPrompt
 
+                // Only the first answer counts: closing the question ourselves also gives an error from the system, and
+                // resuming a coroutine twice is an error.
                 fun answer(result: Answer) {
                     if (continuation.isActive) continuation.resume(result)
                 }
@@ -175,7 +184,15 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
                         answer(if (used != null) Answer.Succeeded(used) else Answer.Error)
                     }
 
-                    override fun onAuthenticationFailed() = Unit
+                    // A finger that does not match leaves the question open, so the user can try again. After a few
+                    // the app closes it and asks for the password.
+                    override fun onAuthenticationFailed() {
+                        mismatches++
+                        if (mismatches >= MAX_MISMATCHES) {
+                            answer(Answer.NotRecognised)
+                            prompt.cancelAuthentication()
+                        }
+                    }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                         answer(errorCode.toAnswer())
