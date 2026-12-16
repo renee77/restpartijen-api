@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
@@ -78,8 +78,10 @@ fun SupplierOfferScreen(onLoginRequired: () -> Unit) {
  */
 @Composable
 fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
-    // Price and pickup window follow the language of the device, like the texts from strings.xml.
-    val languageTag = Locale.current.toLanguageTag()
+    // Price and pickup window follow the language of the device, like the texts from strings.xml. LocalLocale is
+    // state, so a change of language while the screen is open redraws them (Locale.current is deprecated for not
+    // noticing that since Compose 1.13).
+    val languageTag = LocalLocale.current.toLanguageTag()
 
     Scaffold { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
