@@ -6,4 +6,5 @@ modules:
 
 mavenPlugins:
   # Measures test coverage (NFR-03); the toolchain has no built-in coverage.
+  # Same version as JACOCO_VERSION in coverage-shared.sh and coverage-shared.bat: raise them together.
   - org.jacoco:jacoco-maven-plugin:0.8.16

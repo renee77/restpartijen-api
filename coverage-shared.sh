@@ -7,8 +7,10 @@
 set -e
 cd "$(dirname "$0")"
 
+# Same version as the jacoco-maven-plugin in project.yaml and as coverage-shared.bat: raise them together.
 JACOCO_VERSION=0.8.16
-TOOLS=build/coverage-tools
+# One folder per version, so raising JACOCO_VERSION downloads the new jars instead of reusing the old ones.
+TOOLS=build/coverage-tools/$JACOCO_VERSION
 EXEC=build/coverage/shared.exec
 REPORT=build/coverage/shared
 JAR=build/tasks/_shared_jarAndroidDebug/shared-jvm.jar
