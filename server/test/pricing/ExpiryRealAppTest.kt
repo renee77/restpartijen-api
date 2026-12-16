@@ -80,10 +80,12 @@ class ExpiryRealAppTest {
         startApp()
         val token = loginAs("admin@mail.com")
 
-        // First run: 200 with a report. The numbers depend on the shared database, so only the shape is checked.
+        // First run: 200 with a report. The numbers depend on the shared database, so only the shape is checked:
+        // decodeFromString fails the test if the body is no report. The report itself is not needed, so `val _ =`
+        // marks the result as ignored on purpose (Kotlin 2.5, "Unused return value checker").
         val first = client.post("/api/v1/admin/maintenance/expire") { bearerAuth(token) }
         assertEquals(HttpStatusCode.OK, first.status)
-        Json.decodeFromString<MaintenanceReport>(first.bodyAsText())
+        val _ = Json.decodeFromString<MaintenanceReport>(first.bodyAsText())
 
         // Second run right after: nothing is left to do, whatever the first run did (idempotent, §5.8)
         val second = client.post("/api/v1/admin/maintenance/expire") { bearerAuth(token) }
