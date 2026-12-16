@@ -17,6 +17,7 @@ import nl.restpartijen.core.security.dto.LoginRequest
 import nl.restpartijen.core.security.dto.LoginResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The expire endpoint on the real application, as kotlin run starts it: real module(), seed data
@@ -80,10 +81,13 @@ class ExpiryRealAppTest {
         startApp()
         val token = loginAs("admin@mail.com")
 
-        // First run: 200 with a report. The numbers depend on the shared database, so only the shape is checked.
+        // First run: 200 with a report. The numbers depend on the shared database, so the test checks that the body
+        // is a report with two counts, not their values. decodeFromString fails the test if the body is no report.
         val first = client.post("/api/v1/admin/maintenance/expire") { bearerAuth(token) }
         assertEquals(HttpStatusCode.OK, first.status)
-        Json.decodeFromString<MaintenanceReport>(first.bodyAsText())
+        val firstReport = Json.decodeFromString<MaintenanceReport>(first.bodyAsText())
+        assertTrue(firstReport.lapsedReservations >= 0, "lapsedReservations is a count")
+        assertTrue(firstReport.expiredProducts >= 0, "expiredProducts is a count")
 
         // Second run right after: nothing is left to do, whatever the first run did (idempotent, §5.8)
         val second = client.post("/api/v1/admin/maintenance/expire") { bearerAuth(token) }

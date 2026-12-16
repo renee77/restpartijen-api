@@ -97,6 +97,9 @@ private fun ExpiredProduct(product: ProductDetailUiState.Expired) {
 
 @Composable
 private fun AvailableProduct(product: ProductDetailUiState.Available) {
+    // Locale.current is deprecated since Compose 1.13: it does not notice a change of language while the screen is
+    // open. Suppressed until the move to LocalLocale.
+    @Suppress("DEPRECATION")
     val languageTag = Locale.current.toLanguageTag()
 
     Column(

@@ -179,7 +179,9 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
                 errorText = passwordError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
-                visualTransformation = PasswordVisualTransformation(),
+                // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the
+                // move to SecureTextField.
+                visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
             )
 
             PrimaryButton(

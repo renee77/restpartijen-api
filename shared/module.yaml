@@ -5,7 +5,7 @@ product:
 settings:
   kotlin:
     # Pinned, like the server. Must match android/module.yaml.
-    version: 2.4.20
+    version: 2.5.0
     # Compiler plugin + runtime for @Serializable. Navigation 3 needs it to save the back stack
     # (routes are @Serializable). The JSON format is a dependency below ($kotlin.serialization.json).
     serialization: enabled
@@ -14,7 +14,7 @@ settings:
   compose:
     enabled: true
     # Must match android/module.yaml, otherwise the modules use different Compose versions.
-    version: 1.12.2
+    version: 1.13.0
   android:
     # kotlinx-datetime uses java.time on Android, which exists only from API 26; minSdk is 24 (NFR-A6).
     # Desugaring bundles a backport, so formatPickupWindow also works on Android 7. A library that enables it
@@ -25,7 +25,7 @@ settings:
       # Turns on the $ktor catalog and the Ktor BOM, so the client artifacts get their version from it.
       # Same version as server/module.yaml.
       enabled: true
-      version: 3.6.0
+      version: 3.6.2
 
 dependencies:
   # The enums and models that the server uses too (#154).
