@@ -3,6 +3,7 @@ package nl.restpartijen.app.core.route
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,9 +11,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.session.SessionStore
+import kotlin.coroutines.CoroutineContext
 
 /**
- * K-A3 for one ViewModel (A-27, FTD §8.5): handles a 401 for an action, such as `{ reserve(42) }`. The ViewModel
+ * K-A3 for one ViewModel (A-27, FTD §8.5): handles a 401 for an action, such as `{ reserveNow(42) }`. The ViewModel
  * creates it with its viewModelScope and puts [loginRequired] in its UiState.
  *
  * 1. The ViewModel gets a 401 and calls [require] with the action.
@@ -26,6 +28,10 @@ import nl.restpartijen.app.core.session.SessionStore
  * reaches the ViewModel, but only if the request carried the token of the current session (A-30). Then no login is
  * needed, and the action runs once more at once, with the current token. That is safe: the server refused the first
  * request, so nothing was done twice.
+ *
+ * The direct retry is limited per action: a 401 inside it gives up, while another action keeps its own retry. That
+ * works only if the action is the suspend work itself, such as `{ reserveNow(42) }`, and not a function that launches
+ * a coroutine of its own, such as `{ reserve(42) }`: the 401 then arrives outside the retry, so it is retried again.
  */
 class LoginRetry(private val sessionStore: SessionStore, private val scope: CoroutineScope) {
     private val required = MutableStateFlow(false)
@@ -41,30 +47,39 @@ class LoginRetry(private val sessionStore: SessionStore, private val scope: Coro
     // is not a "back" (it can be a rotation), so onShown must not drop anything.
     private var loginOpened = false
 
-    // True while an action runs as the direct retry. A 401 inside it gives up instead of retrying again: if the app
-    // never sends the token to our API (a wrong host or protocol, A-30), the plugin never clears the session, and
-    // without this limit the action would run forever.
-    private var retrying = false
-
     /**
      * Handles a 401 for [action]: asks for a login without a session, or runs the action once more with one. A new
-     * call replaces an action that still waits for a login.
+     * call replaces an action that still waits for a login. Call it from the coroutine that got the 401, so it can
+     * tell whether that coroutine is the direct retry.
      *
-     * @return false if [action] was already the direct retry and got a 401 again. Nothing more happens, so the
-     *   ViewModel shows an error instead.
+     * @return false if this call comes from the direct retry of an action that got a 401 again while there still is a
+     *   session. Nothing more happens, so the ViewModel shows an error instead. Without a session the token really
+     *   expired, so the user is asked to log in as usual.
      */
-    fun require(action: suspend () -> Unit): Boolean {
-        if (retrying) return false
+    suspend fun require(action: suspend () -> Unit): Boolean {
+        // A 401 inside the direct retry gives up instead of retrying again: if the app never sends the token to our API
+        // (a wrong host or protocol, A-30), the plugin never clears the session, and without this limit the action
+        // would run forever. Only this coroutine of this instance counts, so another action still gets its own retry
+        // (#151, S-02). A cleared session cannot loop: the login waits for a new one.
+        val inDirectRetry = currentCoroutineContext()[DirectRetry] === directRetry
+        if (inDirectRetry && sessionStore.session.first() != null) return false
 
         waiting?.cancel()
         loginOpened = false
-        // UNDISPATCHED: reads the session in this call, so the decision is about the moment of the 401.
+        // The replaced action may have asked for a login that is no longer needed; without a session, the new one asks
+        // again below.
+        required.value = false
+        // UNDISPATCHED: starts deciding in this call. With a session store that answers at once (a StateFlow), the
+        // decision is about the moment of the 401; a store that has to read first decides a little later.
         waiting = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (sessionStore.session.first() != null) {
                 retryOnce(action)
             } else {
                 required.value = true
                 sessionStore.session.filterNotNull().first()
+                // The session can arrive before the screen called loginHandled(); otherwise a needless login would
+                // open later (#151, S-03).
+                required.value = false
                 scope.launch(start = CoroutineStart.UNDISPATCHED) { action() }
             }
         }
@@ -86,15 +101,20 @@ class LoginRetry(private val sessionStore: SessionStore, private val scope: Coro
         }
     }
 
-    // Runs the action once more; a 401 inside it makes require() return false (see retrying).
+    // Runs the action once more, in a coroutine marked as the direct retry: a 401 inside it, with the session still
+    // there, makes require() return false.
     private fun retryOnce(action: suspend () -> Unit) {
-        retrying = true
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                action()
-            } finally {
-                retrying = false
-            }
-        }
+        scope.launch(directRetry, start = CoroutineStart.UNDISPATCHED) { action() }
+    }
+
+    // This instance's mark, so the direct retry of another LoginRetry is not taken for its own.
+    private val directRetry = DirectRetry()
+
+    // Marks the coroutine of a direct retry. A coroutine that the action starts in it inherits the mark; one started in
+    // another scope, such as viewModelScope, does not.
+    private class DirectRetry : CoroutineContext.Element {
+        override val key: CoroutineContext.Key<*> get() = DirectRetry
+
+        companion object : CoroutineContext.Key<DirectRetry>
     }
 }

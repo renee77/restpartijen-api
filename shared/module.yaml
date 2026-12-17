@@ -1,6 +1,7 @@
 product:
   type: kmp/lib
-  platforms: [ android ]
+  # jvm runs the headless Compose UI tests without an emulator (#186).
+  platforms: [ jvm, android ]
 
 settings:
   kotlin:
@@ -39,8 +40,6 @@ dependencies:
   - $libs.koin.compose.viewmodel
   # collectAsStateWithLifecycle()
   - $libs.lifecycle.runtime.compose
-  # Activity Result API (rememberLauncherForActivityResult) for the permission gate in core/permission.
-  - $libs.androidx.activity.compose
   # Navigation 3: NavKey for the routes and NavDisplay (GB-2).
   - $libs.navigation3.ui
   # DataStore with Tink: the encrypted session file (GB-3, L1, A-13).
@@ -61,6 +60,11 @@ dependencies:
   # JSON format for kotlinx.serialization: reads the API's JSON.
   - $kotlin.serialization.json
 
+dependencies@android:
+  # Activity Result API (rememberLauncherForActivityResult) for the permission gate in core/permission.
+  # Only src@android uses it, so the jvm build does not get an Android library it never calls.
+  - $libs.androidx.activity.compose
+
 test-dependencies:
   # runTest and a test Main dispatcher, so viewModelScope works in a plain JVM test.
   - $libs.kotlinx.coroutines.test
@@ -68,3 +72,8 @@ test-dependencies:
   - $ktor.client.mock
   # Module.verify(): checks that Koin can build every definition (A-29).
   - $libs.koin.test
+  # Compose UI tests: runComposeUiTest, finders and assertions (#186). Nothing more is needed on the JVM: the Skiko
+  # runtime already comes with foundation and material3, and the UI tests draw stateless screens without a
+  # ViewModel, so they need no Dispatchers.Main (A-17).
+  - $compose.uiTest
+

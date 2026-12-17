@@ -4,6 +4,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 
@@ -33,8 +34,11 @@ class TabNavigator(
         currentTab = tab
     }
 
-    /** Opens [route] on top of the current tab. */
-    fun navigate(route: NavKey) {
+    /**
+     * Opens [route] on top of the current tab. It takes an [AppRoute], not any NavKey: a NavKey outside AppRoute would
+     * compile, but crash the app as soon as it saves the back stack (appSavedStateConfiguration does not know it).
+     */
+    fun navigate(route: AppRoute) {
         backStacks.getValue(currentTab).add(route)
     }
 
