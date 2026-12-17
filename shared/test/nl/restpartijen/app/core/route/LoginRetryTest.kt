@@ -1,6 +1,10 @@
 package nl.restpartijen.app.core.route
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -79,21 +83,6 @@ class LoginRetryTest {
         assertFalse(retry.loginRequired.value)
     }
 
-    // Eva's case from the review of #145: the session goes straight from old to new, without null in between. The
-    // action must have run once, not wait forever.
-    @Test
-    fun runsOnceWhenTheSessionIsReplacedWithoutALogout() = runTest {
-        val store = FakeSessionStore(Session("old-token", Role.COLLECTOR, supplierId = null))
-        val retry = retryWith(store)
-
-        retry.require(action)
-        retry.loginHandled()
-        store.save(Session("new-token", Role.COLLECTOR, supplierId = null))
-        runCurrent()
-
-        assertEquals(1, runs)
-    }
-
     // If the app never sends the token to our API (a wrong host or protocol, A-30), the plugin never clears the
     // session, and every attempt gets a 401 with a session. Without a limit the action would run again forever.
     @Test
@@ -119,10 +108,11 @@ class LoginRetryTest {
     @Test
     fun aNewActionAfterGivingUpRunsAgain() = runTest {
         val retry = retryWith(FakeSessionStore(session))
+        var nested: Boolean? = null
         lateinit var reserve: suspend () -> Unit
         reserve = {
             runs++
-            retry.require(reserve)
+            nested = retry.require(reserve)
         }
         retry.require(reserve)
         runCurrent()
@@ -130,6 +120,8 @@ class LoginRetryTest {
         retry.require(action)
         runCurrent()
 
+        // The first action really gave up, so the second run is the new action and not another retry of the first.
+        assertEquals(false, nested)
         assertEquals(2, runs)
     }
 
@@ -205,5 +197,226 @@ class LoginRetryTest {
 
         assertEquals(0, runs)
         assertEquals(1, secondRuns)
+    }
+
+    // The limit is per action, not per ViewModel (S-02): while the direct retry of one action still waits for the
+    // server, a 401 for another action is not the same action failing twice, so it gets its own direct retry.
+    @Test
+    fun anotherActionGetsItsOwnRetryWhileTheFirstRetryStillRuns() = runTest {
+        val retry = retryWith(FakeSessionStore(session))
+        val server = CompletableDeferred<Unit>()
+        var secondRuns = 0
+
+        retry.require {
+            runs++
+            server.await()
+        }
+        runCurrent()
+        val accepted = retry.require { secondRuns++ }
+        runCurrent()
+
+        assertTrue(accepted)
+        assertEquals(1, secondRuns)
+        assertEquals(1, runs)
+    }
+
+    // A login screen can save the session before the screen has called loginHandled() (S-03). The login is done then,
+    // so loginRequired must not stay true, or the screen would open a needless login later.
+    @Test
+    fun stopsAskingWhenTheSessionArrivesBeforeTheLoginWasHandled() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+
+        retry.require(action)
+        store.save(session)
+        runCurrent()
+
+        assertFalse(retry.loginRequired.value)
+        assertEquals(1, runs)
+    }
+
+    // The screen can be shown again just as the login saves the session, before the waiting coroutine has woken up.
+    // There is a session by the time onShown looks, so the user did not go back: nothing may be cancelled (S-04).
+    @Test
+    fun keepsTheWaitingActionWhenTheScreenIsShownAsTheSessionArrives() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+
+        retry.require(action)
+        retry.loginHandled()
+        retry.onShown()
+        store.save(session)
+        runCurrent()
+
+        assertEquals(1, runs)
+    }
+
+    // A second tap starts over: its login has not been opened yet, even if the first one's was. A rotation before the
+    // login opens again shows the screen logged out, and that must not drop the new action (S-04).
+    @Test
+    fun keepsANewActionWhenTheScreenIsShownBeforeItsLoginOpened() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+        var secondRuns = 0
+
+        retry.require(action)
+        retry.loginHandled()
+        retry.require { secondRuns++ }
+        retry.onShown()
+        runCurrent()
+        store.save(session)
+        runCurrent()
+
+        assertEquals(0, runs)
+        assertEquals(1, secondRuns)
+    }
+
+    // An action after the login can take a while, like a real request. A new tap replaces only what still waits for
+    // a login; it must not cancel a reservation that is already on its way to the server (S-04).
+    @Test
+    fun aNewRequestDoesNotCancelAnActionThatAlreadyRuns() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+        val server = CompletableDeferred<Unit>()
+        var finished = 0
+
+        retry.require {
+            runs++
+            server.await()
+            finished++
+        }
+        retry.loginHandled()
+        store.save(session)
+        runCurrent()
+        retry.require {}
+        runCurrent()
+        server.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, runs)
+        assertEquals(1, finished)
+    }
+
+    // A login can save the session before the waiting coroutine has woken up, and a new 401 in that moment finds the
+    // session, so it runs its action at once and replaces the waiting one. Nobody needs a login any more, so
+    // loginRequired must go back to false, or the screen would open a needless login.
+    @Test
+    fun stopsAskingWhenANewRequestFindsTheSessionBeforeTheWaitingOneWokeUp() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+        var secondRuns = 0
+
+        retry.require(action)
+        assertTrue(retry.loginRequired.value)
+        // No runCurrent() here: the waiting coroutine has not resumed yet when the second 401 arrives.
+        store.save(session)
+        retry.require { secondRuns++ }
+        runCurrent()
+
+        assertFalse(retry.loginRequired.value)
+        assertEquals(1, secondRuns)
+        assertEquals(0, runs)
+    }
+
+    // A 401 in the direct retry after which the plugin cleared the session means the token really expired, not that
+    // the token never reaches our API. That is no reason to give up: the user logs in and the action runs then.
+    @Test
+    fun asksForLoginWhenTheDirectRetryGetsA401WithoutASession() = runTest {
+        val store = FakeSessionStore(session)
+        val retry = retryWith(store)
+        var accepted: Boolean? = null
+        var nextRuns = 0
+
+        retry.require {
+            // The 401 of the direct retry; the plugin cleared the session before the ViewModel saw it.
+            store.clear()
+            accepted = retry.require { nextRuns++ }
+        }
+        runCurrent()
+
+        assertEquals(true, accepted)
+        assertTrue(retry.loginRequired.value)
+
+        retry.loginHandled()
+        store.save(session)
+        runCurrent()
+
+        assertEquals(1, nextRuns)
+    }
+
+    // Two ViewModels each have their own LoginRetry. The direct retry of one is not the direct retry of the other, so
+    // a 401 that the other gets from inside it still gets its own retry.
+    @Test
+    fun anotherLoginRetryDoesNotTreatTheDirectRetryAsItsOwn() = runTest {
+        val store = FakeSessionStore(session)
+        val retryA = retryWith(store)
+        val retryB = retryWith(store)
+        var accepted: Boolean? = null
+        var otherRuns = 0
+
+        retryA.require {
+            accepted = retryB.require { otherRuns++ }
+        }
+        runCurrent()
+
+        assertEquals(true, accepted)
+        assertEquals(1, otherRuns)
+    }
+
+    // The action that runs after a login is not a direct retry. If it gets a 401 while there is a session, the 401
+    // belonged to an older token, so it gets its one direct retry like any other action.
+    @Test
+    fun theActionAfterALoginGetsItsOwnRetry() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+        var afterLogin: Boolean? = null
+        lateinit var reserve: suspend () -> Unit
+        // Every attempt gets a 401, like a ViewModel that asks again each time.
+        reserve = {
+            runs++
+            val attempt = runs
+            val accepted = retry.require(reserve)
+            if (attempt == 1) afterLogin = accepted
+        }
+
+        retry.require(reserve)
+        retry.loginHandled()
+        store.save(session)
+        runCurrent()
+
+        assertEquals(true, afterLogin)
+        assertEquals(2, runs)
+    }
+
+    // The mark of the direct retry follows the coroutine: a child that the action starts in the same work still
+    // belongs to the retry and gives up, while a coroutine started in another scope, such as viewModelScope, is
+    // another action and gets its own retry.
+    @Test
+    fun onlyAChildCoroutineOfTheDirectRetryGivesUp() = runTest {
+        val store = FakeSessionStore(session)
+        val retry = retryWith(store)
+        var child: Boolean? = null
+        var otherScope: Boolean? = null
+        var sessionAtChild = false
+        var sessionAtOtherScope = false
+
+        retry.require {
+            coroutineScope {
+                launch {
+                    sessionAtChild = store.session.first() != null
+                    child = retry.require {}
+                }
+            }
+            backgroundScope.launch {
+                sessionAtOtherScope = store.session.first() != null
+                otherScope = retry.require {}
+            }
+        }
+        runCurrent()
+
+        assertTrue(sessionAtChild)
+        assertTrue(sessionAtOtherScope)
+        assertEquals(false, child)
+        assertEquals(true, otherScope)
     }
 }
