@@ -31,7 +31,7 @@ import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
-import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -99,7 +99,7 @@ fun AppNavigation() {
             TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
 
-        entry<MyOfferRoute> {
+        entry<MyOffersRoute> {
             val authViewModel = koinViewModel<AuthViewModel>()
             // TEMPORARY: test sessions, like the temporary login screen of Lonneke will make (A-32).
             TemporaryMyOffersScreen(

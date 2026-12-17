@@ -4,7 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
-import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -75,7 +75,7 @@ class TabNavigatorTest {
 
     @Test
     fun goesToDiscoverWhenTheCurrentTabIsHidden() {
-        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
 
         navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
 
@@ -84,12 +84,12 @@ class TabNavigatorTest {
 
     @Test
     fun clearsTheBackStackOfAHiddenTabDownToItsRoot() {
-        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
         navigator.navigate(ProductDetailRoute(42))
 
         navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
 
-        assertEquals(listOf<NavKey>(MyOfferRoute), backStacks.getValue(TopLevelTab.MY_OFFER))
+        assertEquals(listOf<NavKey>(MyOffersRoute), backStacks.getValue(TopLevelTab.MY_OFFERS))
     }
 
     @Test
@@ -142,7 +142,7 @@ class TabNavigatorTest {
     @Test
     fun keepsTheTopScreenOfDiscoverWhenTheLoginTabWasHidden() {
         navigator.navigate(ProductDetailRoute(42))
-        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
         navigator.navigate(LoginRoute)
         navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
 
@@ -170,13 +170,13 @@ class TabNavigatorTest {
     @Test
     fun keepsTheTopScreenOfDiscoverWhenTheLoginClosesBeforeItsTabIsHidden() {
         navigator.navigate(ProductDetailRoute(42))
-        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
         navigator.navigate(LoginRoute)
 
         navigator.closeLogin()
         navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
 
-        assertEquals(listOf<NavKey>(MyOfferRoute), backStacks.getValue(TopLevelTab.MY_OFFER))
+        assertEquals(listOf<NavKey>(MyOffersRoute), backStacks.getValue(TopLevelTab.MY_OFFERS))
         assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), backStacks.getValue(TopLevelTab.DISCOVER))
         assertEquals(TopLevelTab.DISCOVER, navigator.currentTab)
     }

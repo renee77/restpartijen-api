@@ -2,7 +2,7 @@ package nl.restpartijen.app.navigation
 
 import androidx.navigation3.runtime.NavKey
 import nl.restpartijen.app.core.route.DiscoverRoute
-import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.DrawableResource
@@ -19,7 +19,7 @@ import shared.generated.resources.tab_reservations
 enum class TopLevelTab(val root: NavKey, val label: StringResource, val icon: DrawableResource) {
     DISCOVER(DiscoverRoute, Res.string.tab_discover, Res.drawable.search),
     RESERVATIONS(ReservationsRoute, Res.string.tab_reservations, Res.drawable.shopping_bag),
-    MY_OFFER(MyOfferRoute, Res.string.tab_my_offers, Res.drawable.storefront),
+    MY_OFFERS(MyOffersRoute, Res.string.tab_my_offers, Res.drawable.storefront),
 }
 
 /**
@@ -27,7 +27,7 @@ enum class TopLevelTab(val root: NavKey, val label: StringResource, val icon: Dr
  * admin; without My offer for a collector. Hiding a tab is no security: the API decides.
  */
 fun visibleTabs(role: Role?): List<TopLevelTab> = if (role == Role.COLLECTOR) {
-    TopLevelTab.entries - TopLevelTab.MY_OFFER
+    TopLevelTab.entries - TopLevelTab.MY_OFFERS
 } else {
     TopLevelTab.entries
 }
