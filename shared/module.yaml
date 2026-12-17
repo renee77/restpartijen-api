@@ -72,3 +72,8 @@ test-dependencies:
   - $ktor.client.mock
   # Module.verify(): checks that Koin can build every definition (A-29).
   - $libs.koin.test
+  # Compose UI tests: runComposeUiTest, finders and assertions (#186). Nothing more is needed on the JVM: the Skiko
+  # runtime already comes with foundation and material3, and the UI tests draw stateless screens without a
+  # ViewModel, so they need no Dispatchers.Main (A-17).
+  - $compose.uiTest
+
