@@ -3,8 +3,10 @@ package nl.restpartijen.app.navigation
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
 import nl.restpartijen.app.core.route.DiscoverRoute
+import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
+import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,5 +102,105 @@ class TabNavigatorTest {
         assertEquals(TopLevelTab.RESERVATIONS, navigator.currentTab)
         val expected = listOf<NavKey>(ReservationsRoute, ProductDetailRoute(7))
         assertEquals(expected, backStacks.getValue(TopLevelTab.RESERVATIONS))
+    }
+
+    // goBack has its own branch for a stack deeper than its root; this keeps it from also changing the tab (S-07).
+    @Test
+    fun staysOnTheCurrentTabOnBackOnADeeperScreen() {
+        navigator.selectTab(TopLevelTab.RESERVATIONS)
+        navigator.navigate(ProductDetailRoute(7))
+
+        navigator.goBack()
+
+        assertEquals(listOf<NavKey>(ReservationsRoute), backStacks.getValue(TopLevelTab.RESERVATIONS))
+        assertEquals(TopLevelTab.RESERVATIONS, navigator.currentTab)
+    }
+
+    @Test
+    fun removesOnlyTheLoginScreenWhenClosingLogin() {
+        navigator.navigate(ProductDetailRoute(42))
+        navigator.navigate(LoginRoute)
+
+        navigator.closeLogin()
+
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), backStacks.getValue(TopLevelTab.DISCOVER))
+    }
+
+    @Test
+    fun removesTheScreensAboveTheLoginScreenWhenClosingLogin() {
+        navigator.navigate(ProductDetailRoute(42))
+        navigator.navigate(LoginRoute)
+        navigator.navigate(RegisterRoute)
+
+        navigator.closeLogin()
+
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), backStacks.getValue(TopLevelTab.DISCOVER))
+    }
+
+    // S-01: logging in as a collector from My offer hides that tab, so the app is on Discover when the login closes.
+    // Closing it must not take the top screen of Discover, as goBack did.
+    @Test
+    fun keepsTheTopScreenOfDiscoverWhenTheLoginTabWasHidden() {
+        navigator.navigate(ProductDetailRoute(42))
+        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.navigate(LoginRoute)
+        navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
+
+        navigator.closeLogin()
+
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), backStacks.getValue(TopLevelTab.DISCOVER))
+        assertEquals(TopLevelTab.DISCOVER, navigator.currentTab)
+    }
+
+    @Test
+    fun changesNothingWhenClosingLoginWithTheLoginScreenOnAnotherTab() {
+        navigator.navigate(LoginRoute)
+        navigator.selectTab(TopLevelTab.RESERVATIONS)
+        navigator.navigate(ProductDetailRoute(7))
+
+        navigator.closeLogin()
+
+        assertEquals(listOf<NavKey>(DiscoverRoute, LoginRoute), backStacks.getValue(TopLevelTab.DISCOVER))
+        val expected = listOf<NavKey>(ReservationsRoute, ProductDetailRoute(7))
+        assertEquals(expected, backStacks.getValue(TopLevelTab.RESERVATIONS))
+        assertEquals(TopLevelTab.RESERVATIONS, navigator.currentTab)
+    }
+
+    // S-01 in the other order: the login closes before the session hides My offer.
+    @Test
+    fun keepsTheTopScreenOfDiscoverWhenTheLoginClosesBeforeItsTabIsHidden() {
+        navigator.navigate(ProductDetailRoute(42))
+        navigator.selectTab(TopLevelTab.MY_OFFER)
+        navigator.navigate(LoginRoute)
+
+        navigator.closeLogin()
+        navigator.showOnly(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS))
+
+        assertEquals(listOf<NavKey>(MyOfferRoute), backStacks.getValue(TopLevelTab.MY_OFFER))
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), backStacks.getValue(TopLevelTab.DISCOVER))
+        assertEquals(TopLevelTab.DISCOVER, navigator.currentTab)
+    }
+
+    @Test
+    fun changesNothingWhenClosingLoginWithoutALoginScreen() {
+        navigator.navigate(ProductDetailRoute(1))
+
+        navigator.closeLogin()
+
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(1)), backStacks.getValue(TopLevelTab.DISCOVER))
+        assertEquals(TopLevelTab.DISCOVER, navigator.currentTab)
+    }
+
+    @Test
+    fun neverRemovesTheRootWhenClosingLogin() {
+        val stacks: Map<TopLevelTab, MutableList<NavKey>> = TopLevelTab.entries.associateWith {
+            if (it == TopLevelTab.DISCOVER) mutableListOf(LoginRoute) else mutableListOf(it.root)
+        }
+        val loginAtRoot = TabNavigator(stacks, mutableStateOf(TopLevelTab.DISCOVER))
+
+        loginAtRoot.closeLogin()
+
+        assertEquals(listOf<NavKey>(LoginRoute), stacks.getValue(TopLevelTab.DISCOVER))
+        assertEquals(TopLevelTab.DISCOVER, loginAtRoot.currentTab)
     }
 }

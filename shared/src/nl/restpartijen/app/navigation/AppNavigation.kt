@@ -23,6 +23,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryMyOffersScreen
@@ -58,12 +59,14 @@ fun AppNavigation() {
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
 
-    // The role decides which tabs the bar shows (decision 6). Until the first session arrives: logged out.
+    // The role decides which tabs the bar shows (decision 6). Null until the session has been read: not "logged out",
+    // but "not known yet". Then the bar stays empty, so a collector never sees the My offer tab flash by (S-05).
     val sessionStore = koinInject<SessionStore>()
-    val session by sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
-    val tabs = visibleTabs(session?.role)
-    // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose.
-    LaunchedEffect(tabs) { navigator.showOnly(tabs) }
+    val tabs by remember(sessionStore) { sessionStore.session.map { visibleTabs(it?.role) } }
+        .collectAsStateWithLifecycle(initialValue = null)
+    // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose. Before the
+    // session has been read there is nothing to hide yet.
+    LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
     // save() and clear() are suspend functions, so the temporary login buttons start them in this scope.
     val scope = rememberCoroutineScope()
 
@@ -73,21 +76,19 @@ fun AppNavigation() {
         }
 
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
-        // a login that screen retries its action; after back it drops it (#106).
+        // a login that screen retries its action; after back it drops it (#106). After a login it calls closeLogin, not
+        // goBack: the login can hide the tab it was opened on (S-01).
         entry<LoginRoute> {
             AuthScreen(
-                onLoggedIn = navigator::goBack,
+                onLoggedIn = navigator::closeLogin,
                 onRegister = { navigator.navigate(RegisterRoute) },
             )
         }
 
         entry<RegisterRoute> {
-            // Register lies on top of Login, so two steps back remove both and return to the screen that asked for
-            // the login (K-A3).
-            RegisterScreen(onRegistered = {
-                navigator.goBack()
-                navigator.goBack()
-            })
+            // Register lies on top of Login, so closeLogin removes both and returns to the screen that asked for the
+            // login (K-A3).
+            RegisterScreen(onRegistered = navigator::closeLogin)
         }
 
         entry<ProductDetailRoute> { route ->
@@ -129,7 +130,8 @@ fun AppNavigation() {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                tabs.forEach { tab ->
+                // Empty but full height while the session is read, so the screen above does not move.
+                tabs.orEmpty().forEach { tab ->
                     NavigationBarItem(
                         selected = tab == navigator.currentTab,
                         onClick = { navigator.selectTab(tab) },

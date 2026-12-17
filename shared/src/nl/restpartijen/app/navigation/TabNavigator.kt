@@ -4,6 +4,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import nl.restpartijen.app.core.route.LoginRoute
+import nl.restpartijen.app.core.route.RegisterRoute
 
 /**
  * Keeps one back stack per tab and decides what selecting a tab and going back do, following the Navigation 3 recipe
@@ -44,6 +46,22 @@ class TabNavigator(
         } else if (currentTab != TopLevelTab.DISCOVER) {
             currentTab = TopLevelTab.DISCOVER
         }
+    }
+
+    /**
+     * Removes [LoginRoute] and the screens above it ([RegisterRoute]) from the current tab, so the user is back on the
+     * screen that asked for the login (K-A3). Never changes the tab, and never removes a root: without a [LoginRoute]
+     * above the root of the current tab, nothing changes.
+     *
+     * Not [goBack]: a login can hide the tab it was opened on (a collector logging in from My offer), and then
+     * [showOnly] has already cleared that stack. One step back would take the top screen off Discover (S-01). Only the
+     * current tab, because another tab can hold a login of its own that is still waiting.
+     */
+    fun closeLogin() {
+        val stack = backStacks.getValue(currentTab)
+        val login = stack.lastIndexOf(LoginRoute)
+        if (login < 1) return
+        while (stack.size > login) stack.removeAt(stack.lastIndex)
     }
 
     /**
