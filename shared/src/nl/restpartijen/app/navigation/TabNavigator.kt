@@ -59,7 +59,9 @@ class TabNavigator(
      *
      * Not [goBack]: a login can hide the tab it was opened on (a collector logging in from My offer), and then
      * [showOnly] has already cleared that stack. One step back would take the top screen off Discover (S-01). Only the
-     * current tab, because another tab can hold a login of its own that is still waiting.
+     * current tab, because another tab can hold a login of its own that is still waiting. One exception: when
+     * [showOnly] has already moved to Discover, a login waiting there closes too. The user is logged in by then, so
+     * the screen below it still gets its retry ([nl.restpartijen.app.core.route.LoginRetry]).
      */
     fun closeLogin() {
         val stack = backStacks.getValue(currentTab)
