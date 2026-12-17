@@ -1,6 +1,5 @@
 package nl.restpartijen.app.core.route
 
-import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 /**
@@ -8,4 +7,4 @@ import kotlinx.serialization.Serializable
  * in, so the navigation removes both screens and the user is back where the login was asked for (K-A3).
  */
 @Serializable // Lets Navigation 3 save the back stack, so it survives rotation.
-data object RegisterRoute : NavKey
+data object RegisterRoute : AppRoute
