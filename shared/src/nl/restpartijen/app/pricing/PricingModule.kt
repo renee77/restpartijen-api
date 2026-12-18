@@ -1,9 +1,5 @@
 package nl.restpartijen.app.pricing
 
-import nl.restpartijen.app.core.network.ApiError
-import nl.restpartijen.app.core.network.ApiResult
-import nl.restpartijen.app.core.reservation.FakeReservationRepository
-import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.app.pricing.data.KtorProductDetailRepository
 import nl.restpartijen.app.pricing.data.ProductDetailRepository
 import nl.restpartijen.app.pricing.ui.ProductDetailViewModel
@@ -18,8 +14,5 @@ val pricingModule = module {
     // The repository is a singleton, because it has no state (A-29).
     single<ProductDetailRepository> { KtorProductDetailRepository(get()) }
 
-    // TEMPORARY: replace with Stefan's real repository.
-    single<ReservationRepository> { FakeReservationRepository(ApiResult.Failure(ApiError.Network)) }
-
-    viewModel { (productId: Long) -> ProductDetailViewModel(productId, get(), get(), get()) }
+    viewModel { (productId: Long) -> ProductDetailViewModel(productId, get()) }
 }
