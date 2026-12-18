@@ -3,11 +3,14 @@ package nl.restpartijen.app.product.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
@@ -22,9 +25,9 @@ import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
 
 /**
- * Holds the state of the list of My offer (US-03, FTD §5.2) and loads the offer of the logged-in supplier on creation
- * and again for every other account, as it follows the session; [load] tries again, for example after a network
- * error. Which state the screen gets for each answer is decided here, not in the screen (FTD §8.2). The supplier comes
+ * Holds the state of the list of My offer (US-03, FTD §5.2) and loads the offer of the logged-in supplier once the
+ * screen watches [uiState], and again for every other account, as it follows the session; [load] tries again, for
+ * example after a network error. Which state the screen gets for each answer is decided here, not in the screen (FTD §8.2). The supplier comes
  * from the session (K-A4), never from the screen.
  */
 class SupplierOfferViewModel(
@@ -32,26 +35,32 @@ class SupplierOfferViewModel(
     private val sessionStore: SessionStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<SupplierOfferUiState>(SupplierOfferUiState.Loading)
-    val uiState: StateFlow<SupplierOfferUiState> = _uiState.asStateFlow()
 
+    // Above uiState, because loadNow() uses it: properties are set from top to bottom, so it already exists even if
+    // the pipeline below were ever started eagerly, during construction.
     private val loginRetry = LoginRetry(sessionStore, viewModelScope)
 
     /** True while the screen has to open the login (step 2 of K-A3, FTD §8.5); the screen then calls [loginHandled]. */
     val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
 
-    init {
-        viewModelScope.launch {
-            // Loads on opening and again for every other account, as the ViewModel of a tab lives as long as the app.
-            sessionStore.session
-                .map { session -> session?.let { it.role to it.supplierId } }
-                .distinctUntilChanged()
-                .collect { loadNow() }
-        }
-    }
+    /**
+     * The state of the list. Starts only while the screen collects it, not in init: Android Developers advises against
+     * async work in init, and a hidden screen does no work ("State production", Android Developers; #230). Every
+     * result, also of [load], LoginRetry and [onShown], goes to _uiState; the session only starts a load.
+     */
+    val uiState: StateFlow<SupplierOfferUiState> = combine(
+        sessionStore.session
+            .map { session -> session?.let { it.role to it.supplierId } }
+            .distinctUntilChanged()
+            // Loads for each other account, as the ViewModel of a tab lives as long as the app.
+            .onEach { loadNow() },
+        _uiState,
+    ) { _, state -> state }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SupplierOfferUiState.Loading)
 
     /**
-     * Fetches the offer again and moves [uiState] through Loading to ShowOffer or Error. Called once by init and by
-     * the screen for "Opnieuw". An error of the API or the network becomes an Error state, never an exception (A-22).
+     * Fetches the offer again and moves [uiState] through Loading to ShowOffer or Error. Called by the screen for
+     * "Opnieuw". An error of the API or the network becomes an Error state, never an exception (A-22).
      */
     fun load() {
         // viewModelScope stops the loading when the ViewModel is cleared, so a closed screen gets no late answer.
@@ -65,7 +74,7 @@ class SupplierOfferViewModel(
         val session = sessionStore.session.first()
         if (session == null) {
             // Step 1 of K-A3 (O-19): without a session there is no supplierId (K-A4). Only asks for the login: the
-            // session flow in init loads the offer once there is one, so the offer is not fetched twice.
+            // session flow in uiState loads the offer once there is one, so the offer is not fetched twice.
             loginRetry.require {}
             return
         }

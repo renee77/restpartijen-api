@@ -3,6 +3,8 @@ package nl.restpartijen.app.product.ui
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -53,7 +55,13 @@ class SupplierOfferViewModelTest {
     // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
 
-    private fun viewModelFor(repository: ProductRepository) = SupplierOfferViewModel(repository, sessionStore)
+    // uiState only starts with a collector (WhileSubscribed), as on the screen; an empty one in backgroundScope stands
+    // in for the screen and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
+    private fun TestScope.viewModelFor(repository: ProductRepository): SupplierOfferViewModel {
+        val viewModel = SupplierOfferViewModel(repository, sessionStore)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        return viewModel
+    }
 
     private fun assertError(expected: ErrorMessage, canRetry: Boolean, actual: SupplierOfferUiState) {
         val error = assertIs<SupplierOfferUiState.Error>(actual)
