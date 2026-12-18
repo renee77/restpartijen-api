@@ -1,6 +1,5 @@
 package nl.restpartijen.app.core.route
 
-import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 /**
@@ -10,4 +9,4 @@ import kotlinx.serialization.Serializable
  * [LoginRoute] on top (A-27).
  */
 @Serializable // Lets Navigation 3 save the back stack, so it survives rotation.
-data object MyOfferRoute : NavKey
+data object MyOfferRoute : AppRoute

@@ -1,6 +1,6 @@
 package nl.restpartijen.app.navigation
 
-import androidx.navigation3.runtime.NavKey
+import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.MyOfferRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -15,8 +15,11 @@ import shared.generated.resources.tab_discover
 import shared.generated.resources.tab_my_offers
 import shared.generated.resources.tab_reservations
 
-/** The three tabs of the bottom bar (FTD §8.4), each with the route at the bottom of its own back stack. */
-enum class TopLevelTab(val root: NavKey, val label: StringResource, val icon: DrawableResource) {
+/**
+ * The three tabs of the bottom bar (FTD §8.4), each with the route at the bottom of its own back stack. The root is an
+ * [AppRoute], so only a route that appSavedStateConfiguration can save fits here.
+ */
+enum class TopLevelTab(val root: AppRoute, val label: StringResource, val icon: DrawableResource) {
     DISCOVER(DiscoverRoute, Res.string.tab_discover, Res.drawable.search),
     RESERVATIONS(ReservationsRoute, Res.string.tab_reservations, Res.drawable.shopping_bag),
     MY_OFFER(MyOfferRoute, Res.string.tab_my_offers, Res.drawable.storefront),
