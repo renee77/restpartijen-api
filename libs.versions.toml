@@ -46,7 +46,6 @@ spring-security-crypto = { module = "org.springframework.security:spring-securit
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 commons-logging = { module = "commons-logging:commons-logging", version.ref = "commons-logging" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
-biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
 
 # App (modules shared and android)
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
@@ -59,3 +58,4 @@ navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui",
 lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }

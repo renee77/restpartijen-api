@@ -29,7 +29,6 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
-import java.security.KeyStoreException
 import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -47,6 +46,7 @@ private const val ANDROID_KEYSTORE = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val KEY_SIZE_BITS = 256
 private const val GCM_TAG_BITS = 128
+
 /**
  * After this many fingers that do not match, the app closes the question and the user logs in with the password.
  * Android's own lockout comes after five, asks for the pin of the device and never reaches the app as an answer (seen
@@ -54,7 +54,7 @@ private const val GCM_TAG_BITS = 128
  */
 private const val MAX_MISMATCHES = 3
 
-/** What is encrypted: the token and the supplier id. The role needs no protection (decision), so it stays outside. */
+/** What is encrypted: the token and the supplier id. The readable role is authenticated as associated data. */
 @Serializable
 private data class Secret(val token: String, val supplierId: Long?) {
     override fun toString(): String = "Secret(token=***, supplierId=$supplierId)"
@@ -153,8 +153,11 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
     // The key first: without it the file cannot be opened any more, even if the file cannot be removed.
     override suspend fun clear() {
         withContext(Dispatchers.IO) {
-            deleteKey()
-            AtomicFile(file).delete()
+            try {
+                deleteKey()
+            } finally {
+                AtomicFile(file).delete()
+            }
         }
     }
 
@@ -237,6 +240,7 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
     // [cipher] was opened for encrypting and released by the fingerprint, so doFinal works once.
     private fun encryptAndWrite(cipher: Cipher, session: Session): StoreResult = try {
         val secret = Json.encodeToString(Secret(session.token, session.supplierId)).toByteArray(Charsets.UTF_8)
+        cipher.updateAAD(session.role.name.toByteArray(Charsets.UTF_8))
         val encrypted = cipher.doFinal(secret)
         write(
             Record(
@@ -253,6 +257,7 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
     }
 
     private fun decrypt(cipher: Cipher, record: Record): UnlockResult = try {
+        cipher.updateAAD(record.role.toByteArray(Charsets.UTF_8))
         val plain = cipher.doFinal(Base64.decode(record.data, Base64.NO_WRAP)).toString(Charsets.UTF_8)
         val secret = Json.decodeFromString<Secret>(plain)
         val role = Role.entries.firstOrNull { it.name == record.role }
@@ -304,7 +309,9 @@ internal class AndroidBiometricUnlock(private val context: Context, private val 
     private fun deleteKey() {
         try {
             keyStore().deleteEntry(BIOMETRIC_KEY_ALIAS)
-        } catch (_: KeyStoreException) {
+        } catch (_: GeneralSecurityException) {
+            // The biometric file is still deleted by clear().
+        } catch (_: IOException) {
             // See above.
         }
     }

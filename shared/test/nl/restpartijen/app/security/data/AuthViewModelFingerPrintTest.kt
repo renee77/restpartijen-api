@@ -68,6 +68,30 @@ class AuthViewModelFingerprintTest {
     }
 
     @Test
+    fun asksForTheFingerprintOnlyOncePerViewModel() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Dismissed)
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+        viewModel.unlockWithFingerprint()
+
+        assertEquals(1, unlock.unlockCount)
+    }
+
+    @Test
+    fun openingTheLoginScreenReturnsLoginRequiredToWaiting() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.NotRecognised)
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+
+        viewModel.loginScreenOpened()
+
+        assertEquals(AuthUiState.Waiting, viewModel.uiState.value)
+    }
+
+    @Test
     fun showsTheLoginScreenWhenTheFingerprintIsNotRecognised() = runTest {
         val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.NotRecognised)
         val store = FakeSessionStore()

@@ -33,6 +33,7 @@ import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
+import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -50,24 +51,19 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AppNavigation() {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
-    val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(it.root) }
+    val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
 
     // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
-    // this the user would be logged out at every start. These flags prevent a rotation from starting restoration or
-    // opening the login screen a second time.
+    // this the user would be logged out at every start. appOpened in the ViewModel prevents a rotation from starting
+    // restoration a second time, including when the process is restored.
     val restoreViewModel = koinViewModel<AuthViewModel>()
     val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
-    var restoreStarted by rememberSaveable { mutableStateOf(false) }
-    var loginOpened by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        if (!restoreStarted) {
-            restoreStarted = true
-            restoreViewModel.unlockWithFingerprint()
-        }
+        restoreViewModel.unlockWithFingerprint()
         // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
@@ -75,8 +71,8 @@ fun AppNavigation() {
     // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
     // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
-        if (restoreState == AuthUiState.LoginRequired && !loginOpened) {
-            loginOpened = true
+        if (restoreState == AuthUiState.LoginRequired) {
+            restoreViewModel.loginScreenOpened()
             navigator.navigate(LoginRoute)
         }
     }

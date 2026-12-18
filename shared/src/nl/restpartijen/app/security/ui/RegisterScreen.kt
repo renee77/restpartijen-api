@@ -70,7 +70,6 @@ fun RegisterScreen(onRegistered: () -> Unit) {
         if (uiState == AuthUiState.Done) currentOnRegistered()
     }
 
-    // RegisterScreen(): geef de twee antwoorden door
     RegisterContent(
         uiState = uiState,
         onRegister = viewModel::register,
@@ -83,7 +82,6 @@ fun RegisterScreen(onRegistered: () -> Unit) {
  * Draws [uiState]. The text of the three fields lives here and survives a rotation (FTD §5.8); everything else comes
  * from the ViewModel, so a test or preview can pass in any state.
  */
-// RegisterContent(): twee extra parameters
 @Composable
 fun RegisterContent(
     uiState: AuthUiState,
@@ -100,7 +98,6 @@ fun RegisterContent(
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     // While the registration runs, or after it is done, nothing can be changed or tapped.
-    // RegisterContent(): ook tijdens het aanbod is niets te wijzigen
     val busy = uiState == AuthUiState.Saving ||
         uiState == AuthUiState.Done ||
         uiState == AuthUiState.OfferingFingerprint

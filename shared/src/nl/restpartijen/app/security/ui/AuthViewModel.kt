@@ -38,7 +38,7 @@ class AuthViewModel(
         field = MutableStateFlow<AuthUiState>(AuthUiState.Waiting)
 
     // The session of the login that is waiting for the answer to the fingerprint offer. Null at all other times.
-    // When the user leaves the screen without answering, it is lost and counts as "no".
+    // When the user leaves the screen without answering, the session is discarded and the user remains logged out.
     private var pendingSession: Session? = null
 
     // True after the first call of unlockWithFingerprint(). The app asks for the fingerprint once for each start of the
@@ -147,10 +147,7 @@ class AuthViewModel(
         }
     }
 
-    /**
-     * The screen has opened the login screen for [AuthUiState.LoginRequired]. The request is used up, so a rotation does
-     * not open it again.
-     */
+    /** The login screen has opened for LoginRequired, so the state returns to Waiting and does not open it again. */
     fun loginScreenOpened() {
         uiState.compareAndSet(AuthUiState.LoginRequired, AuthUiState.Waiting)
     }

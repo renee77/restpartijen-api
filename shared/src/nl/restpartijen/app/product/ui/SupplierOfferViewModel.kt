@@ -27,10 +27,8 @@ import shared.generated.resources.error_login_required
  * error. Which state the screen gets for each answer is decided here, not in the screen (FTD §8.2). The supplier comes
  * from the session (K-A4), never from the screen.
  */
-class SupplierOfferViewModel(
-    private val repository: ProductRepository,
-    private val sessionStore: SessionStore,
-) : ViewModel() {
+class SupplierOfferViewModel(private val repository: ProductRepository, private val sessionStore: SessionStore) :
+    ViewModel() {
     private val _uiState = MutableStateFlow<SupplierOfferUiState>(SupplierOfferUiState.Loading)
     val uiState: StateFlow<SupplierOfferUiState> = _uiState.asStateFlow()
 
