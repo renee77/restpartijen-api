@@ -12,7 +12,7 @@ import kotlinx.serialization.serializer
 import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
-import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -32,7 +32,7 @@ class AppSavedStateConfigurationTest {
     private val everyRoute: List<AppRoute> = listOf(
         DiscoverRoute,
         ReservationsRoute,
-        MyOfferRoute,
+        MyOffersRoute,
         LoginRoute,
         RegisterRoute,
         ProductDetailRoute(productId = 42),
