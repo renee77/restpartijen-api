@@ -26,9 +26,9 @@ import shared.generated.resources.error_login_required
 
 /**
  * Holds the state of the list of My offer (US-03, FTD §5.2) and loads the offer of the logged-in supplier once the
- * screen watches [uiState], and again for every other account, as it follows the session; [load] tries again, for
- * example after a network error. Which state the screen gets for each answer is decided here, not in the screen (FTD §8.2). The supplier comes
- * from the session (K-A4), never from the screen.
+ * screen first watches [uiState], and again for every other account, as it follows the session; [load] tries again,
+ * for example after a network error. Which state the screen gets for each answer is decided here, not in the screen
+ * (FTD §8.2). The supplier comes from the session (K-A4), never from the screen.
  */
 class SupplierOfferViewModel(
     private val repository: ProductRepository,
@@ -37,16 +37,16 @@ class SupplierOfferViewModel(
     private val _uiState = MutableStateFlow<SupplierOfferUiState>(SupplierOfferUiState.Loading)
 
     // Above uiState, because loadNow() uses it: properties are set from top to bottom, so it already exists even if
-    // the pipeline below were ever started eagerly, during construction.
+    // the pipeline below were ever started during construction (SharingStarted.Eagerly).
     private val loginRetry = LoginRetry(sessionStore, viewModelScope)
 
     /** True while the screen has to open the login (step 2 of K-A3, FTD §8.5); the screen then calls [loginHandled]. */
     val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
 
     /**
-     * The state of the list. Starts only while the screen collects it, not in init: Android Developers advises against
-     * async work in init, and a hidden screen does no work ("State production", Android Developers; #230). Every
-     * result, also of [load], LoginRetry and [onShown], goes to _uiState; the session only starts a load.
+     * The state of the list. Starts when the screen first collects it, not in init: Android Developers advises against
+     * async work in init ("State production", Android Developers; #230). Every result, also of [load], LoginRetry and
+     * [onShown], goes to _uiState; the session only starts a load.
      */
     val uiState: StateFlow<SupplierOfferUiState> = combine(
         sessionStore.session
@@ -56,7 +56,10 @@ class SupplierOfferViewModel(
             .onEach { loadNow() },
         _uiState,
     ) { _, state -> state }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SupplierOfferUiState.Loading)
+        // Lazily, not WhileSubscribed: My offer is a tab the user returns to, so the state keeps following the session
+        // while the tab is hidden ("State production", Android Developers). A restart would ask for the login again
+        // when coming back without logging in, and keep the old offer until the new one loaded (review, 18 Dec).
+        .stateIn(viewModelScope, SharingStarted.Lazily, SupplierOfferUiState.Loading)
 
     /**
      * Fetches the offer again and moves [uiState] through Loading to ShowOffer or Error. Called by the screen for
