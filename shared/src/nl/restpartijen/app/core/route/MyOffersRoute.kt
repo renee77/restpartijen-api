@@ -9,4 +9,4 @@ import kotlinx.serialization.Serializable
  * [LoginRoute] on top (A-27).
  */
 @Serializable // Lets Navigation 3 save the back stack, so it survives rotation.
-data object MyOfferRoute : AppRoute
+data object MyOffersRoute : AppRoute
