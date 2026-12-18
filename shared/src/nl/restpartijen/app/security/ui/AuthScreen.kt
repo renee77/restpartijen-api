@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -43,6 +45,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
+import shared.generated.resources.biometric_offer_accept
+import shared.generated.resources.biometric_offer_decline
+import shared.generated.resources.biometric_offer_text
+import shared.generated.resources.biometric_offer_title
 import shared.generated.resources.common_error
 import shared.generated.resources.login_email
 import shared.generated.resources.login_invalid_credentials
@@ -57,7 +63,8 @@ import shared.generated.resources.login_welcome
  * through the navigation, which removes this screen (K-A3).
  *
  * Navigation (S5) removes the screen after a successful login: [onLoggedIn] is called whenever the state becomes
- * [AuthUiState.Done], the same way as for the temporary login screen.
+ * [AuthUiState.Done], the same way as for the temporary login screen. After the login the user is asked whether to
+ * use the fingerprint next time (US-14); the screen stays until that question is answered.
  */
 @Composable
 fun AuthScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
@@ -72,7 +79,13 @@ fun AuthScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
         if (uiState == AuthUiState.Done) currentOnLoggedIn()
     }
 
-    AuthContent(uiState = uiState, onLogin = viewModel::login, onRegister = onRegister)
+    AuthContent(
+        uiState = uiState,
+        onLogin = viewModel::login,
+        onRegister = onRegister,
+        onAcceptFingerprint = viewModel::acceptFingerprintOffer,
+        onDeclineFingerprint = viewModel::declineFingerprintOffer,
+    )
 }
 
 /**
@@ -80,13 +93,21 @@ fun AuthScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
  * from the ViewModel, so a test or preview can pass in any state.
  */
 @Composable
-fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String) -> Unit, onRegister: () -> Unit) {
+fun AuthContent(
+    uiState: AuthUiState,
+    onLogin: (email: String, password: String) -> Unit,
+    onRegister: () -> Unit,
+    onAcceptFingerprint: () -> Unit,
+    onDeclineFingerprint: () -> Unit,
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
 
-    // While a login runs, or after it is done, nothing can be changed or tapped. The ViewModel ignores a second
-    // tap anyway; this makes it visible.
-    val busy = uiState == AuthUiState.Saving || uiState == AuthUiState.Done
+    // While a login runs, while the user answers the fingerprint offer, or after it is done, nothing can be changed or
+    // tapped. The ViewModel ignores a second tap anyway; this makes it visible.
+    val busy = uiState == AuthUiState.Saving ||
+        uiState == AuthUiState.Done ||
+        uiState == AuthUiState.OfferingFingerprint
     val canLogin = !busy && email.isNotBlank() && password.isNotEmpty()
     val submit: () -> Unit = { if (canLogin) onLogin(email.trim(), password) }
 
@@ -106,7 +127,12 @@ fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String)
         ) {
             AppLogo()
 
-            Text(text = stringResource(Res.string.login_welcome), style = MaterialTheme.typography.headlineMedium)
+            // A heading, so a screen reader user can jump to it.
+            Text(
+                text = stringResource(Res.string.login_welcome),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
 
             if (message != null) MessageBanner(text = stringResource(message))
 
@@ -148,6 +174,36 @@ fun AuthContent(uiState: AuthUiState, onLogin: (email: String, password: String)
             if (busy) CircularProgressIndicator()
         }
     }
+
+    // After a login on a device with a fingerprint (US-14). It lives in the state of the ViewModel, so it is still
+    // there after a rotation.
+    if (uiState == AuthUiState.OfferingFingerprint) {
+        FingerprintOfferDialog(onAccept = onAcceptFingerprint, onDecline = onDeclineFingerprint)
+    }
+}
+
+// The question after the first login or registration (FTD §5.7). A dialog takes the focus and a screen reader reads its
+// title first. Closing it in another way than the two buttons (back, a tap outside) is "no", like leaving the screen:
+// nothing is kept on the device. The buttons are the two of the app, so both are at least 48 dp high (NFR-A7). Not
+// private: the register screen asks the same question.
+@Composable
+internal fun FingerprintOfferDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDecline,
+        title = {
+            Text(
+                text = stringResource(Res.string.biometric_offer_title),
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        text = { Text(text = stringResource(Res.string.biometric_offer_text)) },
+        confirmButton = {
+            PrimaryButton(text = stringResource(Res.string.biometric_offer_accept), onClick = onAccept)
+        },
+        dismissButton = {
+            SecondaryButton(text = stringResource(Res.string.biometric_offer_decline), onClick = onDecline)
+        },
+    )
 }
 
 // The pink box of the design: a message above the form, in the colours of the theme for an error (errorContainer).

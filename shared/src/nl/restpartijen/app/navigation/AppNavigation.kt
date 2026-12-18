@@ -35,11 +35,14 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.security.ui.AuthScreen
-import nl.restpartijen.app.security.ui.LoginScreen
+import nl.restpartijen.app.security.ui.AuthUiState
+import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.RegisterScreen
+import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -52,6 +55,27 @@ fun AppNavigation() {
     // An enum is saveable, so the selected tab survives rotation too.
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
+
+    // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
+    // this the user would be logged out at every start. appOpened in the ViewModel prevents a rotation from starting
+    // restoration a second time. A new process gets a new ViewModel, so it restores again.
+    val restoreViewModel = koinViewModel<AuthViewModel>()
+    val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        restoreViewModel.unlockWithFingerprint()
+        // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
+        restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
+    }
+
+    // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
+    // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
+    LaunchedEffect(restoreState) {
+        if (restoreState == AuthUiState.LoginRequired) {
+            restoreViewModel.loginScreenOpened()
+            navigator.navigate(LoginRoute)
+        }
+    }
 
     // The role decides which tabs the bar shows (decision 6). Null until the session has been read: not "logged out",
     // but "not known yet". Then the bar stays empty, so a collector never sees the My offer tab flash by (S-05).

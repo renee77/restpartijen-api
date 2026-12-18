@@ -17,6 +17,12 @@ sealed interface AuthUiState {
     /** Anything else went wrong: no network, a server error, or the session could not be saved. */
     data object Error : AuthUiState
 
+    /** After a login with the password: the user is asked whether to unlock with the fingerprint next time (US-14). */
+    data object OfferingFingerprint : AuthUiState
+
+    /** The fingerprint did not unlock the app: the screen shows the normal login screen (US-14). */
+    data object LoginRequired : AuthUiState
+
     /** The server answered 400 for one input of the registration (B-56): the screen shows the text at [field]. */
     data class InvalidField(val field: String) : AuthUiState
 

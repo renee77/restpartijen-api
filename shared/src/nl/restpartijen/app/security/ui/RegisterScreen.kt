@@ -70,7 +70,12 @@ fun RegisterScreen(onRegistered: () -> Unit) {
         if (uiState == AuthUiState.Done) currentOnRegistered()
     }
 
-    RegisterContent(uiState = uiState, onRegister = viewModel::register)
+    RegisterContent(
+        uiState = uiState,
+        onRegister = viewModel::register,
+        onAcceptFingerprint = viewModel::acceptFingerprintOffer,
+        onDeclineFingerprint = viewModel::declineFingerprintOffer,
+    )
 }
 
 /**
@@ -78,7 +83,12 @@ fun RegisterScreen(onRegistered: () -> Unit) {
  * from the ViewModel, so a test or preview can pass in any state.
  */
 @Composable
-fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayName: String, password: String) -> Unit) {
+fun RegisterContent(
+    uiState: AuthUiState,
+    onRegister: (email: String, displayName: String, password: String) -> Unit,
+    onAcceptFingerprint: () -> Unit,
+    onDeclineFingerprint: () -> Unit,
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
@@ -88,7 +98,9 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     // While the registration runs, or after it is done, nothing can be changed or tapped.
-    val busy = uiState == AuthUiState.Saving || uiState == AuthUiState.Done
+    val busy = uiState == AuthUiState.Saving ||
+        uiState == AuthUiState.Done ||
+        uiState == AuthUiState.OfferingFingerprint
 
     // The rules of the server (RegistrationRules in core, B-56) are checked here first, so the user sees what is
     // wrong without a request, and with a concrete text. Nothing is sent while a field is wrong. The server checks
@@ -192,6 +204,10 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
 
             if (busy) CircularProgressIndicator()
         }
+    }
+    // After a registration on a device with a fingerprint (US-14): the same question as after a login.
+    if (uiState == AuthUiState.OfferingFingerprint) {
+        FingerprintOfferDialog(onAccept = onAcceptFingerprint, onDecline = onDeclineFingerprint)
     }
 }
 
