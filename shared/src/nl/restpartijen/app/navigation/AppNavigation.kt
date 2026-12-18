@@ -78,7 +78,6 @@ fun AppNavigation() {
         }
     }
 
-    // The role decides which tabs the bar shows (decision 6). Until the first session arrives: logged out.
     // The role decides which tabs the bar shows (decision 6). Null until the session has been read: not "logged out",
     // but "not known yet". Then the bar stays empty, so a collector never sees the My offer tab flash by (S-05).
     val sessionStore = koinInject<SessionStore>()
