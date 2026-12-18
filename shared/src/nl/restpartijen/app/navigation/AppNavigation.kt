@@ -58,7 +58,7 @@ fun AppNavigation() {
 
     // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
     // this the user would be logged out at every start. appOpened in the ViewModel prevents a rotation from starting
-    // restoration a second time, including when the process is restored.
+    // restoration a second time. A new process gets a new ViewModel, so it restores again.
     val restoreViewModel = koinViewModel<AuthViewModel>()
     val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
 
