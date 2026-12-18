@@ -1,6 +1,5 @@
 package nl.restpartijen.app.security.ui
 
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -15,25 +14,34 @@ import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.core.session.SessionStore
-import nl.restpartijen.app.security.data.AuthRepository
 import nl.restpartijen.app.security.data.FakeBiometricUnlock
+import nl.restpartijen.app.security.data.StoreResult
+import nl.restpartijen.app.security.data.UnlockResult
 import nl.restpartijen.core.Role
-import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-// The example for the ViewModel test of the login (US-12): the ViewModel with a fake repository and a fake store,
-// so the test only checks what the ViewModel adds: the state of the screen and what it saves. The fingerprint is a
-// device without one (FakeBiometricUnlock starts like that) and the persisted store is a fresh fake: the tests of the
-// fingerprint are in AuthViewModelFingerprintTest.
+// The ViewModel tests of the fingerprint (US-14, UT-L3): the ViewModel with a fake repository, fake stores and a fake
+// fingerprint, so a test only checks what the ViewModel adds: the state of the screen, and where the session is kept.
+// There are three places (option 1): the store in use by the app (always memory), the ordinary encrypted store of the
+// device, and the fingerprint. The real sensor and the Keystore key are checked on the emulator (FTD §10, §13).
 @OptIn(ExperimentalCoroutinesApi::class)
-class AuthViewModelTest {
+class AuthViewModelFingerprintTest {
+    private val session = Session("test-token", Role.SUPPLIER, 1L)
+
+    // For the tests of opening the app: the repository is not used, so it can fail.
+    private fun unusedRepository() = FakeAuthRepository(ApiResult.Failure(ApiError.Network))
+
+    // For the tests of the first login: the login succeeds.
+    private fun repositoryThatLogsIn() = FakeAuthRepository(ApiResult.Success(session))
+
     @BeforeTest
     fun setMainDispatcher() {
-        // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
+        // viewModelScope runs on Main. Unconfined: a launched coroutine runs straight away, so the state is final
+        // after each call.
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -42,272 +50,319 @@ class AuthViewModelTest {
         Dispatchers.resetMain()
     }
 
+    // ---- Opening the app: the fingerprint is asked for a stored session ----
+
     @Test
-    fun savesTheSessionAndIsDoneAfterASuccessfulLogin() = runTest {
-        val session = Session("test-token", Role.SUPPLIER, 1L)
-        val store = FakeSessionStore()
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Success(session)),
-            store,
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
+    fun isLoggedInAfterTheFingerprintIsRecognised() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Unlocked(session))
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), inUse, unlock, persisted)
 
-        viewModel.login("supermarkt@mail.com", "test-password")
+        viewModel.unlockWithFingerprint()
 
-        assertEquals(session, store.session.first())
+        assertEquals(session, inUse.session.first())
+        // The token came from behind the fingerprint; it must not be copied to the ordinary store.
+        assertNull(persisted.session.first())
         assertEquals(AuthUiState.Done, viewModel.uiState.value)
     }
 
     @Test
-    fun showsOneMessageForWrongCredentials() = runTest {
-        val store = FakeSessionStore()
-        val failure = ApiResult.Failure(ApiError.Http(401, "Invalid email or password"))
-        val viewModel = AuthViewModel(FakeAuthRepository(failure), store, FakeBiometricUnlock(), FakeSessionStore())
+    fun asksForTheFingerprintOnlyOncePerViewModel() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Dismissed)
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), unlock, FakeSessionStore())
 
-        viewModel.login("afhaler-a@mail.com", "wrong-password")
+        viewModel.unlockWithFingerprint()
+        viewModel.unlockWithFingerprint()
 
-        assertEquals(AuthUiState.InvalidCredentials, viewModel.uiState.value)
-        assertNull(store.session.first())
+        assertEquals(1, unlock.unlockCount)
     }
 
     @Test
-    fun showsAGeneralErrorWhenTheSessionCannotBeSaved() = runTest {
-        val session = Session("test-token", Role.COLLECTOR, null)
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Success(session)),
-            StoreThatCannotSave(),
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
+    fun openingTheLoginScreenReturnsLoginRequiredToWaiting() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.NotRecognised)
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), unlock, FakeSessionStore())
 
-        viewModel.login("afhaler-a@mail.com", "test-password")
+        viewModel.unlockWithFingerprint()
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
 
-        assertEquals(AuthUiState.Error, viewModel.uiState.value)
-    }
-
-    @Test
-    fun logoutClearsTheSession() = runTest {
-        val store = FakeSessionStore(Session("test-token", Role.COLLECTOR, null))
-        // Logout does not call the repository, so any answer will do.
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
-            store,
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
-
-        viewModel.logout()
-
-        assertNull(store.session.first())
-    }
-
-    @Test
-    fun canTryAgainAfterWrongCredentials() = runTest {
-        val session = Session("test-token", Role.COLLECTOR, null)
-        val store = FakeSessionStore()
-        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Http(401, "Invalid email or password")))
-        val viewModel = AuthViewModel(repository, store, FakeBiometricUnlock(), FakeSessionStore())
-
-        viewModel.login("afhaler-a@mail.com", "wrong-password")
-        assertEquals(AuthUiState.InvalidCredentials, viewModel.uiState.value)
-
-        // The user corrects the password and taps again.
-        repository.result = ApiResult.Success(session)
-        viewModel.login("afhaler-a@mail.com", "test-password")
-
-        assertEquals(AuthUiState.Done, viewModel.uiState.value)
-        assertEquals(session, store.session.first())
-    }
-
-    @Test
-    fun canLogInAgainAfterLogout() = runTest {
-        val session = Session("test-token", Role.COLLECTOR, null)
-        val store = FakeSessionStore()
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Success(session)),
-            store,
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
-
-        viewModel.login("afhaler-a@mail.com", "test-password")
-        viewModel.logout()
+        viewModel.loginScreenOpened()
 
         assertEquals(AuthUiState.Waiting, viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheLoginScreenWhenTheFingerprintIsNotRecognised() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.NotRecognised)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
         assertNull(store.session.first())
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheLoginScreenWhenTheDeviceHasNoBiometrics() = runTest {
+        // Something is stored, but the device cannot ask for a fingerprint any more (for example the lock screen was
+        // removed), so the implementation answers Unavailable.
+        val unlock = FakeBiometricUnlock(available = false, unlockResult = UnlockResult.Unavailable)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
+        assertNull(store.session.first())
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+    }
+
+    @Test
+    fun continuesAsAVisitorWhenTheFingerprintPromptIsDismissed() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Dismissed)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
+        // Waiting is also the start state, so check that the fingerprint was really asked for: otherwise this test
+        // would be green before anything is built.
+        assertEquals(1, unlock.unlockCount)
+        assertNull(store.session.first())
+        assertEquals(AuthUiState.Waiting, viewModel.uiState.value)
+    }
+
+    @Test
+    fun staysAVisitorWhenNothingIsStoredBehindTheFingerprint() = runTest {
+        // This happens at every start for someone who never turned the fingerprint on: no login screen, no error.
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.NothingStored)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
+        assertEquals(1, unlock.unlockCount)
+        assertNull(store.session.first())
+        assertEquals(AuthUiState.Waiting, viewModel.uiState.value)
+    }
+
+    @Test
+    fun clearsTheTokenAndAsksForThePasswordWhenAFingerprintWasAdded() = runTest {
+        // A new fingerprint makes the key invalid, so the token cannot be opened any more. The ViewModel removes what
+        // is stored, or the same error would come back at every start.
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.KeyInvalidated)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
+        assertEquals(1, unlock.clearCount)
+        assertNull(store.session.first())
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheLoginScreenWhenTheKeystoreFails() = runTest {
+        // No crash: a failing Keystore is a state, like a failing network. This test does not decide whether the
+        // stored data is also removed; that may be a temporary failure.
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Error)
+        val store = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), store, unlock, FakeSessionStore())
+
+        viewModel.unlockWithFingerprint()
+
+        assertNull(store.session.first())
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+    }
+
+    @Test
+    fun isLoggedInFromTheOrdinaryStoreOnADeviceWithoutBiometrics() = runTest {
+        // The user logged in on a device without a fingerprint, so the session was kept in the ordinary store.
+        val unlock = FakeBiometricUnlock(available = false)
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore(session)
+        val viewModel = AuthViewModel(unusedRepository(), inUse, unlock, persisted)
+
+        viewModel.unlockWithFingerprint()
+
+        assertEquals(session, inUse.session.first())
+        // There was no fingerprint to ask for.
+        assertEquals(0, unlock.unlockCount)
+        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+    }
+
+    // ---- The first login with the password: the offer ----
+
+    @Test
+    fun offersTheFingerprintAfterTheFirstLoginWithAPassword() = runTest {
+        val unlock = FakeBiometricUnlock(available = true)
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), FakeSessionStore(), unlock, FakeSessionStore())
+
+        viewModel.login("afhaler-a@mail.com", "test-password")
+
+        assertEquals(AuthUiState.OfferingFingerprint, viewModel.uiState.value)
+        // Nothing is stored before the user has answered.
+        assertNull(unlock.storedSession)
+    }
+
+    @Test
+    fun doesNotOfferTheFingerprintOnADeviceWithoutBiometrics() = runTest {
+        // A guard for the login of US-12: it was already Done before the fingerprint existed. This test is green
+        // from the start, and must stay green.
+        val unlock = FakeBiometricUnlock(available = false)
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), FakeSessionStore(), unlock, FakeSessionStore())
 
         viewModel.login("afhaler-a@mail.com", "test-password")
 
         assertEquals(AuthUiState.Done, viewModel.uiState.value)
-        assertEquals(session, store.session.first())
-    }
-
-    // Only a 401 is "wrong email or password"; every other answer of the server is the general error.
-    @Test
-    fun showsAGeneralErrorForAServerError() = runTest {
-        val store = FakeSessionStore()
-        val failure = ApiResult.Failure(ApiError.Http(500, "Internal server error"))
-        val viewModel = AuthViewModel(FakeAuthRepository(failure), store, FakeBiometricUnlock(), FakeSessionStore())
-
-        viewModel.login("afhaler-a@mail.com", "test-password")
-
-        assertEquals(AuthUiState.Error, viewModel.uiState.value)
-        assertNull(store.session.first())
     }
 
     @Test
-    fun showsAGeneralErrorWhenThereIsNoNetwork() = runTest {
-        val store = FakeSessionStore()
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
-            store,
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
-
+    fun storesTheSessionBehindTheFingerprintWhenTheUserSaysYes() = runTest {
+        val unlock = FakeBiometricUnlock(available = true)
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), FakeSessionStore(), unlock, FakeSessionStore())
         viewModel.login("afhaler-a@mail.com", "test-password")
 
-        assertEquals(AuthUiState.Error, viewModel.uiState.value)
-        assertNull(store.session.first())
-    }
+        viewModel.acceptFingerprintOffer()
 
-    @Test
-    fun ignoresASecondLoginWhileSaving() = runTest {
-        val repository = GatedAuthRepository(Session("test-token", Role.COLLECTOR, null))
-        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
-
-        viewModel.login("afhaler-a@mail.com", "test-password")
-        assertEquals(AuthUiState.Saving, viewModel.uiState.value)
-
-        // The second tap arrives while the first login is still running.
-        viewModel.login("afhaler-a@mail.com", "test-password")
-        repository.release()
-
-        assertEquals(1, repository.loginCalls)
+        assertEquals(session, unlock.storedSession)
+        // The user is logged in; the screen goes on.
         assertEquals(AuthUiState.Done, viewModel.uiState.value)
     }
 
     @Test
-    fun logoutGivesAnErrorWhenTheSessionCannotBeCleared() = runTest {
-        val session = Session("test-token", Role.COLLECTOR, null)
-        val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
-            StoreThatCannotClear(session),
-            FakeBiometricUnlock(),
-            FakeSessionStore(),
-        )
+    fun keepsTheTokenOnlyBehindTheFingerprintWhenTheUserSaysYes() = runTest {
+        // The reason for the choice of option 1: with a fingerprint the token must not also sit in the ordinary store.
+        val unlock = FakeBiometricUnlock(available = true)
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore()
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), inUse, unlock, persisted)
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        // Without this check the test is green before anything is built: login already ends in Done.
+        assertEquals(AuthUiState.OfferingFingerprint, viewModel.uiState.value)
+
+        viewModel.acceptFingerprintOffer()
+
+        assertEquals(session, unlock.storedSession)
+        assertNull(persisted.session.first())
+        assertEquals(session, inUse.session.first())
+    }
+
+    @Test
+    fun keepsTheSessionInMemoryOnlyWhenTheUserSaysNo() = runTest {
+        val unlock = FakeBiometricUnlock(available = true)
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore()
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), inUse, unlock, persisted)
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        // Without this check the test is green before anything is built: login already ends in Done.
+        assertEquals(AuthUiState.OfferingFingerprint, viewModel.uiState.value)
+
+        viewModel.declineFingerprintOffer()
+
+        // The user is logged in for as long as the app lives...
+        assertEquals(session, inUse.session.first())
+        // ...but nothing is kept on the device: not in the ordinary store, not behind the fingerprint (FTD §5.7).
+        assertNull(persisted.session.first())
+        assertNull(unlock.storedSession)
+        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+    }
+
+    @Test
+    fun continuesLoggedInWhenTheFingerprintIsDismissedWhileStoring() = runTest {
+        // The user said yes, but closed the fingerprint question: nothing is stored. Assumption, to confirm with the
+        // group: the user stays logged in for now, like after a "no".
+        val unlock = FakeBiometricUnlock(available = true, storeResult = StoreResult.Dismissed)
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), FakeSessionStore(), unlock, FakeSessionStore())
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        assertEquals(AuthUiState.OfferingFingerprint, viewModel.uiState.value)
+
+        viewModel.acceptFingerprintOffer()
+
+        assertNull(unlock.storedSession)
+        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+    }
+
+    // ---- A device without a fingerprint ----
+
+    @Test
+    fun usesTheOrdinaryStoreOnADeviceWithoutBiometrics() = runTest {
+        // Working assumption for O-18: without biometrics the session stays on the device in the encrypted store
+        // (FTD §16.3), as it did before US-14. Confirm this with the group.
+        val unlock = FakeBiometricUnlock(available = false)
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore()
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), inUse, unlock, persisted)
+
+        viewModel.login("afhaler-a@mail.com", "test-password")
+
+        assertEquals(session, inUse.session.first())
+        assertEquals(session, persisted.session.first())
+        // There is no fingerprint to store it behind.
+        assertNull(unlock.storedSession)
+        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+    }
+
+    // ---- Logging out ----
+
+    @Test
+    fun removesAllStoresOnLogout() = runTest {
+        val unlock = FakeBiometricUnlock(available = true)
+        val inUse = FakeSessionStore()
+        // Something is still in the ordinary store, for example from before the fingerprint was set up on the device.
+        val persisted = FakeSessionStore(session)
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), inUse, unlock, persisted)
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        viewModel.acceptFingerprintOffer()
+        // Something has to be stored behind the fingerprint first; otherwise this test is green before anything is
+        // built.
+        assertEquals(session, unlock.storedSession)
 
         viewModel.logout()
 
-        // The session is still there, so the user is still logged in.
-        assertEquals(AuthUiState.Error, viewModel.uiState.value)
+        assertNull(inUse.session.first())
+        assertNull(persisted.session.first())
+        assertNull(unlock.storedSession)
+        assertEquals(1, unlock.clearCount)
     }
 
-    // ---- Registering (US-13) ----
-
     @Test
-    fun savesTheSessionAndIsDoneAfterASuccessfulRegistration() = runTest {
-        val session = Session("test-token", Role.COLLECTOR, null)
-        val store = FakeSessionStore()
+    fun doesNotClearAnEmptyOrdinaryStoreWhenTheUserSaysNo() = runTest {
+        val persisted = ClearCountingSessionStore()
         val viewModel = AuthViewModel(
-            FakeAuthRepository(ApiResult.Success(session)),
-            store,
-            FakeBiometricUnlock(),
+            repositoryThatLogsIn(),
             FakeSessionStore(),
+            FakeBiometricUnlock(available = true),
+            persisted,
         )
+        viewModel.login("afhaler-a@mail.com", "test-password")
 
-        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
+        viewModel.declineFingerprintOffer()
 
-        assertEquals(session, store.session.first())
-        assertEquals(AuthUiState.Done, viewModel.uiState.value)
+        assertEquals(0, persisted.clearCount)
     }
 
     @Test
-    fun showsTheFieldForAShortPassword() = runTest {
-        val failure = ApiResult.Failure(ApiError.Http(400, "Password must be at least 8 characters", "password"))
-        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
-        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
+    fun doesNotClearAnEmptyOrdinaryStoreOnLogout() = runTest {
+        val persisted = ClearCountingSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), FakeBiometricUnlock(), persisted)
 
-        viewModel.register("afhaler-a@mail.com", "Afhaler A", "short")
+        viewModel.logout()
 
-        assertEquals(AuthUiState.InvalidField("password"), viewModel.uiState.value)
-    }
-
-    @Test
-    fun showsEmailTakenForAConflict() = runTest {
-        val failure = ApiResult.Failure(ApiError.Http(409, "Email is already registered"))
-        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network), registerResult = failure)
-        val viewModel = AuthViewModel(repository, FakeSessionStore(), FakeBiometricUnlock(), FakeSessionStore())
-
-        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
-
-        assertEquals(AuthUiState.EmailTaken, viewModel.uiState.value)
-    }
-
-    @Test
-    fun tellsTheUserToLogInWhenTheLoginAfterTheRegistrationFails() = runTest {
-        val store = FakeSessionStore()
-        // The registration works, but the login that follows does not.
-        val repository = FakeAuthRepository(ApiResult.Failure(ApiError.Network))
-        val viewModel = AuthViewModel(repository, store, FakeBiometricUnlock(), FakeSessionStore())
-
-        viewModel.register("afhaler-a@mail.com", "Afhaler A", "test-password")
-
-        assertEquals(AuthUiState.RegisteredNotLoggedIn, viewModel.uiState.value)
-        assertNull(store.session.first())
+        assertEquals(0, persisted.clearCount)
     }
 }
 
-/**
- * Answers every login and registration with the results it was created with, like a repository on a fake server.
- * Not private: AuthViewModelFingerprintTest uses it too.
- */
-class FakeAuthRepository(
-    var result: ApiResult<Session>,
-    var registerResult: ApiResult<Unit> = ApiResult.Success(Unit),
-) : AuthRepository {
-    override suspend fun login(email: String, password: String): ApiResult<Session> = result
-
-    override suspend fun register(email: String, displayName: String, password: String): ApiResult<Unit> =
-        registerResult
-}
-
-/** A store whose save always fails, like a DataStore that cannot write to disk. */
-private class StoreThatCannotSave : SessionStore {
+/** A store that is always empty and counts how often it is cleared, to see that an empty store is left alone. */
+private class ClearCountingSessionStore : SessionStore {
     override val session: Flow<Session?> = flowOf(null)
 
-    override suspend fun save(session: Session): Unit = throw IOException("The disk is full.")
-
-    override suspend fun clear() = Unit
-}
-
-/** A repository that waits until the test releases it, so a test can tap again while a login is running. */
-private class GatedAuthRepository(private val session: Session) : AuthRepository {
-    private val gate = CompletableDeferred<Unit>()
-
-    var loginCalls = 0
+    var clearCount = 0
         private set
-
-    override suspend fun login(email: String, password: String): ApiResult<Session> {
-        loginCalls++
-        gate.await()
-        return ApiResult.Success(session)
-    }
-
-    override suspend fun register(email: String, displayName: String, password: String): ApiResult<Unit> =
-        ApiResult.Success(Unit)
-
-    fun release() {
-        gate.complete(Unit)
-    }
-}
-
-/** A store that holds a session but cannot remove it, like a DataStore that cannot write to disk. */
-private class StoreThatCannotClear(initial: Session) : SessionStore {
-    override val session: Flow<Session?> = flowOf(initial)
 
     override suspend fun save(session: Session) = Unit
 
-    override suspend fun clear(): Unit = throw IOException("The disk is full.")
+    override suspend fun clear() {
+        clearCount++
+    }
 }
