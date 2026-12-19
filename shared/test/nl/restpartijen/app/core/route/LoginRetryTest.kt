@@ -3,13 +3,18 @@ package nl.restpartijen.app.core.route
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.session.FakeSessionStore
+import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.core.Role
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -236,7 +241,9 @@ class LoginRetryTest {
     }
 
     // The screen can be shown again just as the login saves the session, before the waiting coroutine has woken up.
-    // There is a session by the time onShown looks, so the user did not go back: nothing may be cancelled (S-04).
+    // The screen's call goes through a launched coroutine, as in the ViewModels, so there is a session by the time
+    // onShown looks: the user did not go back, so nothing may be cancelled (S-04).
+    // When onShown looks before the session arrives, see keepsTheWaitingActionWhenItStartsWhileOnShownReads.
     @Test
     fun keepsTheWaitingActionWhenTheScreenIsShownAsTheSessionArrives() = runTest {
         val store = FakeSessionStore()
@@ -244,7 +251,7 @@ class LoginRetryTest {
 
         retry.require(action)
         retry.loginHandled()
-        retry.onShown()
+        launch { retry.onShown() }
         store.save(session)
         runCurrent()
 
@@ -418,5 +425,176 @@ class LoginRetryTest {
         assertTrue(sessionAtOtherScope)
         assertEquals(false, child)
         assertEquals(true, otherScope)
+    }
+
+    // The ViewModel shows "Log in om verder te gaan." only when an action was really dropped (Eva on #214). Back from
+    // the login without a session is that moment, so onShown must say so.
+    @Test
+    fun onShownReportsThatItDroppedTheAction() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+
+        retry.require(action)
+        retry.loginHandled()
+        val dropped = retry.onShown()
+        store.save(session)
+        runCurrent()
+
+        assertTrue(dropped)
+        assertEquals(0, runs)
+    }
+
+    // The race of Eva's comment on #214: the screen is shown (or rotated) before it opened the login. Nothing is
+    // dropped, so the ViewModel must not show the error.
+    @Test
+    fun onShownReportsNothingDroppedBeforeTheLoginWasOpened() = runTest {
+        val retry = retryWith(FakeSessionStore())
+
+        retry.require(action)
+
+        assertFalse(retry.onShown())
+    }
+
+    // Back from the login with a session: the user logged in, so the waiting action goes on and nothing was dropped.
+    // No runCurrent() before onShown, so the action still waits when onShown looks.
+    @Test
+    fun onShownReportsNothingDroppedWithASession() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+
+        retry.require(action)
+        retry.loginHandled()
+        store.save(session)
+        val dropped = retry.onShown()
+        runCurrent()
+
+        assertFalse(dropped)
+        assertEquals(1, runs)
+    }
+
+    // A screen without a 401 is shown all the time, logged out too. With no action waiting there is nothing to drop.
+    @Test
+    fun onShownReportsNothingDroppedWhenNothingWaits() = runTest {
+        val retry = retryWith(FakeSessionStore())
+
+        assertFalse(retry.onShown())
+    }
+
+    // The action already ran after a login, and the user logged out later. The login was opened and there is no
+    // session, but the action is no longer waiting, so nothing is dropped.
+    @Test
+    fun onShownReportsNothingDroppedAfterTheActionRan() = runTest {
+        val store = FakeSessionStore()
+        val retry = retryWith(store)
+
+        retry.require(action)
+        retry.loginHandled()
+        store.save(session)
+        runCurrent()
+        store.clear()
+
+        assertFalse(retry.onShown())
+        assertEquals(1, runs)
+    }
+
+    // A rotation after coming back without a login shows the screen again, still logged out. The action was already
+    // dropped, so it must not be reported twice (the ViewModel would show the error again over a retry in progress).
+    @Test
+    fun onShownReportsADropOnlyOnce() = runTest {
+        val retry = retryWith(FakeSessionStore())
+
+        retry.require(action)
+        retry.loginHandled()
+        val first = retry.onShown()
+        runCurrent()
+        val second = retry.onShown()
+
+        assertTrue(first)
+        assertFalse(second)
+    }
+
+    // A store that reads from disk makes onShown wait for the session. A second tap in that moment replaces the
+    // waiting action; onShown then still sees "no session", but what it looked at is gone. It must not report a drop,
+    // and the new action must still run after a login (S-04).
+    @Test
+    fun keepsTheNewActionWhenItReplacesTheWaitingOneWhileOnShownReads() = runTest {
+        val store = HeldSessionStore()
+        val retry = LoginRetry(store, backgroundScope).also { runCurrent() }
+        var secondRuns = 0
+        var dropped: Boolean? = null
+
+        retry.require(action)
+        retry.loginHandled()
+        store.holdNextRead()
+        launch { dropped = retry.onShown() }
+        runCurrent()
+        retry.require { secondRuns++ }
+        store.finishHeldRead()
+        runCurrent()
+        retry.loginHandled()
+        store.save(session)
+        runCurrent()
+
+        assertEquals(false, dropped)
+        assertEquals(0, runs)
+        assertEquals(1, secondRuns)
+    }
+
+    // The same wait, but now the login saves the session while onShown reads, and the waiting coroutine starts the
+    // action. onShown's read still answers "no session" from before, yet the user did log in: nothing was dropped, and
+    // the action runs once (S-04).
+    @Test
+    fun keepsTheWaitingActionWhenItStartsWhileOnShownReads() = runTest {
+        val store = HeldSessionStore()
+        val retry = LoginRetry(store, backgroundScope).also { runCurrent() }
+        var dropped: Boolean? = null
+
+        retry.require(action)
+        retry.loginHandled()
+        store.holdNextRead()
+        launch { dropped = retry.onShown() }
+        runCurrent()
+        store.save(session)
+        runCurrent()
+        store.finishHeldRead()
+        runCurrent()
+
+        assertEquals(false, dropped)
+        assertEquals(1, runs)
+    }
+}
+
+// A session store whose next read can be held, like a store that still reads from disk. Only the read that starts
+// after holdNextRead() waits, so the coroutine that require() starts reads at once. The held read answers with the
+// session of the moment it started, even if a login saved one in the meantime.
+private class HeldSessionStore : SessionStore {
+    private val current = MutableStateFlow<Session?>(null)
+    private var holdNext = false
+    private val release = CompletableDeferred<Unit>()
+
+    override val session: Flow<Session?> = flow {
+        if (holdNext) {
+            holdNext = false
+            val seen = current.value
+            release.await()
+            emit(seen)
+        }
+        emitAll(current)
+    }
+
+    override suspend fun save(session: Session) {
+        current.value = session
+    }
+
+    override suspend fun clear() {
+        current.value = null
+    }
+
+    fun holdNextRead() {
+        holdNext = true
+    }
+
+    fun finishHeldRead() {
+        release.complete(Unit)
     }
 }
