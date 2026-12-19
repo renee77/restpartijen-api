@@ -52,7 +52,9 @@ import shared.generated.resources.supplier_offer_status_reserved
 @Composable
 fun SupplierOfferScreen(onLoginRequired: () -> Unit) {
     val viewModel = koinViewModel<SupplierOfferViewModel>()
-    // Collects only while the screen is visible, so a screen in the background does no work.
+    // Collects only while the screen is visible, so a hidden screen does not redraw. The ViewModel's state keeps
+    // following the session meanwhile (SharingStarted.Lazily), so the offer belongs to the current account when the
+    // tab returns.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
 
