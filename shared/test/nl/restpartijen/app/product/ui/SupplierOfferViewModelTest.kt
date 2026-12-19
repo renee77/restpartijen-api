@@ -25,6 +25,7 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
+import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.Role
 import shared.generated.resources.Res
@@ -442,6 +443,11 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
 
     // The list of My offer never looks up a barcode; that is Partij toevoegen (US-02).
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by My offer")
+
+    // The list only opens the detail screen; fetching and deleting one product is up to the ViewModel of the detail.
+    override suspend fun getProduct(productId: Long): ApiResult<SupplierProductDetail> = error("Not used by My offer")
+
+    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = error("Not used by My offer")
 
     fun hold() {
         gate = CompletableDeferred()

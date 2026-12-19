@@ -9,6 +9,7 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
 import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.ProductStatus
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -145,19 +146,140 @@ class ProductRepositoryTest {
         assertFailsWith<IllegalStateException> { repository.getSupplierProducts(7) }
     }
 
+    // #161: a tap in My offer opens the detail screen with only the productId (K-A1), so the screen fetches the
+    // product itself from GET /products/{id}. The detail has every field, with both prices in cents (FTD §11.1).
+    @Test
+    fun givesTheDetailOfAProduct() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(id = 5))
+
+        val result = repository.getProduct(5)
+
+        assertEquals(HttpMethod.Get, api.lastRequest?.method)
+        assertEquals("${testApiConfig.baseUrl}products/5", api.lastRequest?.url.toString())
+        assertEquals(ApiResult.Success(supplierProductDetail(id = 5)), result)
+    }
+
+    // A product can expire between loading My offer and the tap. GET /products/{id} then gives it as EXPIRED,
+    // without a discount and without a current price (FTD v3 §5.7, B-18). That is a normal answer, not an error.
+    @Test
+    fun givesAnExpiredProductWithoutACurrentPrice() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            productJson(status = "EXPIRED", discountPercentage = "null", currentPrice = "null"),
+        )
+
+        val result = repository.getProduct(1)
+
+        val expected = supplierProductDetail(status = ProductStatus.EXPIRED, currentPriceCents = null)
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // The API gives a LISTED or RESERVED product a current price; one past its best-before comes as EXPIRED (#213).
+    // A missing price then means app and server do not fit together: a programming error, so the mapping throws and
+    // does not show a product without its price (FTD A-22), like Productdetail does.
+    @Test
+    fun throwsWhenAListedProductHasNoCurrentPrice() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "LISTED", currentPrice = "null"))
+
+        assertFailsWith<IllegalStateException> { repository.getProduct(1) }
+    }
+
+    @Test
+    fun throwsWhenAReservedProductHasNoCurrentPrice() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "RESERVED", currentPrice = "null"))
+
+        assertFailsWith<IllegalStateException> { repository.getProduct(1) }
+    }
+
+    // A product that was deleted in the meantime gives 404 (B-32): a Failure, not an exception (A-22).
+    @Test
+    fun givesAFailureForAProductThatIsGone() = runTest {
+        api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Product not found"}""")
+
+        val result = repository.getProduct(5)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(404, "Product not found")), result)
+    }
+
+    // US-03: the supplier deletes an own LISTED product. The API answers 204 without a body (FTD v3 §5.3), so there
+    // is nothing to give back but the success itself.
+    @Test
+    fun deletesAProduct() = runTest {
+        api.answers(HttpStatusCode.NoContent, "")
+
+        val result = repository.deleteProduct(5)
+
+        assertEquals(HttpMethod.Delete, api.lastRequest?.method)
+        assertEquals("${testApiConfig.baseUrl}products/5", api.lastRequest?.url.toString())
+        assertEquals(ApiResult.Success(Unit), result)
+    }
+
+    // The product was reserved after the detail was loaded: only a LISTED product can be deleted (FTD v3 §5.3). The
+    // detail screen shows a message and keeps its content, so this must be a Failure (A-22).
+    @Test
+    fun givesAFailureWhenTheProductIsNoLongerListed() = runTest {
+        api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Only a LISTED product can be deleted"}""")
+
+        val result = repository.deleteProduct(5)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(409, "Only a LISTED product can be deleted")), result)
+    }
+
+    // Deleting needs a token (FTD v3 §5.3). Without a valid one the API gives 401; the repository passes it on as a
+    // Failure, and the ViewModel asks for the login through LoginRetry (K-A3, FTD §8.5).
+    @Test
+    fun givesAFailureWithoutAValidLogin() = runTest {
+        api.answers(HttpStatusCode.Unauthorized, """{"code":"UNAUTHORIZED","message":"Missing or invalid token"}""")
+
+        val result = repository.deleteProduct(5)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(401, "Missing or invalid token")), result)
+    }
+
+    // The product is already gone, for instance deleted on another device: 404, not 409 (B-38, issue #45).
+    @Test
+    fun givesAFailureWhenDeletingAProductThatIsGone() = runTest {
+        api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Product not found"}""")
+
+        val result = repository.deleteProduct(5)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(404, "Product not found")), result)
+    }
+
     // One product as the API sends it (ProductResponse in core). Only what a test varies is a parameter; the rest
-    // is fixed, and matches supplierProduct() below.
+    // is fixed, and matches supplierProduct() and supplierProductDetail() below.
     private fun productJson(
         id: Long = 1,
         name: String = "Goudse kaas",
         status: String = "LISTED",
+        discountPercentage: String = "50",
         currentPrice: String = "2.49",
     ) = """
         {"id":$id,"supplierId":7,"category":"FRESH","name":"$name","barcode":"8712345678901",
          "originalPrice":4.98,"bestBeforeAt":"2026-12-14T22:59:59Z","quantity":3,"status":"$status",
          "pickupWindow":{"from":"2026-12-13T16:00:00Z","until":"2026-12-13T17:00:00Z"},
-         "allergens":["MILK"],"discountPercentage":50,"currentPrice":$currentPrice}
+         "allergens":["MILK"],"discountPercentage":$discountPercentage,"currentPrice":$currentPrice}
     """.trimIndent()
+
+    // The detail the repository should make of productJson() with the same values.
+    private fun supplierProductDetail(
+        id: Long = 1,
+        status: ProductStatus = ProductStatus.LISTED,
+        currentPriceCents: Long? = 249,
+    ) = SupplierProductDetail(
+        id = id,
+        name = "Goudse kaas",
+        category = ProductCategory.FRESH,
+        barcode = "8712345678901",
+        originalPriceCents = 498,
+        currentPriceCents = currentPriceCents,
+        allergens = setOf(Allergen.MILK),
+        pickupFrom = "2026-12-13T16:00:00Z",
+        pickupUntil = "2026-12-13T17:00:00Z",
+        status = status,
+        quantity = 3,
+        bestBeforeAt = "2026-12-14T22:59:59Z",
+    )
 
     // The model the repository should make of productJson() with the same values.
     private fun supplierProduct(
