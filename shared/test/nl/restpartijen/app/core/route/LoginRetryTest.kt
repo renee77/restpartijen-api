@@ -427,8 +427,7 @@ class LoginRetryTest {
         assertEquals(true, otherScope)
     }
 
-    // The ViewModel shows "Log in om verder te gaan." only when an action was really dropped (Eva on #214). Back from
-    // the login without a session is that moment, so onShown must say so.
+    // Back from the login without a session drops the action; the ViewModel needs to know, to show the login error.
     @Test
     fun onShownReportsThatItDroppedTheAction() = runTest {
         val store = FakeSessionStore()
@@ -444,8 +443,8 @@ class LoginRetryTest {
         assertEquals(0, runs)
     }
 
-    // The race of Eva's comment on #214: the screen is shown (or rotated) before it opened the login. Nothing is
-    // dropped, so the ViewModel must not show the error.
+    // The screen is shown (or rotated) before it opened the login. Nothing is dropped, so the ViewModel must not show
+    // the error (#214).
     @Test
     fun onShownReportsNothingDroppedBeforeTheLoginWasOpened() = runTest {
         val retry = retryWith(FakeSessionStore())

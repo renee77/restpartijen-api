@@ -273,10 +273,8 @@ class SupplierOfferViewModelTest {
         assertEquals(emptyList(), repository.requested)
     }
 
-    // Eva's race on #214: with the DataStore session, the first load is still reading the session when the screen is
-    // shown, so loginRequired is not true yet. The login has not been opened, so nothing was dropped and the screen
-    // must not flash "Log in om verder te gaan." before the login opens over it. The ViewModel gets a store whose
-    // first read waits, so onShown() falls in exactly that moment.
+    // The screen is shown while the first load still reads the session (#214). The login has not opened yet, so the
+    // login error must not flash. The store's first read waits, so onShown() falls in exactly that moment.
     @Test
     fun doesNotShowTheLoginTextWhenShownBeforeTheLoginOpened() = runTest {
         val slowStore = SlowSessionStore()
