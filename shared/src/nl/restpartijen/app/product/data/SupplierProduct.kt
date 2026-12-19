@@ -9,8 +9,8 @@ import nl.restpartijen.core.ProductStatus
  *
  * @property id the id of the product, to open or delete it
  * @property name the product name
- * @property currentPriceCents the price after the discount, in whole cents (FTD §11.1). Never missing: a product
- *   without a current price is left out by toSupplierProduct (decision Eva, 15 Dec)
+ * @property currentPriceCents the price after the discount, in whole cents (FTD §11.1). Never missing: the API gives
+ *   every product of My offer a price, and toSupplierProduct throws when one is missing (#213)
  * @property allergens the EU allergens the product contains
  * @property pickupFrom the start of the pickup window, as the ISO-8601 instant the API sends
  * @property pickupUntil the end of the pickup window, as the ISO-8601 instant the API sends

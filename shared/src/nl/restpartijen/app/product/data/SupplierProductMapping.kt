@@ -10,13 +10,12 @@ import nl.restpartijen.core.product.dto.ProductResponse
  * The price goes through eurosToCents, the one conversion that the server uses too (FTD v3 B-25); why it rounds
  * instead of cutting off is explained there.
  *
- * @return null when the product has no current price, so the repository leaves it out. That is a RESERVED product past
- *   its best-before date: the server gives no price after it (PricingService) and only turns a LISTED product into
- *   EXPIRED. Its reservation has lapsed as well, since it ends with the pickup window, so nobody can collect it any
- *   more (decision Eva, 15 Dec).
+ * @throws IllegalStateException when the product has no current price. The server gives none for an expired
+ *   product, but leaves it out of this list, a RESERVED one too (#219). A missing price therefore means that app and
+ *   server do not fit together: a programming error, which is not shown as an error screen or hidden (#213, A-22).
  */
-fun ProductResponse.toSupplierProduct(): SupplierProduct? {
-    val price = currentPrice ?: return null
+fun ProductResponse.toSupplierProduct(): SupplierProduct {
+    val price = checkNotNull(currentPrice) { "Product $id has no current price, but My offer only gets priced ones" }
     return SupplierProduct(
         id = id,
         name = name,
