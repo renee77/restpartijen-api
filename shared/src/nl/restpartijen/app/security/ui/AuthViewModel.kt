@@ -23,6 +23,8 @@ import nl.restpartijen.app.security.data.UnlockResult
  * The session is kept in up to three places (option 1):
  * - [sessionStore]: the session in use. The whole app reads it. It is always the first place a session goes to.
  * - [persistedSessionStore]: the ordinary encrypted store of the device. Only used on a device without a fingerprint.
+ *   When a fingerprint is set up later, the copy in this store is removed at the next start (see
+ *   [unlockWithFingerprint]).
  * - [biometricUnlock]: the session behind the fingerprint. Only when the user said yes to the offer.
  *
  * So nothing is kept on the device unless the user chose it (FTD §5.7), and a token that is behind the fingerprint is
@@ -88,6 +90,11 @@ class AuthViewModel(
      * logged in on a device without a fingerprint), then by asking for the fingerprint when a session is stored
      * behind it (US-14). Does nothing while it is busy or after the user is logged in, so a second call (for example
      * after a rotation) does not show a second question.
+     *
+     * A session in the ordinary store is only restored on a device without a fingerprint. When the device has one by
+     * now (the user set it up after logging in), the copy is removed and the user logs in with the password once, after
+     * which the normal offer of the fingerprint follows (FTD §5.7: with a fingerprint the app only keeps a session
+     * after a "yes").
      */
     fun unlockWithFingerprint() {
         if (appOpened) return
@@ -96,11 +103,16 @@ class AuthViewModel(
 
         viewModelScope.launch {
             val kept = persistedSessionStore.session.first()
-            uiState.value = if (kept != null) {
-                // A session is in the ordinary store, so there is no fingerprint to ask. It goes in the store in use.
-                save(kept)
-            } else {
-                askTheFingerprint()
+            uiState.value = when {
+                kept == null -> askTheFingerprint()
+
+                // A fingerprint was set up after this session was kept in the ordinary store. The offer would never
+                // come, because no new login follows, so the copy goes (FTD §5.7).
+                biometricUnlock.isAvailable() -> removeOrdinaryCopy()
+
+                // A session is in the ordinary store and the device has no fingerprint to ask. It goes in the store
+                // in use.
+                else -> save(kept)
             }
         }
     }
@@ -199,6 +211,12 @@ class AuthViewModel(
         // confirmed with the group).
         return persist(session)
     }
+
+    // Removes the session that is kept in the ordinary store, because the device has a fingerprint now. The user logs in
+    // with the password (the same state as when the key of the fingerprint is no longer valid). When the copy cannot
+    // be removed it must not be used either, so the state is Error and the session in use stays empty.
+    private suspend fun removeOrdinaryCopy(): AuthUiState =
+        if (persistedSessionStore.tryClear()) AuthUiState.LoginRequired else AuthUiState.Error
 
     private suspend fun askTheFingerprint(): AuthUiState = when (val result = biometricUnlock.unlock()) {
         // The session comes from behind the fingerprint, so it only goes in the store in use, not in the ordinary

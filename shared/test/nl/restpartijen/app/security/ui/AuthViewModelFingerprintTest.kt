@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.io.IOException
 import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
@@ -191,6 +192,38 @@ class AuthViewModelFingerprintTest {
         assertEquals(AuthUiState.Done, viewModel.uiState.value)
     }
 
+    @Test
+    fun removesTheOrdinaryCopyAndAsksForThePasswordWhenAFingerprintWasSetUpLater() = runTest {
+        // The user logged in on a device without a fingerprint, so the session sits in the ordinary store. Later a
+        // fingerprint was set up. The offer would never come (no new login), so the copy goes (FTD §5.7).
+        val unlock = FakeBiometricUnlock(available = true)
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore(session)
+        val viewModel = AuthViewModel(unusedRepository(), inUse, unlock, persisted)
+
+        viewModel.unlockWithFingerprint()
+
+        assertNull(persisted.session.first())
+        // The removed session is not restored in the store in use either.
+        assertNull(inUse.session.first())
+        // There is nothing stored behind the fingerprint, so there is nothing to ask.
+        assertEquals(0, unlock.unlockCount)
+        assertEquals(AuthUiState.LoginRequired, viewModel.uiState.value)
+    }
+
+    @Test
+    fun doesNotUseTheOrdinaryCopyWhenItCannotBeRemoved() = runTest {
+        val inUse = FakeSessionStore()
+        val persisted = FailingClearSessionStore(session)
+        val viewModel = AuthViewModel(unusedRepository(), inUse, FakeBiometricUnlock(available = true), persisted)
+
+        viewModel.unlockWithFingerprint()
+
+        // A copy that stays must not become the session in use.
+        assertNull(inUse.session.first())
+        assertEquals(AuthUiState.Error, viewModel.uiState.value)
+    }
+
     // ---- The first login with the password: the offer ----
 
     @Test
@@ -365,4 +398,13 @@ private class ClearCountingSessionStore : SessionStore {
     override suspend fun clear() {
         clearCount++
     }
+}
+
+/** A store that holds a session and cannot be cleared, to see what the ViewModel does when a copy cannot be removed. */
+private class FailingClearSessionStore(initial: Session) : SessionStore {
+    override val session: Flow<Session?> = flowOf(initial)
+
+    override suspend fun save(session: Session) = Unit
+
+    override suspend fun clear(): Unit = throw IOException("cannot clear")
 }
