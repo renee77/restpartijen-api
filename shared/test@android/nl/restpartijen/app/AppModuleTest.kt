@@ -16,14 +16,18 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.RecordingLogger
+import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.reservation.data.KtorReservationRepository
+import org.koin.core.Koin
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import kotlin.test.Test
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -56,6 +60,13 @@ class AppModuleTest {
     @Test
     fun providesTheApiClient() {
         withApiFrom(releaseModules) { }
+    }
+
+    // Koin gives the reserve button of US-05 the real repository, which reaches the API through the ApiClient (#168,
+    // K-A2, A-34). FakeReservationRepository lives in test/ and must never be what a release build gets (FTD §8.3).
+    @Test
+    fun providesTheRealReservationRepository() {
+        withApiFrom(releaseModules) { assertIs<KtorReservationRepository>(get<ReservationRepository>()) }
     }
 
     // Release: koinModules has no Logger, so the client of the ApiClient must have no Logging plugin (FTD §16.6, #96).
@@ -117,9 +128,9 @@ class AppModuleTest {
         }.close()
     }
 
-    // Builds the ApiClient from the given modules. The real SessionStore needs an Android Context, which a JVM
-    // test does not have, so the fake one overrides it.
-    private fun withApiFrom(loaded: List<Module>, check: (ApiClient) -> Unit) {
+    // Builds the ApiClient from the given modules; check can ask the same Koin for more. The real SessionStore needs
+    // an Android Context, which a JVM test does not have, so the fake one overrides it.
+    private fun withApiFrom(loaded: List<Module>, check: Koin.(ApiClient) -> Unit) {
         val app = koinApplication {
             allowOverride(true)
             modules(loaded + module { single<SessionStore> { FakeSessionStore() } })
@@ -129,7 +140,7 @@ class AppModuleTest {
             // Outside the inner try: if Koin cannot build the ApiClient, that error is what the test reports.
             val api = app.koin.get<ApiClient>()
             try {
-                check(api)
+                app.koin.check(api)
             } finally {
                 // The client does not close an engine it was given (manageEngine = false), so close both: the ones
                 // this ApiClient really got, not a new engine from Koin.

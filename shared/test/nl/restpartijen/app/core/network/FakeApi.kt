@@ -1,6 +1,7 @@
 package nl.restpartijen.app.core.network
 
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -28,11 +29,19 @@ class FakeApi(session: Session? = null) {
     var lastRequest: HttpRequestData? = null
         private set
 
+    /**
+     * The body of [lastRequest] as text, such as the JSON of a POST; empty for a request without a body, null until a
+     * request is made.
+     */
+    var lastRequestBody: String? = null
+        private set
+
     private val clients = TestHttpClients()
 
     // The Content-Type header tells ContentNegotiation that the body is JSON; without it, nothing is read.
     private val httpClient = clients.create(session = session) { request ->
         lastRequest = request
+        lastRequestBody = request.body.toByteArray().decodeToString()
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 
