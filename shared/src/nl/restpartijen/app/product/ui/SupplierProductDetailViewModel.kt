@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
@@ -31,7 +32,7 @@ class SupplierProductDetailViewModel(
     // changes the state; the screen gets a read-only view of it.
     private val _uiState = MutableStateFlow<SupplierProductDetailUiState>(SupplierProductDetailUiState.Loading)
 
-    // Handles a 401 on delete (K-A3, FTD §8.5); the delete itself comes in the next part. Above loginRequired, because
+    // Handles a 401 on delete (K-A3, FTD §8.5). Above loginRequired, because
     // properties are created from top to bottom and loginRequired reads loginRetry while the ViewModel is created.
     private val loginRetry = LoginRetry(sessionStore, viewModelScope)
 
@@ -83,5 +84,53 @@ class SupplierProductDetailViewModel(
                 )
             }
         }
+    }
+
+    /**
+     * Deletes the product (US-03, FTD v3 §5.3) and moves [uiState] to Deleted, after which the screen goes back to My
+     * offer. Called by the screen for Delete, which is only on for a LISTED product. A failed delete becomes an Error
+     * state, like a failed fetch (decision Eva, 19 Dec); a 401 asks for the login instead and deletes after it (K-A3).
+     */
+    fun delete() {
+        viewModelScope.launch { deleteNow() }
+    }
+
+    // A suspend function, so LoginRetry can run it as its action and see a second 401 inside it.
+    private suspend fun deleteNow() {
+        // Only a shown product can be deleted: in any other state the screen has no Delete button. After a login,
+        // LoginRetry runs this again while the state is still ShowProduct with deleting = true.
+        val shown = _uiState.value as? SupplierProductDetailUiState.ShowProduct ?: return
+        // The button is off while the request runs, so a second tap sends no second DELETE.
+        _uiState.value = shown.copy(deleting = true)
+
+        val result = repository.deleteProduct(productId)
+
+        // An expired token: LoginRetry asks for the login and runs deleteNow() again afterwards (K-A3, FTD §8.5).
+        // False means this already was the retry, so the 401 shows as an error below instead of asking again.
+        if (result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401) {
+            if (loginRetry.require { deleteNow() }) return
+        }
+
+        // when is an expression: each branch gives the next state, so no answer can be left without one.
+        _uiState.value = when (result) {
+            is ApiResult.Success -> SupplierProductDetailUiState.Deleted
+
+            is ApiResult.Failure -> SupplierProductDetailUiState.Error(
+                result.error.toErrorMessage(),
+                result.error.canRetry(),
+            )
+        }
+    }
+
+    /** Called by the screen once it has opened the login, so [loginRequired] is false again (step 2 of K-A3, §8.5). */
+    fun loginHandled() = loginRetry.loginHandled()
+
+    /**
+     * Called by the screen each time it is shown (step 4 of K-A3, FTD §8.5): back from the login without logging in,
+     * the waiting delete must be dropped and Delete must be on again.
+     */
+    fun onShown() {
+        // TODO(#235): fill in once PR #235 is on main; its onShown() returns a Boolean that tells whether a waiting
+        //  action was dropped, so this can set deleting = false without checking the session itself.
     }
 }
