@@ -8,7 +8,7 @@ timestamp: 2026-12-06T00:00:00
 
 # ADR-08 — Kotlin Multiplatform met Android als enige target
 
-> Dit ADR hoort bij de app en legt besluit A-03 vast. Verwijzingen naar paragrafen (§), besluiten (A-), risico's (R-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_7]]).
+> Dit ADR hoort bij de app en legt besluit A-03 vast. Verwijzingen naar paragrafen (§), besluiten (A-), risico's (R-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_8]]).
 
 - **Context.** Deel 2 van de proftaak is een app op de Ktor API uit periode 1. De lessen behandelen Jetpack Compose voor Android, en de toets vraagt een app "volgens de in de les aangeboden technieken". Tot en met FTD v1.3 was de app daarom alleen Android met Jetpack Compose (Eva, 5 november 2026); Kotlin Multiplatform zou een nieuw project in periode 3 worden. De vakdocent adviseerde op 10 november om nu al over te stappen (P. de Mast, persoonlijke communicatie, 10 november 2026). De Web API hield daar al rekening mee: bedragen zijn hele centen in een `Long`, zodat het type op elk platform werkt ([ADR-07](adr-07-bedragen-in-centen.md)).
 - **Besluit.** De app is een Kotlin Multiplatform-project met Compose Multiplatform. Android is het enige target. Schermen en logica staan in de gedeelde module ([ADR-10](adr-10-modules-en-bouwtool.md)). De technieken uit de lessen blijven de standaard, in hun multiplatform-variant waar die bestaat (A-08): Navigation 3, ViewModel en Lifecycle, Ktor Client en Koin. iOS, desktop en web vallen buiten scope (§1.4).

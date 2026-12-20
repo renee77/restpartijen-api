@@ -8,7 +8,7 @@ timestamp: 2026-12-06T00:00:00
 
 # ADR-11 — Geen vaste domain-laag
 
-> Dit ADR hoort bij de app en legt de keuze uit §8.3 vast. Verwijzingen naar paragrafen (§) en besluiten (A-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_7]]).
+> Dit ADR hoort bij de app en legt de keuze uit §8.3 vast. Verwijzingen naar paragrafen (§) en besluiten (A-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_8]]).
 
 - **Context.** De app heeft drie lagen: scherm, ViewModel en repository (A-09). De architectuur die Google aanraadt, kent daartussen een domain-laag met use cases. Google noemt die laag optioneel: zij is alleen nodig als meerdere ViewModels dezelfde bedrijfslogica gebruiken, of als één ViewModel te complex wordt (Android Developers, z.j.). In deze app zit de bedrijfslogica op de server: die rekent de prijs en de korting uit (FTD v3, B-24). De app rekent alleen euro's één keer om naar centen, in de repository (§11.1).
 - **Besluit.** Elke feature heeft alleen `ui` (schermen en ViewModels) en `data` (repository, DTO's, sensoradapter). Er is geen vaste domain-laag. Ontstaat er toch logica die meerdere ViewModels delen, of wordt een ViewModel te complex, dan krijgt die feature een map `domain/` met een `…UseCase`-klasse. Logica die meerdere features delen, gaat naar `core`.
