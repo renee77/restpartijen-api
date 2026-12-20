@@ -35,7 +35,8 @@ class ProductService(
     private val clock: Clock,
 ) {
     /**
-     * The product with this [id] and its price breakdown (§5.7, SD-3).
+     * The product with this [id] and its price breakdown (§5.7, SD-3). A LISTED or RESERVED product past its
+     * best-before has no price and is returned as EXPIRED (B-18, #213).
      *
      * @throws NotFoundException when the id is unknown or the product is REMOVED (404, B-32)
      */
@@ -94,8 +95,8 @@ class ProductService(
 
         val productList = repository.findBySupplier(supplierId)
 
-        // The repository already left out the stored end states. A product past its best-before has no price:
-        // a LISTED one is not yet marked EXPIRED (SD-3), and a RESERVED one can no longer be collected (#219).
+        // The repository already left out the stored end states. toDetail gives a LISTED or RESERVED product past
+        // its best-before no price and the status EXPIRED (SD-3, #219, #213); "Mijn aanbod" shows no such product.
         return productList.map { toDetail(it) }.filter { it.price != null }
     }
 
@@ -203,11 +204,16 @@ class ProductService(
     /**
      * The [product] with its price breakdown and the status to show.
      * Shared by every function that returns products, so the EXPIRED rule lives in one place.
+     *
+     * A product past its best-before has no price (B-18). A LISTED one shows as EXPIRED until the status updater
+     * has run (SD-3). A RESERVED one does as well (#213): its reservation lapses with the pickup window, which
+     * ends before the best-before, so nobody can collect it any more. A COLLECTED product keeps its status: it
+     * is an end state, not an expired one.
      */
     private fun toDetail(product: SurplusProduct): ProductDetail {
         val price = priceProvider.priceBreakdown(product)
-        val status =
-            if (price == null && product.status == ProductStatus.LISTED) ProductStatus.EXPIRED else product.status
+        val canExpire = product.status == ProductStatus.LISTED || product.status == ProductStatus.RESERVED
+        val status = if (price == null && canExpire) ProductStatus.EXPIRED else product.status
         return ProductDetail(product, price, status)
     }
 }

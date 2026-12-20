@@ -19,8 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
@@ -97,10 +97,8 @@ private fun ExpiredProduct(product: ProductDetailUiState.Expired) {
 
 @Composable
 private fun AvailableProduct(product: ProductDetailUiState.Available) {
-    // Locale.current is deprecated since Compose 1.13: it does not notice a change of language while the screen is
-    // open. Suppressed until the move to LocalLocale (#224).
-    @Suppress("DEPRECATION")
-    val languageTag = Locale.current.toLanguageTag()
+    // LocalLocale is the recommended way to access the locale since Compose 1.13.
+    val languageTag = LocalLocale.current.toLanguageTag()
 
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.medium),
