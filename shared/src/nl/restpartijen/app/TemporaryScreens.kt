@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
 import org.jetbrains.compose.resources.stringResource
@@ -86,7 +86,12 @@ class TemporaryReserveViewModel(private val sessionStore: SessionStore) : ViewMo
 
     fun loginHandled() = loginRetry.loginHandled()
 
-    fun onShown() = loginRetry.onShown()
+    // Step 4 of K-A3: true means the user came back from the login without logging in, so the reservation is dropped.
+    fun onShown() {
+        viewModelScope.launch {
+            if (loginRetry.onShown()) message.value = "Reservering vervallen"
+        }
+    }
 
     // The fake repository: what the API answers, without a server.
     private suspend fun fakeReserve(): ApiResult<Unit> = if (sessionStore.session.first() == null) {
@@ -145,17 +150,14 @@ fun TemporaryProductDetailScreen(
     val reserveViewModel = viewModel { TemporaryReserveViewModel(sessionStore) }
     val reserveState by reserveViewModel.uiState.collectAsStateWithLifecycle()
 
-    // Step 4 of K-A3: each time the screen is shown again, so a way back from the login without a session drops the
-    // waiting reservation (#106). The screen leaves the composition while LoginRoute is on top.
-    LaunchedEffect(Unit) { reserveViewModel.onShown() }
-
-    // Step 2 of K-A3: open the login, then tell the ViewModel, or LoginRoute would be added again (§8.5).
-    LaunchedEffect(reserveState.loginRequired) {
-        if (reserveState.loginRequired) {
-            onLoginRequired()
-            reserveViewModel.loginHandled()
-        }
-    }
+    // Steps 2 and 4 of K-A3 (#214): opens the login when the ViewModel asks for it, and tells the ViewModel each time
+    // the screen is shown, so a way back from the login without a session drops the waiting reservation (#106).
+    LoginRequiredEffect(
+        loginRequired = reserveState.loginRequired,
+        onLoginRequired = onLoginRequired,
+        loginHandled = reserveViewModel::loginHandled,
+        onShown = reserveViewModel::onShown,
+    )
 
     Column(
         modifier = Modifier

@@ -112,10 +112,10 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
      * load is dropped and the screen gets error_login_required with "Opnieuw", which opens the login again.
      */
     fun onShown() {
-        loginRetry.onShown()
         viewModelScope.launch {
-            // Back from the login without logging in: LoginRetry has dropped the load, so offer the way back in.
-            if (!loginRequired.value && sessionStore.session.first() == null) {
+            // Only LoginRetry knows whether the login was opened, so only it can tell a way back from the login apart
+            // from a first load that still reads the session (#214).
+            if (loginRetry.onShown()) {
                 _uiState.value =
                     SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
             }

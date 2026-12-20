@@ -4,6 +4,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,6 +21,7 @@ import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.MemorySessionStore
+import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
@@ -289,6 +294,23 @@ class SupplierOfferViewModelTest {
         assertEquals(emptyList(), repository.requested)
     }
 
+    // The screen is shown while the first load still reads the session (#214). The login has not opened yet, so the
+    // login error must not flash. The store's first read waits, so onShown() falls in exactly that moment.
+    @Test
+    fun doesNotShowTheLoginTextWhenShownBeforeTheLoginOpened() = runTest {
+        val slowStore = SlowSessionStore()
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+        val viewModel = SupplierOfferViewModel(repository, slowStore)
+        watch(viewModel)
+
+        viewModel.onShown()
+        slowStore.finishReading()
+
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+        assertTrue(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+    }
+
     // The ViewModel of the tab lives as long as the app (AppNavigation keeps the ViewModels per tab), so it has to
     // follow the session: after a login as another supplier, My offer shows that supplier's offer (K-A4, review
     // finding 2).
@@ -427,5 +449,31 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
 
     fun release() {
         gate?.complete(Unit)
+    }
+}
+
+/**
+ * A [SessionStore] without a session whose first read waits until [finishReading], like the DataStore session that
+ * reads its file first. Lets a test call the ViewModel while its first load still waits for the session.
+ */
+private class SlowSessionStore : SessionStore {
+    private val current = MutableStateFlow<Session?>(null)
+    private val read = CompletableDeferred<Unit>()
+
+    override val session: Flow<Session?> = flow {
+        read.await()
+        emitAll(current)
+    }
+
+    override suspend fun save(session: Session) {
+        current.value = session
+    }
+
+    override suspend fun clear() {
+        current.value = null
+    }
+
+    fun finishReading() {
+        read.complete(Unit)
     }
 }

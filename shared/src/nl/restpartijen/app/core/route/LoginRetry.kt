@@ -15,14 +15,17 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * K-A3 for one ViewModel (A-27, FTD §8.5): handles a 401 for an action, such as `{ reserveNow(42) }`. The ViewModel
- * creates it with its viewModelScope and puts [loginRequired] in its UiState.
+ * creates it with its viewModelScope and gives [loginRequired] to its screen, in its UiState or as a StateFlow of its
+ * own.
  *
  * 1. The ViewModel gets a 401 and calls [require] with the action.
  * 2. No session: the plugin has cleared it, so the token had expired. [loginRequired] becomes true; the screen calls
  *    its `onLoginRequired()` and then the ViewModel's [loginHandled].
  * 3. The login screen saves a session, and the action runs while the ViewModel waits under the login screen.
  * 4. The screen calls [onShown] each time it is shown. Still no session after the login was opened means the user
- *    went back instead of logging in: the action is dropped (#106).
+ *    went back instead of logging in: the action is dropped (#106), and [onShown] returns true.
+ *
+ * The screen does steps 2 and 4 with [LoginRequiredEffect].
  *
  * A session at step 2 means the 401 belonged to an older token: Lonneke's plugin clears the session before the 401
  * reaches the ViewModel, but only if the request carried the token of the current session (A-30). Then no login is
@@ -32,6 +35,9 @@ import kotlin.coroutines.CoroutineContext
  * The direct retry is limited per action: a 401 inside it gives up, while another action keeps its own retry. That
  * works only if the action is the suspend work itself, such as `{ reserveNow(42) }`, and not a function that launches
  * a coroutine of its own, such as `{ reserve(42) }`: the 401 then arrives outside the retry, so it is retried again.
+ *
+ * Use it from one thread only, the main thread of viewModelScope: its fields are not synchronised. That is also why
+ * [onShown] can check them again after it has waited for the session without a lock.
  */
 class LoginRetry(private val sessionStore: SessionStore, private val scope: CoroutineScope) {
     private val required = MutableStateFlow(false)
@@ -92,13 +98,25 @@ class LoginRetry(private val sessionStore: SessionStore, private val scope: Coro
         required.value = false
     }
 
-    /** The screen is shown (again). Without a session after the login was opened, the user went back: drop the action. */
-    fun onShown() {
-        if (!loginOpened) return
-        val job = waiting ?: return
-        scope.launch {
-            if (sessionStore.session.first() == null) job.cancel()
-        }
+    /**
+     * The screen is shown (again). Without a session after the login was opened, the user went back: drop the action.
+     *
+     * @return true only if this call dropped a waiting action, so the ViewModel can offer the way back in. False before
+     *   the login was opened (such as a rotation, or the first load still reading the session), with a session, when
+     *   nothing waits, and for a second call after a drop (#214).
+     */
+    suspend fun onShown(): Boolean {
+        if (!loginOpened) return false
+        // A shortcut before reading the session: with nothing waiting there is nothing to drop. The same check comes
+        // again after the read, because the read can suspend.
+        val job = waiting?.takeIf { it.isActive } ?: return false
+        if (sessionStore.session.first() != null) return false
+        // Reading the session can suspend: in the meantime the action may have started, or a new require() may have
+        // replaced it. Neither may be dropped.
+        if (!job.isActive || waiting !== job) return false
+        job.cancel()
+        waiting = null
+        return true
     }
 
     // Runs the action once more, in a coroutine marked as the direct retry: a 401 inside it, with the session still
