@@ -15,7 +15,8 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * K-A3 for one ViewModel (A-27, FTD §8.5): handles a 401 for an action, such as `{ reserveNow(42) }`. The ViewModel
- * creates it with its viewModelScope and puts [loginRequired] in its UiState.
+ * creates it with its viewModelScope and gives [loginRequired] to its screen, in its UiState or as a StateFlow of its
+ * own.
  *
  * 1. The ViewModel gets a 401 and calls [require] with the action.
  * 2. No session: the plugin has cleared it, so the token had expired. [loginRequired] becomes true; the screen calls

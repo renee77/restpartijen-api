@@ -7,9 +7,8 @@ import androidx.compose.runtime.rememberUpdatedState
 
 /**
  * The screen part of K-A3 (FTD §8.5) for a ViewModel with a [LoginRetry]. Calls [onShown] each time the screen is
- * shown, and when [loginRequired] is true, [onLoginRequired] and then [loginHandled]. Draws nothing.
- *
- * @param onLoginRequired opens the login screen
+ * shown, and when [loginRequired] is true, [onLoginRequired] (which opens the login screen) and then [loginHandled].
+ * Draws nothing.
  */
 @Composable
 fun LoginRequiredEffect(
