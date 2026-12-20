@@ -1,7 +1,9 @@
 package nl.restpartijen.app.product.ui
 
 import nl.restpartijen.app.product.data.SupplierProduct
+import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.ProductStatus
 
 /**
@@ -21,3 +23,26 @@ internal fun supplierProduct(id: Long = 1, name: String = "Goudse kaas", status:
         quantity = 3,
         bestBeforeAt = "2026-12-14T22:59:59Z",
     )
+
+/**
+ * One product with every field, for the tests of the detail screen of My offer (US-03, #161). Same values as
+ * [supplierProduct], plus what only the detail has. Only what a test varies is a parameter.
+ */
+internal fun supplierProductDetail(
+    id: Long = 42,
+    status: ProductStatus = ProductStatus.LISTED,
+    currentPriceCents: Long? = 249,
+) = SupplierProductDetail(
+    id = id,
+    name = "Goudse kaas",
+    category = ProductCategory.FRESH,
+    barcode = "8712345678901",
+    originalPriceCents = 498,
+    currentPriceCents = currentPriceCents,
+    allergens = setOf(Allergen.MILK),
+    pickupFrom = "2026-12-13T16:00:00Z",
+    pickupUntil = "2026-12-13T17:00:00Z",
+    status = status,
+    quantity = 3,
+    bestBeforeAt = "2026-12-14T22:59:59Z",
+)
