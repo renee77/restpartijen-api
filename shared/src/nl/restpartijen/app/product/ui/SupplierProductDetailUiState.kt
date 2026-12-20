@@ -23,15 +23,9 @@ sealed interface SupplierProductDetailUiState {
      * @property canChange whether Delete and Change are on. Only a LISTED product can be deleted or changed (#161,
      *   FTD v3 §5.3); the ViewModel decides, so a test can check it without Compose
      * @property deleting true while a delete is running, so the button is off and no second request goes out
-     * @property loginRequired true after a 401 on delete: the screen opens the login, and the delete goes on after
-     *   logging in (A-27, K-A3)
      */
-    data class ShowProduct(
-        val product: SupplierProductDetail,
-        val canChange: Boolean,
-        val deleting: Boolean,
-        val loginRequired: Boolean,
-    ) : SupplierProductDetailUiState
+    data class ShowProduct(val product: SupplierProductDetail, val canChange: Boolean, val deleting: Boolean) :
+        SupplierProductDetailUiState
 
     /**
      * Fetching or deleting the product failed: it was deleted in the meantime (404), it is no longer LISTED (409), or

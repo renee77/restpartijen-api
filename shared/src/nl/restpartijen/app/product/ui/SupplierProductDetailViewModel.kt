@@ -1,0 +1,87 @@
+package nl.restpartijen.app.product.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import nl.restpartijen.app.core.error.canRetry
+import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRetry
+import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.product.data.ProductRepository
+import nl.restpartijen.core.ProductStatus
+
+/**
+ * Holds the state of the detail screen of My offer (US-03, #161, FTD §5.2): fetches the product with [productId] once
+ * the screen first watches [uiState], and decides whether Delete and Change are on. Which state the screen gets for
+ * each answer is decided here, not in the screen (FTD §8.2). The route gives only the productId (K-A1), so the
+ * ViewModel fetches the product itself.
+ */
+class SupplierProductDetailViewModel(
+    private val repository: ProductRepository,
+    private val sessionStore: SessionStore,
+    private val productId: Long,
+) : ViewModel() {
+    // Every result lands here: the fetch, the delete and what LoginRetry decides. Private, so only this ViewModel
+    // changes the state; the screen gets a read-only view of it.
+    private val _uiState = MutableStateFlow<SupplierProductDetailUiState>(SupplierProductDetailUiState.Loading)
+
+    // Handles a 401 on delete (K-A3, FTD §8.5); the delete itself comes in the next part. Above loginRequired, because
+    // properties are created from top to bottom and loginRequired reads loginRetry while the ViewModel is created.
+    private val loginRetry = LoginRetry(sessionStore, viewModelScope)
+
+    /**
+     * True while the screen has to open the login, after a 401 on delete (step 2 of K-A3, FTD §8.5). A StateFlow of its
+     * own, not a field of the UiState: LoginRetry owns the value, and it must not get lost in Loading or Error
+     * (decision Eva, 19 Dec).
+     */
+    val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
+
+    /**
+     * The state of the detail screen. Starts when the screen first collects it, not in init: Android Developers advises
+     * against async work in init ("State production", Android Developers). Every result goes to _uiState.
+     */
+    val uiState: StateFlow<SupplierProductDetailUiState> = _uiState
+        // Fetches the product as soon as the screen starts watching. load() launches the fetch, so onStart is done at
+        // once and the screen gets each state as it comes.
+        .onStart { load() }
+        // Lazily, not WhileSubscribed: the state keeps running while the login screen covers this one, so coming back
+        // does not fetch again and cannot turn a finished delete into a 404 (decision Eva, 19 Dec).
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Lazily,
+            initialValue = SupplierProductDetailUiState.Loading,
+        )
+
+    /**
+     * Fetches the product and moves [uiState] through Loading to ShowProduct or Error. Called once when the screen
+     * starts watching, and by the screen for "Opnieuw". An error of the API or the network becomes an Error state,
+     * never an exception (A-22). GET /products/{id} is public, so fetching gives no 401 and needs no LoginRetry.
+     */
+    fun load() {
+        // viewModelScope stops the fetch when the ViewModel is cleared, so a closed screen gets no late answer.
+        viewModelScope.launch {
+            // First, so a retry after an error shows Loading straight away instead of the old error.
+            _uiState.value = SupplierProductDetailUiState.Loading
+            // when is an expression: each branch gives the next state, so no answer can be left without one.
+            _uiState.value = when (val result = repository.getProduct(productId)) {
+                is ApiResult.Success -> SupplierProductDetailUiState.ShowProduct(
+                    product = result.data,
+                    // Only a LISTED product can be deleted or changed (#161, FTD v3 §5.3).
+                    canChange = result.data.status == ProductStatus.LISTED,
+                    deleting = false,
+                )
+
+                is ApiResult.Failure -> SupplierProductDetailUiState.Error(
+                    result.error.toErrorMessage(),
+                    result.error.canRetry(),
+                )
+            }
+        }
+    }
+}
