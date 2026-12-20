@@ -1,5 +1,6 @@
 package nl.restpartijen.app.product.ui
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.assertErrorMessage
+import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.MemorySessionStore
@@ -20,14 +22,19 @@ import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
 import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.Role
 import shared.generated.resources.Res
+import shared.generated.resources.error_conflict
+import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 // The ViewModel test of the detail screen of My offer (US-03, #161): the ViewModel with a fake repository and a session
 // in memory, so the test only checks what the ViewModel adds: which product it fetches, whether the buttons are on,
@@ -63,6 +70,15 @@ class SupplierProductDetailViewModelTest {
         val error = assertIs<SupplierProductDetailUiState.Error>(actual)
         assertErrorMessage(expected, error.message)
         assertEquals(canRetry, error.canRetry)
+    }
+
+    // A logged-in supplier; deleting needs a token, fetching does not (GET /products/{id} is public).
+    private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
+
+    // The detail screen showing a LISTED product, ready to delete.
+    private fun TestScope.listedProductOnScreen(repository: FakeDetailRepository): SupplierProductDetailViewModel {
+        repository.fetchResult = ApiResult.Success(supplierProductDetail(status = ProductStatus.LISTED))
+        return viewModelFor(repository)
     }
 
     // No work in init ("State production", Android Developers): nothing is fetched until the screen watches.
@@ -166,19 +182,180 @@ class SupplierProductDetailViewModelTest {
 
         assertEquals(listOf(42L), repository.fetched)
     }
+
+    // Deleted is a state, not an event: the screen reacts to it by going back to My offer (UI events, Android
+    // Developers).
+    @Test
+    fun endsInDeletedWhenDeletingSucceeds() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+
+        viewModel.delete()
+
+        assertEquals(listOf(42L), repository.deleted)
+        assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
+    }
+
+    // While the request runs, the button is off, so a second tap sends no second DELETE.
+    @Test
+    fun turnsTheButtonsOffWhileDeleting() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.holdDelete()
+
+        viewModel.delete()
+
+        assertEquals(
+            SupplierProductDetailUiState.ShowProduct(supplierProductDetail(), canChange = true, deleting = true),
+            viewModel.uiState.value,
+        )
+        repository.releaseDelete()
+        assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
+    }
+
+    // Reserved between the fetch and the tap: the API refuses with 409. A failed delete goes to Error, like a failed
+    // fetch (decision Eva, 19 Dec); canRetry() gives no "Opnieuw" for a 409 (FTD §11.2).
+    @Test
+    fun showsTheConflictTextWhenTheProductWasReservedInTheMeantime() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(409, "Product is not listed"))
+
+        viewModel.delete()
+
+        assertError(ErrorMessage(Res.string.error_conflict), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheNotFoundTextWhenTheProductIsAlreadyGone() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(404, "Product not found"))
+
+        viewModel.delete()
+
+        assertError(ErrorMessage(Res.string.error_not_found), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // "Opnieuw" after a failed delete fetches the product again, not the delete; the supplier can then tap Delete
+    // once more (decision Eva, 19 Dec).
+    @Test
+    fun fetchesTheProductAgainOnRetryAfterDeletingFailedWithoutNetwork() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Network)
+
+        viewModel.delete()
+        assertError(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value)
+
+        viewModel.load()
+
+        assertEquals(listOf(42L, 42L), repository.fetched)
+        assertEquals(listOf(42L), repository.deleted)
+        assertIs<SupplierProductDetailUiState.ShowProduct>(viewModel.uiState.value)
+    }
+
+    // An expired token: the plugin clears the session before the 401 reaches the ViewModel (A-30), so LoginRetry asks
+    // for the login, and the delete goes on after it (K-A3, FTD §8.5).
+    @Test
+    fun deletesAfterLoginWhenTheTokenHasExpired() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        repository.beforeDelete = { sessionStore.clear() }
+
+        viewModel.delete()
+        assertTrue(viewModel.loginRequired.value)
+
+        repository.deleteResult = ApiResult.Success(Unit)
+        repository.beforeDelete = {}
+        viewModel.loginHandled()
+        logInAsSupplier()
+
+        assertEquals(listOf(42L, 42L), repository.deleted)
+        assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
+    }
+
+    // A 401 while the session stays: LoginRetry tries once more; a second 401 shows the error instead of asking again,
+    // so the screen cannot keep trying forever (#151, S-02).
+    @Test
+    fun showsTheLoginTextWithoutRetryAfterASecond401() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(401, "Token refused"))
+
+        viewModel.delete()
+
+        assertEquals(listOf(42L, 42L), repository.deleted)
+        assertFalse(viewModel.loginRequired.value)
+        assertError(ErrorMessage(Res.string.error_login_required), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // Why Lazily (decision Eva, 19 Dec): the delete finishes under the login screen, long after this screen left. With
+    // WhileSubscribed(5_000) coming back would fetch again, get a 404 and show Error instead of Deleted.
+    @Test
+    fun staysDeletedWhenComingBackLongAfterTheLogin() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository(ApiResult.Success(supplierProductDetail()))
+        val viewModel = SupplierProductDetailViewModel(repository, sessionStore, productId = 42)
+        val screen = watch(viewModel)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        repository.beforeDelete = { sessionStore.clear() }
+        viewModel.delete()
+        viewModel.loginHandled()
+
+        screen.cancel()
+        advanceTimeBy(60_000)
+        repository.deleteResult = ApiResult.Success(Unit)
+        repository.beforeDelete = {}
+        repository.fetchResult = ApiResult.Failure(ApiError.Http(404, "Product not found"))
+        logInAsSupplier()
+        watch(viewModel)
+
+        assertEquals(listOf(42L), repository.fetched)
+        assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
+    }
 }
 
 // The repository as the detail screen uses it: answers that a test sets, and the ids it was asked for.
-private class FakeDetailRepository(var fetchResult: ApiResult<SupplierProductDetail>) : ProductRepository {
+private class FakeDetailRepository(
+    var fetchResult: ApiResult<SupplierProductDetail> = ApiResult.Success(supplierProductDetail()),
+) : ProductRepository {
     val fetched = mutableListOf<Long>()
+    val deleted = mutableListOf<Long>()
+    var deleteResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+    // Runs before each delete answer, such as clearing the session the way the plugin does on a 401 (A-30).
+    var beforeDelete: suspend () -> Unit = {}
+    private var deleteGate: CompletableDeferred<Unit>? = null
 
     override suspend fun getProduct(productId: Long): ApiResult<SupplierProductDetail> {
         fetched += productId
         return fetchResult
     }
 
-    // Deleting gets its own tests in the next part.
-    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = error("Not used yet")
+    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> {
+        deleted += productId
+        deleteGate?.await()
+        beforeDelete()
+        return deleteResult
+    }
+
+    // Keeps the delete waiting, so a test can look at the state while it runs.
+    fun holdDelete() {
+        deleteGate = CompletableDeferred()
+    }
+
+    fun releaseDelete() {
+        deleteGate?.complete(Unit)
+    }
 
     // The detail screen never looks up a barcode or loads the whole offer.
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by the detail screen")
