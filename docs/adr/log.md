@@ -3,12 +3,17 @@ type: Log
 title: "Log architectuurbeslissingen — Restpartijenplatform"
 description: "Wijzigingen aan de ADR's, de nieuwste bovenaan. De versies voor oktober 2026 zijn afgeleid uit de revisiehistorie van het FTD."
 tags: [adr, restpartijen, log]
-timestamp: 2026-12-10T00:00:00
+timestamp: 2026-12-20T00:00:00
 ---
 
 # Log architectuurbeslissingen
 
 De nieuwste wijziging staat bovenaan. Het overzicht van alle ADR's staat in de [index](index.md).
+
+## 2026-12-20 — FTD v2.8
+
+- ADR-17 is aangenomen: de pull request van #154 (PR #210) is op 11 december 2026 gemerged. A-37 staat nu in het FTD van de app.
+- De links naar het FTD van de app wijzen naar `FTD-restpartijen-android-app-v2_8`.
 
 ## 2026-12-10 — ADR-17 toegevoegd
 
