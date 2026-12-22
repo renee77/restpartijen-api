@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,7 +65,7 @@ class SupplierOfferViewModelTest {
     // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
 
-    // uiState only starts with a collector (WhileSubscribed), as on the screen; an empty one in backgroundScope stands
+    // uiState only starts with a collector (Lazily), as on the screen; an empty one in backgroundScope stands
     // in for the screen and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
     private fun TestScope.viewModelFor(repository: ProductRepository): SupplierOfferViewModel {
         val viewModel = SupplierOfferViewModel(repository, sessionStore)
@@ -385,6 +387,21 @@ class SupplierOfferViewModelTest {
         assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
     }
 
+    // #161: the detail screen deletes a product while My offer waits behind it. My offer follows the source, so the
+    // product is gone when the user comes back, without asking the API again.
+    @Test
+    fun followsTheOfferWhenTheSourceChanges() = runTest {
+        logInAsSupplier()
+        val remaining = supplierProduct(id = 2)
+        val repository = FakeProductRepository(ApiResult.Success(listOf(supplierProduct(id = 1), remaining)))
+        val viewModel = viewModelFor(repository)
+
+        repository.changeOffer(supplierId = 7, products = listOf(remaining))
+
+        assertEquals(SupplierOfferUiState.ShowOffer(listOf(remaining)), viewModel.uiState.value)
+        assertEquals(listOf(7L), repository.requested)
+    }
+
     // K-A4: the offer belongs to the supplier in the session. The state follows the session also while the screen is
     // away, so the previous supplier's offer is gone as soon as the account changes, not only when the screen returns.
     @Test
@@ -425,11 +442,13 @@ class SupplierOfferViewModelTest {
 /**
  * Answers with [result], which a test can change, and remembers for which suppliers the offer was asked. After
  * [hold], the next answers wait until [release], so a test can look at the state while the offer is loading.
- * [beforeAnswer] lets a test act like the plugin just before the answer arrives.
+ * [beforeAnswer] lets a test act like the plugin just before the answer arrives. Like the real repository it keeps the
+ * offer in a source of its own: a refresh fills it, and [changeOffer] changes it the way a delete does.
  */
 private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>) : ProductRepository {
     val requested = mutableListOf<Long>()
     private var gate: CompletableDeferred<Unit>? = null
+    private val offersBySupplier = MutableStateFlow<Map<Long, List<SupplierProduct>>>(emptyMap())
 
     // Runs before each answer, such as clearing the session the way the plugin does on a 401 (A-30).
     var beforeAnswer: suspend () -> Unit = {}
@@ -441,11 +460,26 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
         return result
     }
 
-    // My offer still loads with getSupplierProducts; it follows the Flow in a later part of #161.
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
-        error("Not used by My offer yet")
+        offersBySupplier.mapNotNull { it[supplierId] }
 
-    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> = error("Not used by My offer yet")
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> {
+        requested += supplierId
+        gate?.await()
+        beforeAnswer()
+        return when (val answer = result) {
+            is ApiResult.Success -> {
+                changeOffer(supplierId, answer.data)
+                ApiResult.Success(Unit)
+            }
+
+            is ApiResult.Failure -> answer
+        }
+    }
+
+    fun changeOffer(supplierId: Long, products: List<SupplierProduct>) {
+        offersBySupplier.update { it + (supplierId to products) }
+    }
 
     // The list of My offer never looks up a barcode; that is Partij toevoegen (US-02).
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by My offer")
