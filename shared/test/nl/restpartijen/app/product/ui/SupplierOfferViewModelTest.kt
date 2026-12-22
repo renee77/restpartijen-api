@@ -453,13 +453,6 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
     // Runs before each answer, such as clearing the session the way the plugin does on a 401 (A-30).
     var beforeAnswer: suspend () -> Unit = {}
 
-    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> {
-        requested += supplierId
-        gate?.await()
-        beforeAnswer()
-        return result
-    }
-
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
         offersBySupplier.mapNotNull { it[supplierId] }
 

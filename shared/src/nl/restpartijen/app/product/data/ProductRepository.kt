@@ -14,25 +14,18 @@ interface ProductRepository {
     suspend fun lookup(barcode: String): ApiResult<ProductLookup>
 
     /**
-     * Asks the API for the current offer of the supplier with [supplierId], for My offer (US-03). The API gives only
-     * its LISTED and RESERVED products that have not expired, each with a current price. A product without one is a
-     * programming error and throws (see toSupplierProduct, #213). A supplier without products gives an empty list;
-     * an unknown supplier, or an error of the API or the network, is a Failure, not an exception (A-22).
-     */
-    suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>>
-
-    /**
      * The offer of the supplier with [supplierId] as it changes, for My offer (US-03, #161). Gives nothing until
      * [refreshSupplierProducts] has fetched the offer once; after that the current list, and a new one after each
-     * change. Never asks the API itself.
+     * change. A supplier without products gives an empty list. Never asks the API itself.
      */
     fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>>
 
     /**
      * Fetches the offer of the supplier with [supplierId] from the API again; [getSupplierProductsStream] then gives
      * the new list. The result only tells whether that worked. An unknown supplier, or an error of the API or the
-     * network, is a Failure, not an exception (A-22), and leaves the last list as it was. A product without a current
-     * price is a programming error and throws (see toSupplierProduct, #213).
+     * network, is a Failure, not an exception (A-22), and leaves the last list as it was. The API gives only LISTED and
+     * RESERVED products that have not expired, each with a current price; a product without one is a programming error
+     * and throws (see toSupplierProduct, #213).
      */
     suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit>
 

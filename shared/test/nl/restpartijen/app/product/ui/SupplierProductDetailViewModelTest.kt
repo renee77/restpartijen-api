@@ -403,9 +403,6 @@ private class FakeDetailRepository(
     // The detail screen never looks up a barcode or loads the whole offer.
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by the detail screen")
 
-    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> =
-        error("Not used by the detail screen")
-
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
         error("Not used by the detail screen")
 

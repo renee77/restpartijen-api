@@ -23,18 +23,13 @@ class KtorProductRepository(private val apiClient: ApiClient) : ProductRepositor
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> =
         apiClient.call { get("products/lookup/$barcode").body<ProductLookupResponse>().toProductLookup() }
 
-    // body reads the JSON in the shape the server sends (ProductResponse from core); map turns each product into the
-    // model of the app. A product without a current price makes toSupplierProduct throw (#213).
-    override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> = apiClient.call {
-        get("suppliers/$supplierId/products")
-            .body<List<ProductResponse>>().map { it.toSupplierProduct() }
-    }
-
     // mapNotNull leaves out the null of a supplier that has not been fetched yet, so the Flow starts at the first
     // refresh.
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
         offersBySupplier.mapNotNull { it[supplierId] }
 
+    // body reads the JSON in the shape the server sends (ProductResponse from core); map turns each product into the
+    // model of the app. A product without a current price makes toSupplierProduct throw (#213).
     // The source changes only after the answer is read: when the request or the reading fails, the last list stays.
     // update is atomic, so a change at the same moment is not lost.
     override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> = apiClient.call {

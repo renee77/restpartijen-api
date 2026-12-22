@@ -82,7 +82,8 @@ class ProductRepositoryTest {
     }
 
     // US-03: My offer lists the products of the supplier with their current price in cents (FTD §5.2, §11.1). The
-    // API gives only LISTED and RESERVED products, so both appear, in the order of the API.
+    // API gives only LISTED and RESERVED products, so both appear, in the order of the API. Refreshing puts the answer
+    // in the source of the repository; the Flow gives what is in that source, so My offer changes along (#161).
     @Test
     fun givesTheOfferOfASupplier() = runTest {
         api.answers(
@@ -91,15 +92,16 @@ class ProductRepositoryTest {
                 productJson(id = 2, name = "Volkorenbrood", status = "RESERVED", currentPrice = "1.5") + "]",
         )
 
-        val result = repository.getSupplierProducts(7)
+        val result = repository.refreshSupplierProducts(7)
 
         assertEquals(HttpMethod.Get, api.lastRequest?.method)
         assertEquals("${testApiConfig.baseUrl}suppliers/7/products", api.lastRequest?.url.toString())
+        assertEquals(ApiResult.Success(Unit), result)
         val expected = listOf(
             supplierProduct(id = 1, name = "Goudse kaas", status = ProductStatus.LISTED, currentPriceCents = 249),
             supplierProduct(id = 2, name = "Volkorenbrood", status = ProductStatus.RESERVED, currentPriceCents = 150),
         )
-        assertEquals(ApiResult.Success(expected), result)
+        assertEquals(expected, repository.getSupplierProductsStream(7).first())
     }
 
     // The price goes through eurosToCents, which rounds (FTD v3 B-25). As a Double, 0.29 × 100 is
@@ -108,9 +110,9 @@ class ProductRepositoryTest {
     fun roundsThePriceToTheNearestCent() = runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(currentPrice = "0.29") + "]")
 
-        val result = repository.getSupplierProducts(7)
+        repository.refreshSupplierProducts(7)
 
-        assertEquals(ApiResult.Success(listOf(supplierProduct(currentPriceCents = 29))), result)
+        assertEquals(listOf(supplierProduct(currentPriceCents = 29)), repository.getSupplierProductsStream(7).first())
     }
 
     // A supplier without products is no error: the API gives 200 with an empty list, and My offer shows that.
@@ -118,9 +120,9 @@ class ProductRepositoryTest {
     fun givesAnEmptyListForASupplierWithoutProducts() = runTest {
         api.answers(HttpStatusCode.OK, "[]")
 
-        val result = repository.getSupplierProducts(7)
+        repository.refreshSupplierProducts(7)
 
-        assertEquals(ApiResult.Success(emptyList()), result)
+        assertEquals(emptyList(), repository.getSupplierProductsStream(7).first())
     }
 
     // An unknown supplier gives 404 (ProductService.getSupplierProducts). A Failure, not an exception (A-22).
@@ -128,7 +130,7 @@ class ProductRepositoryTest {
     fun givesAFailureForAnUnknownSupplier() = runTest {
         api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Supplier not found"}""")
 
-        val result = repository.getSupplierProducts(99)
+        val result = repository.refreshSupplierProducts(99)
 
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Supplier not found")), result)
     }
@@ -144,24 +146,7 @@ class ProductRepositoryTest {
                 productJson(id = 18, status = "RESERVED", currentPrice = "null") + "]",
         )
 
-        assertFailsWith<IllegalStateException> { repository.getSupplierProducts(7) }
-    }
-
-    // #161: My offer follows the offer as a Flow, so the list changes by itself after a delete. Refreshing puts the
-    // answer of the API in the source of the repository; the Flow gives what is in that source.
-    @Test
-    fun givesTheOfferThroughTheFlowAfterARefresh() = runTest {
-        api.answers(
-            HttpStatusCode.OK,
-            "[" + productJson(id = 1) + "," + productJson(id = 2, name = "Volkorenbrood") + "]",
-        )
-
-        val result = repository.refreshSupplierProducts(7)
-
-        assertEquals("${testApiConfig.baseUrl}suppliers/7/products", api.lastRequest?.url.toString())
-        assertEquals(ApiResult.Success(Unit), result)
-        val expected = listOf(supplierProduct(id = 1), supplierProduct(id = 2, name = "Volkorenbrood"))
-        assertEquals(expected, repository.getSupplierProductsStream(7).first())
+        assertFailsWith<IllegalStateException> { repository.refreshSupplierProducts(7) }
     }
 
     // #161: a tap in My offer opens the detail screen with only the productId (K-A1), so the screen fetches the
