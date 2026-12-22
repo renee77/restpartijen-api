@@ -31,9 +31,11 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
+import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -117,6 +119,14 @@ fun AppNavigation() {
 
         entry<MyOffersRoute> {
             SupplierOfferScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
+        }
+
+        entry<SupplierProductDetailRoute> { route ->
+            SupplierProductDetailScreen(
+                productId = route.productId,
+                onBack = navigator::goBack,
+                onLoginRequired = { navigator.navigate(LoginRoute) },
+            )
         }
     }
 
