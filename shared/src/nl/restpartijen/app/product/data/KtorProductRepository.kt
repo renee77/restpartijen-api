@@ -3,6 +3,10 @@ package nl.restpartijen.app.product.data
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.core.product.dto.ProductLookupResponse
@@ -10,6 +14,11 @@ import nl.restpartijen.core.product.dto.ProductResponse
 
 /** [ProductRepository] on the API. Reaches it only through [ApiClient], so every outcome is an [ApiResult] (A-34). */
 class KtorProductRepository(private val apiClient: ApiClient) : ProductRepository {
+    // The source of truth of My offer: the offer per supplierId, so another account never gets the list of the last
+    // one. In memory for now; Room takes its place with #200. A supplierId without an entry has not been fetched yet,
+    // while an empty list means the supplier has no offer.
+    private val offersBySupplier = MutableStateFlow<Map<Long, List<SupplierProduct>>>(emptyMap())
+
     // A relative path: the HttpClient puts the base URL of the API in front of it (FTD §11.1).
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> =
         apiClient.call { get("products/lookup/$barcode").body<ProductLookupResponse>().toProductLookup() }
@@ -19,6 +28,19 @@ class KtorProductRepository(private val apiClient: ApiClient) : ProductRepositor
     override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> = apiClient.call {
         get("suppliers/$supplierId/products")
             .body<List<ProductResponse>>().map { it.toSupplierProduct() }
+    }
+
+    // mapNotNull leaves out the null of a supplier that has not been fetched yet, so the Flow starts at the first
+    // refresh.
+    override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
+        offersBySupplier.mapNotNull { it[supplierId] }
+
+    // The source changes only after the answer is read: when the request or the reading fails, the last list stays.
+    // update is atomic, so a change at the same moment is not lost.
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> = apiClient.call {
+        val products = get("suppliers/$supplierId/products")
+            .body<List<ProductResponse>>().map { it.toSupplierProduct() }
+        offersBySupplier.update { it + (supplierId to products) }
     }
 
     // The same endpoint as Productdetail, and the same ProductResponse as the list: one product, so its conversion is

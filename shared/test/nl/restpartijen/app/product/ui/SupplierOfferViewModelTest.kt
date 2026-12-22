@@ -441,6 +441,12 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
         return result
     }
 
+    // My offer still loads with getSupplierProducts; it follows the Flow in a later part of #161.
+    override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
+        error("Not used by My offer yet")
+
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> = error("Not used by My offer yet")
+
     // The list of My offer never looks up a barcode; that is Partij toevoegen (US-02).
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by My offer")
 

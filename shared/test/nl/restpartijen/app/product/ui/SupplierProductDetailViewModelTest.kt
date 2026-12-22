@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -403,5 +404,11 @@ private class FakeDetailRepository(
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by the detail screen")
 
     override suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>> =
+        error("Not used by the detail screen")
+
+    override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
+        error("Not used by the detail screen")
+
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> =
         error("Not used by the detail screen")
 }

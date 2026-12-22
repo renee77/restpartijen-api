@@ -1,5 +1,6 @@
 package nl.restpartijen.app.product.data
 
+import kotlinx.coroutines.flow.Flow
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.core.Allergen
 
@@ -19,6 +20,21 @@ interface ProductRepository {
      * an unknown supplier, or an error of the API or the network, is a Failure, not an exception (A-22).
      */
     suspend fun getSupplierProducts(supplierId: Long): ApiResult<List<SupplierProduct>>
+
+    /**
+     * The offer of the supplier with [supplierId] as it changes, for My offer (US-03, #161). Gives nothing until
+     * [refreshSupplierProducts] has fetched the offer once; after that the current list, and a new one after each
+     * change. Never asks the API itself.
+     */
+    fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>>
+
+    /**
+     * Fetches the offer of the supplier with [supplierId] from the API again; [getSupplierProductsStream] then gives
+     * the new list. The result only tells whether that worked. An unknown supplier, or an error of the API or the
+     * network, is a Failure, not an exception (A-22), and leaves the last list as it was. A product without a current
+     * price is a programming error and throws (see toSupplierProduct, #213).
+     */
+    suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit>
 
     /**
      * Asks the API for one product with every field, for the detail screen of My offer (US-03, #161). The screen gets

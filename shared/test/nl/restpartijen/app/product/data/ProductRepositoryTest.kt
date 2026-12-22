@@ -3,6 +3,7 @@ package nl.restpartijen.app.product.data
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.JsonConvertException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
@@ -144,6 +145,23 @@ class ProductRepositoryTest {
         )
 
         assertFailsWith<IllegalStateException> { repository.getSupplierProducts(7) }
+    }
+
+    // #161: My offer follows the offer as a Flow, so the list changes by itself after a delete. Refreshing puts the
+    // answer of the API in the source of the repository; the Flow gives what is in that source.
+    @Test
+    fun givesTheOfferThroughTheFlowAfterARefresh() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            "[" + productJson(id = 1) + "," + productJson(id = 2, name = "Volkorenbrood") + "]",
+        )
+
+        val result = repository.refreshSupplierProducts(7)
+
+        assertEquals("${testApiConfig.baseUrl}suppliers/7/products", api.lastRequest?.url.toString())
+        assertEquals(ApiResult.Success(Unit), result)
+        val expected = listOf(supplierProduct(id = 1), supplierProduct(id = 2, name = "Volkorenbrood"))
+        assertEquals(expected, repository.getSupplierProductsStream(7).first())
     }
 
     // #161: a tap in My offer opens the detail screen with only the productId (K-A1), so the screen fetches the
