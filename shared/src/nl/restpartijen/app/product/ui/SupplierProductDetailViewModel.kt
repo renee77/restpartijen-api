@@ -130,7 +130,11 @@ class SupplierProductDetailViewModel(
      * the waiting delete must be dropped and Delete must be on again.
      */
     fun onShown() {
-        // TODO(#235): fill in once PR #235 is on main; its onShown() returns a Boolean that tells whether a waiting
-        //  action was dropped, so this can set deleting = false without checking the session itself.
+        viewModelScope.launch {
+            if (loginRetry.onShown()) {
+                val shown = _uiState.value as? SupplierProductDetailUiState.ShowProduct ?: return@launch
+                _uiState.value = shown.copy(deleting = false)
+            }
+        }
     }
 }
