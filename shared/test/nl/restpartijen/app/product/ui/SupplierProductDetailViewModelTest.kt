@@ -298,6 +298,48 @@ class SupplierProductDetailViewModelTest {
         assertError(ErrorMessage(Res.string.error_login_required), canRetry = false, actual = viewModel.uiState.value)
     }
 
+    // Back from the login without logging in (step 4 of K-A3, #106): the waiting delete is dropped, so a later
+    // login deletes nothing, and Delete is on again.
+    @Test
+    fun turnsDeleteOnAgainWhenComingBackWithoutLoggingIn() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        repository.beforeDelete = { sessionStore.clear() }
+        viewModel.delete()
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+        repository.deleteResult = ApiResult.Success(Unit)
+        repository.beforeDelete = {}
+        logInAsSupplier()
+
+        assertEquals(listOf(42L), repository.deleted)
+        assertEquals(
+            SupplierProductDetailUiState.ShowProduct(supplierProductDetail(), canChange = true, deleting = false),
+            viewModel.uiState.value,
+        )
+    }
+
+    // Shown again while the delete still runs, such as after a rotation: nothing waits for a login.
+    @Test
+    fun keepsDeleteOffWhenShownAgainWhileDeleting() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.holdDelete()
+        viewModel.delete()
+
+        viewModel.onShown()
+
+        assertEquals(
+            SupplierProductDetailUiState.ShowProduct(supplierProductDetail(), canChange = true, deleting = true),
+            viewModel.uiState.value,
+        )
+        repository.releaseDelete()
+    }
+
     // Why Lazily (decision Eva, 19 Dec): the delete finishes under the login screen, long after this screen left. With
     // WhileSubscribed(5_000) coming back would fetch again, get a 404 and show Error instead of Deleted.
     @Test
