@@ -133,6 +133,7 @@ fun AppNavigation() {
     }
 
     Scaffold(
+        topBar = { AppTopBar() },
         bottomBar = {
             NavigationBar {
                 // Empty but full height while the session is read, so the screen above does not move.
@@ -152,7 +153,7 @@ fun AppNavigation() {
             // Discover below the current tab: back on the root of another tab ends on Discover.
             entries = navigator.tabsInUse.flatMap { entriesPerTab.getValue(it) },
             onBack = navigator::goBack,
-            // The bar takes the bottom inset, so the screens must not add it again.
+            // The bars take the top and bottom insets, so the screens must not add them again.
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         )
     }
