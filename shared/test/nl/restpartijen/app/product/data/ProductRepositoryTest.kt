@@ -243,6 +243,34 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(409, "Only a LISTED product can be deleted")), result)
     }
 
+    // #161: after a delete, the product is gone from the source too, so My offer changes without asking the API again.
+    @Test
+    fun takesADeletedProductOutOfTheOffer() = runTest {
+        api.answers(
+            HttpStatusCode.OK,
+            "[" + productJson(id = 1) + "," + productJson(id = 2, name = "Volkorenbrood") + "]",
+        )
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.NoContent, "")
+
+        repository.deleteProduct(1)
+
+        val expected = listOf(supplierProduct(id = 2, name = "Volkorenbrood"))
+        assertEquals(expected, repository.getSupplierProductsStream(7).first())
+    }
+
+    // The server decides: a refused delete (409, reserved in the meantime) must leave the product in the list.
+    @Test
+    fun keepsAProductInTheOfferWhenTheDeleteIsRefused() = runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Only a LISTED product can be deleted"}""")
+
+        repository.deleteProduct(1)
+
+        assertEquals(listOf(supplierProduct(id = 1)), repository.getSupplierProductsStream(7).first())
+    }
+
     // Deleting needs a token (FTD v3 §5.3). Without a valid one the API gives 401; the repository passes it on as a
     // Failure, and the ViewModel asks for the login through LoginRetry (K-A3, FTD §8.5).
     @Test

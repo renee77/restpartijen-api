@@ -49,10 +49,12 @@ class KtorProductRepository(private val apiClient: ApiClient) : ProductRepositor
         get("products/$productId").body<ProductResponse>().toSupplierProductDetail()
     }
 
-    // The API answers 204 without a body, so there is nothing to read. The declared type ApiResult<Unit> matters:
-    // without it, Kotlin infers ApiResult<HttpResponse> from the last value in the block. With it, the block returns
-    // Unit and the HttpResponse of delete is dropped.
+    // The API answers 204 without a body, so there is nothing to read. The server decides first: when it refuses (409),
+    // delete throws and the source keeps the product. An id belongs to one product, so the other lists stay the same.
     override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = apiClient.call {
         delete("products/$productId")
+        offersBySupplier.update { offers ->
+            offers.mapValues { (_, products) -> products.filterNot { it.id == productId } }
+        }
     }
 }
