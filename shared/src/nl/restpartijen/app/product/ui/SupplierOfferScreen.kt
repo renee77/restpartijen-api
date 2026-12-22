@@ -48,9 +48,13 @@ import shared.generated.resources.supplier_offer_status_reserved
  * deleting go to the detail screen.
  *
  * @param onLoginRequired opens the login screen; the navigation decides where that is
+ * @param onProductClick opens the detail screen of the product with this id
  */
 @Composable
-fun SupplierOfferScreen(onLoginRequired: () -> Unit) {
+fun SupplierOfferScreen(
+    onLoginRequired: () -> Unit,
+    onProductClick: (Long) -> Unit,
+) {
     val viewModel = koinViewModel<SupplierOfferViewModel>()
     // Collects only while the screen is visible, so a hidden screen does not redraw. The ViewModel's state keeps
     // following the session meanwhile (SharingStarted.Lazily), so the offer belongs to the current account when the
@@ -70,16 +74,25 @@ fun SupplierOfferScreen(onLoginRequired: () -> Unit) {
         }
     }
 
-    SupplierOfferContent(uiState = uiState, onRetry = viewModel::load)
+    SupplierOfferContent(
+        uiState = uiState,
+        onRetry = viewModel::load,
+        onProductClick = onProductClick,
+    )
 }
 
 /**
  * Draws [uiState]; remembers nothing itself, so a test or preview can pass in any state (state hoisting).
  *
  * @param onRetry loads the offer again; only offered when the error allows it ([SupplierOfferUiState.Error.canRetry])
+ * @param onProductClick called with the id of the product whose card is tapped
  */
 @Composable
-fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
+fun SupplierOfferContent(
+    uiState: SupplierOfferUiState,
+    onRetry: () -> Unit,
+    onProductClick: (Long) -> Unit,
+) {
     // Price and pickup window follow the language of the device, like the texts from strings.xml. LocalLocale is
     // state, so a change of language while the screen is open redraws them (Locale.current is deprecated for not
     // noticing that since Compose 1.13).
@@ -110,7 +123,11 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
                     ) {
                         // The id as key, so each card keeps its own state when a batch is added or deleted later.
                         items(uiState.products, key = { it.id }) { product ->
-                            SupplierProductCard(product = product, languageTag = languageTag)
+                            SupplierProductCard(
+                                product = product,
+                                languageTag = languageTag,
+                                onClick = { onProductClick(product.id) },
+                            )
                         }
                     }
                 }
@@ -124,12 +141,14 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit) {
  * and the status label at the top right.
  *
  * @param languageTag the language of the device, for the notation of the price and the pickup window
+ * @param onClick called when the card is tapped
  */
 @Composable
-private fun SupplierProductCard(product: SupplierProduct, languageTag: String) {
+private fun SupplierProductCard(product: SupplierProduct, languageTag: String, onClick: () -> Unit) {
     val statusLabel = product.status.statusLabel()
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {

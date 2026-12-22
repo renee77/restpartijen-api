@@ -37,7 +37,7 @@ class SupplierOfferContentTest {
     @Test
     fun loadingShowsAProgressIndicator() = runComposeUiTest {
         // Act
-        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.Loading, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.Loading, onRetry = {}, onProductClick = {}) }
 
         // Assert: CircularProgressIndicator without a progress value reports itself as indeterminate.
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
@@ -49,7 +49,13 @@ class SupplierOfferContentTest {
         val emptyText = getString(Res.string.supplier_offer_empty)
 
         // Act
-        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.ShowOffer(emptyList()), onRetry = {}) }
+        setContent {
+            SupplierOfferContent(
+                uiState = SupplierOfferUiState.ShowOffer(emptyList()),
+                onRetry = {},
+                onProductClick = {},
+            )
+        }
 
         // Assert
         onNodeWithText(emptyText).assertExists()
@@ -69,7 +75,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -84,7 +90,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.LISTED)))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText(available).assertExists()
@@ -97,7 +103,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.RESERVED)))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText(reserved).assertExists()
@@ -111,11 +117,27 @@ class SupplierOfferContentTest {
         )
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
         onNodeWithText("Brood").assertExists()
+    }
+
+    @Test
+    fun tappingACardOpensThatProduct() = runComposeUiTest {
+        // Arrange: two products, so the test also sees that the id belongs to the tapped card.
+        var opened: Long? = null
+        val offer = SupplierOfferUiState.ShowOffer(
+            listOf(supplierProduct(id = 1, name = "Goudse kaas"), supplierProduct(id = 2, name = "Brood")),
+        )
+        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = { opened = it }) }
+
+        // Act
+        onNodeWithText("Brood").performClick()
+
+        // Assert
+        assertEquals(2L, opened)
     }
 
     @Test
@@ -126,7 +148,7 @@ class SupplierOfferContentTest {
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
 
         // Act
-        setContent { SupplierOfferContent(uiState = error, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = error, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
@@ -138,7 +160,7 @@ class SupplierOfferContentTest {
         // Arrange
         var retries = 0
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
-        setContent { SupplierOfferContent(uiState = error, onRetry = { retries++ }) }
+        setContent { SupplierOfferContent(uiState = error, onRetry = { retries++ }, onProductClick = {}) }
 
         // Act
         onNodeWithText(getString(Res.string.common_retry)).performClick()
@@ -155,7 +177,7 @@ class SupplierOfferContentTest {
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
 
         // Act
-        setContent { SupplierOfferContent(uiState = error, onRetry = {}) }
+        setContent { SupplierOfferContent(uiState = error, onRetry = {}, onProductClick = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
