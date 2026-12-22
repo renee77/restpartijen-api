@@ -108,4 +108,49 @@ class ProductDetailRepositoryTest {
 
         assertFailsWith<JsonConvertException> { repository.get(42) }
     }
+
+    // The API promises a discount and a current price for every product that is not expired (FTD v3 B-18). A missing
+    // one means app and server do not fit together. That is a programming error, so get() throws instead of giving
+    // a Failure or a half-filled model (#213, the note under A-22).
+    @Test
+    fun throwsWhenALISTEDProductHasNoCurrentPrice() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "LISTED", discount = "30", currentPrice = "null"))
+
+        assertFailsWith<IllegalStateException> { repository.get(42) }
+    }
+
+    @Test
+    fun throwsWhenARESERVEDProductHasNoCurrentPrice() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "RESERVED", discount = "30", currentPrice = "null"))
+
+        assertFailsWith<IllegalStateException> { repository.get(42) }
+    }
+
+    @Test
+    fun throwsWhenAProductHasNoDiscount() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "LISTED", discount = "null", currentPrice = "1.75"))
+
+        assertFailsWith<IllegalStateException> { repository.get(42) }
+    }
+
+    // A collected product past its best-before has no price either, but it is not expired: the status stays, and the
+    // mapping does not throw (#213).
+    @Test
+    fun givesACollectedProductWithoutPriceAndDiscount() = runTest {
+        api.answers(HttpStatusCode.OK, productJson(status = "COLLECTED", discount = "null", currentPrice = "null"))
+
+        val result = repository.get(42)
+
+        val expected = ProductDetail("Brood", 250, null, null, ProductStatus.COLLECTED)
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // The answer of GET /products/{id}; only what a test varies is a parameter.
+    private fun productJson(status: String, discount: String, currentPrice: String) =
+        """
+        {"id":42,"supplierId":1,"category":"FRESH","name":"Brood","barcode":null,"originalPrice":2.5,
+        "bestBeforeAt":"2026-12-10T18:00:00Z","quantity":3,"status":"$status",
+        "pickupWindow":{"from":"2026-12-10T16:00:00Z","until":"2026-12-10T18:00:00Z"},
+        "allergens":[],"discountPercentage":$discount,"currentPrice":$currentPrice}
+        """.trimIndent()
 }

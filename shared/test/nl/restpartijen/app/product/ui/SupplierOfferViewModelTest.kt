@@ -3,7 +3,15 @@ package nl.restpartijen.app.product.ui
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -13,6 +21,7 @@ import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.MemorySessionStore
+import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
@@ -53,7 +62,24 @@ class SupplierOfferViewModelTest {
     // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
 
-    private fun viewModelFor(repository: ProductRepository) = SupplierOfferViewModel(repository, sessionStore)
+    // uiState only starts with a collector (WhileSubscribed), as on the screen; an empty one in backgroundScope stands
+    // in for the screen and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
+    private fun TestScope.viewModelFor(repository: ProductRepository): SupplierOfferViewModel {
+        val viewModel = SupplierOfferViewModel(repository, sessionStore)
+        watch(viewModel)
+        return viewModel
+    }
+
+    // The screen collecting uiState; cancel the Job to let the screen leave, as when another screen covers it.
+    private fun TestScope.watch(viewModel: SupplierOfferViewModel): Job =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+    // The screen leaves for a minute, longer than any stop timeout of a WhileSubscribed, so a test sees whether the
+    // state keeps running without a screen (#230).
+    private fun TestScope.leaveForAMinute(screen: Job) {
+        screen.cancel()
+        advanceTimeBy(60_000)
+    }
 
     private fun assertError(expected: ErrorMessage, canRetry: Boolean, actual: SupplierOfferUiState) {
         val error = assertIs<SupplierOfferUiState.Error>(actual)
@@ -268,6 +294,23 @@ class SupplierOfferViewModelTest {
         assertEquals(emptyList(), repository.requested)
     }
 
+    // The screen is shown while the first load still reads the session (#214). The login has not opened yet, so the
+    // login error must not flash. The store's first read waits, so onShown() falls in exactly that moment.
+    @Test
+    fun doesNotShowTheLoginTextWhenShownBeforeTheLoginOpened() = runTest {
+        val slowStore = SlowSessionStore()
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+        val viewModel = SupplierOfferViewModel(repository, slowStore)
+        watch(viewModel)
+
+        viewModel.onShown()
+        slowStore.finishReading()
+
+        assertEquals(SupplierOfferUiState.Loading, viewModel.uiState.value)
+        assertTrue(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+    }
+
     // The ViewModel of the tab lives as long as the app (AppNavigation keeps the ViewModels per tab), so it has to
     // follow the session: after a login as another supplier, My offer shows that supplier's offer (K-A4, review
     // finding 2).
@@ -313,6 +356,69 @@ class SupplierOfferViewModelTest {
         assertFalse(viewModel.loginRequired.value)
         assertEquals(emptyList(), repository.requested)
     }
+
+    // #230: nothing starts in init or the constructor; the offer is only fetched once the screen watches.
+    @Test
+    fun doesNotLoadBeforeTheScreenWatches() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+
+        SupplierOfferViewModel(repository, sessionStore)
+
+        assertEquals(emptyList(), repository.requested)
+    }
+
+    // SharingStarted.Lazily (decision Eva, 18 Dec): once started, the state keeps running while My offer is an
+    // off-screen tab, so coming back shows the same offer without fetching it again.
+    @Test
+    fun keepsTheOfferWithoutLoadingAgainWhenTheScreenReturns() = runTest {
+        logInAsSupplier()
+        val offer = listOf(supplierProduct())
+        val repository = FakeProductRepository(ApiResult.Success(offer))
+        val viewModel = SupplierOfferViewModel(repository, sessionStore)
+        leaveForAMinute(watch(viewModel))
+
+        watch(viewModel)
+
+        assertEquals(listOf(7L), repository.requested)
+        assertEquals(SupplierOfferUiState.ShowOffer(offer), viewModel.uiState.value)
+    }
+
+    // K-A4: the offer belongs to the supplier in the session. The state follows the session also while the screen is
+    // away, so the previous supplier's offer is gone as soon as the account changes, not only when the screen returns.
+    @Test
+    fun loadsTheOfferOfTheNewSupplierAfterASwitchWhileAway() = runTest {
+        logInAsSupplier()
+        val repository = FakeProductRepository(ApiResult.Success(listOf(supplierProduct(id = 1))))
+        val viewModel = SupplierOfferViewModel(repository, sessionStore)
+        leaveForAMinute(watch(viewModel))
+        val otherOffer = listOf(supplierProduct(id = 2))
+        repository.result = ApiResult.Success(otherOffer)
+
+        sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 9))
+
+        assertEquals(listOf(7L, 9L), repository.requested)
+        assertEquals(SupplierOfferUiState.ShowOffer(otherOffer), viewModel.uiState.value)
+    }
+
+    // Review finding 1 (18 Dec): a while on the login screen, then back without logging in. The screen must show the
+    // login text with "Opnieuw", as after a short visit, and not open the login again. Same order as
+    // SupplierOfferScreen: collecting uiState starts before the LaunchedEffect calls onShown().
+    @Test
+    fun showsTheLoginTextWithRetryWhenComingBackLateWithoutLogin() = runTest {
+        val repository = FakeProductRepository(ApiResult.Success(emptyList()))
+        val viewModel = SupplierOfferViewModel(repository, sessionStore)
+        val screen = watch(viewModel)
+        viewModel.loginHandled()
+        leaveForAMinute(screen)
+
+        watch(viewModel)
+        viewModel.onShown()
+
+        assertFalse(viewModel.loginRequired.value)
+        assertError(ErrorMessage(Res.string.error_login_required), canRetry = true, actual = viewModel.uiState.value)
+        assertEquals(emptyList(), repository.requested)
+    }
 }
 
 /**
@@ -343,5 +449,31 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
 
     fun release() {
         gate?.complete(Unit)
+    }
+}
+
+/**
+ * A [SessionStore] without a session whose first read waits until [finishReading], like the DataStore session that
+ * reads its file first. Lets a test call the ViewModel while its first load still waits for the session.
+ */
+private class SlowSessionStore : SessionStore {
+    private val current = MutableStateFlow<Session?>(null)
+    private val read = CompletableDeferred<Unit>()
+
+    override val session: Flow<Session?> = flow {
+        read.await()
+        emitAll(current)
+    }
+
+    override suspend fun save(session: Session) {
+        current.value = session
+    }
+
+    override suspend fun clear() {
+        current.value = null
+    }
+
+    fun finishReading() {
+        read.complete(Unit)
     }
 }

@@ -8,7 +8,7 @@ timestamp: 2026-12-06T00:00:00
 
 # ADR-13 — "Inloggen nodig" als toestand, met `LoginRetry` voor de wachtende actie
 
-> Dit ADR hoort bij de app en legt besluit A-27 vast. Verwijzingen naar paragrafen (§), besluiten (A-), koppelvlakken (K-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_7]]).
+> Dit ADR hoort bij de app en legt besluit A-27 vast. Verwijzingen naar paragrafen (§), besluiten (A-), koppelvlakken (K-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_8]]).
 
 - **Context.** Zonder inloggen kan een gebruiker zoeken en een partij bekijken. Een actie die een rol vraagt, zoals reserveren, krijgt dan een `401`. De app moet het inlogscherm bovenop het huidige scherm tonen en na het inloggen de actie alsnog uitvoeren (koppelvlak K-A3, §8.5). Twee vragen lagen open: hoe meldt een ViewModel aan het scherm dat inloggen nodig is, en wie onthoudt de actie die wacht?
 - **Besluit.** Een ViewModel meldt "inloggen nodig" als toestand in de UiState (`loginRequired`), niet als losse gebeurtenis. Het scherm opent het inlogscherm en meldt de ViewModel dat dit is gebeurd. De wachtende actie onthoudt `LoginRetry` in `core.route`; elke ViewModel maakt er zelf één met zijn `viewModelScope`. Zonder sessie voert `LoginRetry` de actie uit na de eerste login. Is er wel een sessie, dan hoorde de `401` bij een ouder token en gaat de actie meteen nog één keer. Krijgt die herhaling weer een `401`, dan stopt het en toont de ViewModel een fout. Gaat de gebruiker terug vanaf het inlogscherm, dan vervalt de actie. Stefan bouwde dit (GB-2, PR #145).

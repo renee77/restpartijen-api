@@ -131,21 +131,18 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Supplier not found")), result)
     }
 
-    // A reserved product past its best-before date comes without a current price (PricingService gives none, and
-    // ProductService only turns a LISTED one into EXPIRED). Its reservation has lapsed too: a reservation ends with the
-    // pickup window, which ends before the best-before date. Nobody can collect it any more, so My offer leaves it out,
-    // like the server does with an expired LISTED product (decision Eva, 15 Dec). Product 18 in the seed data.
+    // The API promises a price for every product it gives for My offer: it leaves out an expired one, also a RESERVED
+    // one (#219). A missing price means app and server do not fit together. That is a programming error, so the
+    // mapping throws and does not hide the product (#213, FTD A-22). Product 18 in the seed data once had this.
     @Test
-    fun leavesOutAProductWithoutACurrentPrice() = runTest {
+    fun throwsWhenAProductHasNoCurrentPrice() = runTest {
         api.answers(
             HttpStatusCode.OK,
             "[" + productJson(id = 1, status = "LISTED", currentPrice = "2.49") + "," +
                 productJson(id = 18, status = "RESERVED", currentPrice = "null") + "]",
         )
 
-        val result = repository.getSupplierProducts(7)
-
-        assertEquals(ApiResult.Success(listOf(supplierProduct(id = 1))), result)
+        assertFailsWith<IllegalStateException> { repository.getSupplierProducts(7) }
     }
 
     // One product as the API sends it (ProductResponse in core). Only what a test varies is a parameter; the rest

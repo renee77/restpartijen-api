@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -34,8 +39,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.AppLogo
@@ -101,15 +104,15 @@ fun AuthContent(
     onDeclineFingerprint: () -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    val password = rememberTextFieldState()
 
     // While a login runs, while the user answers the fingerprint offer, or after it is done, nothing can be changed or
     // tapped. The ViewModel ignores a second tap anyway; this makes it visible.
     val busy = uiState == AuthUiState.Saving ||
         uiState == AuthUiState.Done ||
         uiState == AuthUiState.OfferingFingerprint
-    val canLogin = !busy && email.isNotBlank() && password.isNotEmpty()
-    val submit: () -> Unit = { if (canLogin) onLogin(email.trim(), password) }
+    val canLogin = !busy && email.isNotBlank() && password.text.isNotEmpty()
+    val submit: () -> Unit = { if (canLogin) onLogin(email.trim(), password.text.toString()) }
 
     // The server decides what is a valid email and password, so the screen only checks that both are filled in.
     val message: StringResource? = when (uiState) {
@@ -146,17 +149,12 @@ fun AuthContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
             )
 
-            LabeledField(
+            LabeledPasswordField(
                 label = stringResource(Res.string.login_password),
-                value = password,
-                onValueChange = { password = it },
+                state = password,
                 enabled = !busy,
                 isError = uiState == AuthUiState.InvalidCredentials,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the
-                // move to SecureTextField (#225).
-                visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
+                onSubmit = submit,
             )
 
             PrimaryButton(
@@ -233,9 +231,6 @@ internal fun LabeledField(
     isError: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the move to
-    // SecureTextField (#225).
-    @Suppress("DEPRECATION") visualTransformation: VisualTransformation = VisualTransformation.None,
     errorText: String? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
@@ -250,9 +245,47 @@ internal fun LabeledField(
             enabled = enabled,
             isError = isError || errorText != null,
             supportingText = errorText?.let { { Text(it) } },
-            visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = container,
+                unfocusedContainerColor = container,
+                errorContainerColor = container,
+                disabledContainerColor = container,
+            ),
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                if (errorText != null) error(errorText)
+            },
+        )
+    }
+}
+
+// The password field: the same look as LabeledField, but a SecureTextField, which hides the text itself and works
+// with a TextFieldState (VisualTransformation is deprecated since Compose 1.13, #225). Hidden: not even the last typed
+// character shows. The keyboard's Done sends the form, like before.
+@Composable
+internal fun LabeledPasswordField(
+    label: String,
+    state: TextFieldState,
+    enabled: Boolean,
+    isError: Boolean,
+    onSubmit: () -> Unit,
+    errorText: String? = null,
+) {
+    val container = MaterialTheme.colorScheme.surface
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small / 2)) {
+        Text(text = label, modifier = Modifier.clearAndSetSemantics {})
+
+        OutlinedSecureTextField(
+            state = state,
+            enabled = enabled,
+            isError = isError || errorText != null,
+            supportingText = errorText?.let { { Text(it) } },
+            textObfuscationMode = TextObfuscationMode.Hidden,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            onKeyboardAction = KeyboardActionHandler { onSubmit() },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = container,
                 unfocusedContainerColor = container,
