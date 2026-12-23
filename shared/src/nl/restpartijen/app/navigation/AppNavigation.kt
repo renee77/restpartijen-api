@@ -1,6 +1,7 @@
 package nl.restpartijen.app.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -159,7 +160,8 @@ fun AppNavigation() {
             entries = navigator.tabsInUse.flatMap { entriesPerTab.getValue(it) },
             onBack = navigator::goBack,
             // The bars take the top and bottom insets, so the screens must not add them again.
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            // imePadding ends the screens above the keyboard, so a form can scroll to what is behind it.
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding(),
         )
     }
 }
