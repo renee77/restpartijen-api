@@ -133,7 +133,12 @@ fun AppNavigation() {
     }
 
     Scaffold(
-        topBar = { AppTopBar() },
+        topBar = {
+            AppTopBar(
+                title = navigator.currentRoute.title?.let { stringResource(it) },
+                onBack = if (navigator.canGoBack) navigator::goBack else null,
+            )
+        },
         bottomBar = {
             NavigationBar {
                 // Empty but full height while the session is read, so the screen above does not move.

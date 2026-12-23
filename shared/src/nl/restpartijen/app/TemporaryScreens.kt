@@ -31,10 +31,7 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import shared.generated.resources.Res
-import shared.generated.resources.tab_reservations
 
 // Temporary (GB-2, S1): screens to check the navigation and the two decorators by hand.
 // They are replaced by the real screens of each feature.
@@ -109,7 +106,6 @@ fun TemporaryDiscoverScreen(onProductClick: (Long) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text = "Ontdekken")
         Button(onClick = { onProductClick(42) }) {
             Text("Product 42")
         }
@@ -124,7 +120,6 @@ fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text = stringResource(Res.string.tab_reservations))
         Button(onClick = { onProductClick(7) }) {
             Text("Product 7")
         }
