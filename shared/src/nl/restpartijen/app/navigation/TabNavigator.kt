@@ -29,6 +29,18 @@ class TabNavigator(
             listOf(TopLevelTab.DISCOVER, currentTab)
         }
 
+    /** The screen on top of the current tab. A state, like [currentTab], so the top bar follows it. */
+    val currentRoute: AppRoute
+        // Always an AppRoute: every root is one, and navigate takes nothing else.
+        get() = backStacks.getValue(currentTab).last() as AppRoute
+
+    /**
+     * Whether the top bar shows a back arrow: only when a screen lies below the current one in this tab. Not on the
+     * root of another tab, although [goBack] goes to Discover from there: the bottom bar already does that.
+     */
+    val canGoBack: Boolean
+        get() = backStacks.getValue(currentTab).size > 1
+
     /** Shows [tab]. Its back stack stays as the user left it. */
     fun selectTab(tab: TopLevelTab) {
         currentTab = tab

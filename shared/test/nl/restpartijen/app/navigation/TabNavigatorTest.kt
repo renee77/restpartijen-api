@@ -10,6 +10,8 @@ import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TabNavigatorTest {
     private val backStacks: Map<TopLevelTab, MutableList<NavKey>> =
@@ -202,5 +204,64 @@ class TabNavigatorTest {
 
         assertEquals(listOf<NavKey>(LoginRoute), stacks.getValue(TopLevelTab.DISCOVER))
         assertEquals(TopLevelTab.DISCOVER, loginAtRoot.currentTab)
+    }
+
+    @Test
+    fun isOnTheRootOfDiscoverAtTheStartAndCannotGoBack() {
+        assertEquals(DiscoverRoute, navigator.currentRoute)
+        assertFalse(navigator.canGoBack)
+    }
+
+    @Test
+    fun isOnTheOpenedScreenAndCanGoBack() {
+        navigator.navigate(ProductDetailRoute(42))
+
+        assertEquals(ProductDetailRoute(42), navigator.currentRoute)
+        assertTrue(navigator.canGoBack)
+    }
+
+    // With two screens above the root, back shows the first one, and there is still a screen below it.
+    @Test
+    fun followsEachStepBackDownToTheRoot() {
+        navigator.navigate(ProductDetailRoute(42))
+        navigator.navigate(LoginRoute)
+
+        navigator.goBack()
+
+        assertEquals(ProductDetailRoute(42), navigator.currentRoute)
+        assertTrue(navigator.canGoBack)
+
+        navigator.goBack()
+
+        assertEquals(DiscoverRoute, navigator.currentRoute)
+        assertFalse(navigator.canGoBack)
+    }
+
+    // System back goes to Discover from here, but the bar shows no arrow: the tab itself has no screen to go back to.
+    @Test
+    fun cannotGoBackOnTheRootOfAnotherTab() {
+        navigator.selectTab(TopLevelTab.RESERVATIONS)
+        assertEquals(ReservationsRoute, navigator.currentRoute)
+        assertFalse(navigator.canGoBack)
+
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
+        assertEquals(MyOffersRoute, navigator.currentRoute)
+        assertFalse(navigator.canGoBack)
+    }
+
+    // Each tab keeps its own screens, so an open screen on Discover must not give Reservations an arrow.
+    @Test
+    fun followsTheCurrentTabWhenSwitchingAwayAndBack() {
+        navigator.navigate(ProductDetailRoute(42))
+
+        navigator.selectTab(TopLevelTab.RESERVATIONS)
+
+        assertEquals(ReservationsRoute, navigator.currentRoute)
+        assertFalse(navigator.canGoBack)
+
+        navigator.selectTab(TopLevelTab.DISCOVER)
+
+        assertEquals(ProductDetailRoute(42), navigator.currentRoute)
+        assertTrue(navigator.canGoBack)
     }
 }
