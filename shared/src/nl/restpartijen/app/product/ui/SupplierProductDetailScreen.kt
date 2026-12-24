@@ -1,13 +1,28 @@
 package nl.restpartijen.app.product.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.route.LoginRequiredEffect
+import nl.restpartijen.app.core.theme.Spacing
+import nl.restpartijen.app.core.ui.ErrorNotice
+import nl.restpartijen.app.core.ui.LoadingIndicator
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import shared.generated.resources.Res
+import shared.generated.resources.common_back
 
 /**
  * The detail screen of one product in My offer: the supplier sees its data and can delete a listed product (#161).
@@ -64,4 +79,35 @@ fun SupplierProductDetailContent(
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
+    Scaffold { innerPadding ->
+        Column(modifier = Modifier.padding(innerPadding)) {
+            // Above the when, so every state has a way back. Same look as on Product detail (pricing).
+            TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = Spacing.small)) {
+                Text(
+                    text = "‹ ${stringResource(Res.string.common_back)}",
+                    color = MaterialTheme.colorScheme.primary,
+                    textDecoration = TextDecoration.Underline,
+                )
+            }
+
+            when (uiState) {
+                SupplierProductDetailUiState.Loading -> LoadingIndicator()
+
+                // Retry only when trying again can help (FTD §11.2); a product that is gone has only the way back.
+                is SupplierProductDetailUiState.Error ->
+                    ErrorNotice(
+                        message = stringResource(uiState.message.text),
+                        onRetry = if (uiState.canRetry) onRetry else null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.medium),
+                    )
+
+                is SupplierProductDetailUiState.ShowProduct -> {}
+
+                // Nothing to draw: SupplierProductDetailScreen goes back to My offer.
+                SupplierProductDetailUiState.Deleted -> {}
+            }
+        }
+    }
 }
