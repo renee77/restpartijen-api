@@ -3,19 +3,22 @@ package nl.restpartijen.app.product.data
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.JsonConvertException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
 import nl.restpartijen.core.Allergen
-import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.ProductStatus
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 
 // The example for every repository test (FTD §13, #97): the real client of the app behind FakeApi, with one good
 // answer and one error in the error model of the API. Each status of §11.2 is already tested in ApiCallTest, so a
@@ -135,6 +138,32 @@ class ProductRepositoryTest {
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Supplier not found")), result)
     }
 
+    // A refresh that fails keeps the last list: My offer would otherwise lose its products when the network is gone.
+    @Test
+    fun keepsTheLastOfferWhenRefreshingFails() = runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.InternalServerError, """{"code":"INTERNAL_ERROR","message":"Unexpected error"}""")
+
+        repository.refreshSupplierProducts(7)
+
+        // With a limit, because a lost list gives nothing at all, and first() would wait for it without end.
+        val offer = withTimeoutOrNull(1.seconds) { repository.getSupplierProductsStream(7).first() }
+        assertEquals(listOf(supplierProduct(id = 1)), offer)
+    }
+
+    // Two suppliers can log in one after the other in the same app: neither may see the offer of the other.
+    @Test
+    fun keepsTheOfferOfEachSupplierApart() = runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 2) + "]")
+        repository.refreshSupplierProducts(8)
+
+        assertEquals(listOf(supplierProduct(id = 1)), repository.getSupplierProductsStream(7).first())
+        assertEquals(listOf(supplierProduct(id = 2)), repository.getSupplierProductsStream(8).first())
+    }
+
     // The API promises a price for every product it gives for My offer: it leaves out an expired one, also a RESERVED
     // one (#219). A missing price means app and server do not fit together. That is a programming error, so the
     // mapping throws and does not hide the product (#213, FTD A-22). Product 18 in the seed data once had this.
@@ -150,7 +179,7 @@ class ProductRepositoryTest {
     }
 
     // #161: a tap in My offer opens the detail screen with only the productId (K-A1), so the screen fetches the
-    // product itself from GET /products/{id}. The detail has every field, with both prices in cents (FTD §11.1).
+    // product itself from GET /products/{id}. The detail has both prices, in cents (FTD §11.1).
     @Test
     fun givesTheDetailOfAProduct() = runTest {
         api.answers(HttpStatusCode.OK, productJson(id = 5))
@@ -218,7 +247,7 @@ class ProductRepositoryTest {
     }
 
     // The product was reserved after the detail was loaded: only a LISTED product can be deleted (FTD v3 §5.3). The
-    // detail screen shows a message and keeps its content, so this must be a Failure (A-22).
+    // detail screen shows an error instead of the product, so this must be a Failure (A-22).
     @Test
     fun givesAFailureWhenTheProductIsNoLongerListed() = runTest {
         api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Only a LISTED product can be deleted"}""")
@@ -242,6 +271,29 @@ class ProductRepositoryTest {
 
         val expected = listOf(supplierProduct(id = 2, name = "Volkorenbrood"))
         assertEquals(expected, repository.getSupplierProductsStream(7).first())
+    }
+
+    // Going back clears the ViewModel and cancels its coroutine, while the server may already have deleted the product.
+    // The delete then still finishes, so the product does not stay behind in My offer.
+    @Test
+    fun finishesTheDeleteWhenTheCallerIsCancelled() = runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.NoContent, "")
+        val requestArrived = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        api.beforeAnswer = {
+            requestArrived.complete(Unit)
+            answer.await()
+        }
+        val delete = launch { repository.deleteProduct(1) }
+        requestArrived.await()
+
+        delete.cancel()
+        answer.complete(Unit)
+        delete.join()
+
+        assertEquals(emptyList(), repository.getSupplierProductsStream(7).first())
     }
 
     // The server decides: a refused delete (409, reserved in the meantime) must leave the product in the list.
@@ -287,7 +339,7 @@ class ProductRepositoryTest {
         currentPrice: String = "2.49",
     ) = """
         {"id":$id,"supplierId":7,"category":"FRESH","name":"$name","barcode":"8712345678901",
-         "originalPrice":4.98,"bestBeforeAt":"2026-12-14T22:59:59Z","quantity":3,"status":"$status",
+         "originalPrice":4.98,"bestBeforeAt":"2026-12-14T23:00:00Z","quantity":3,"status":"$status",
          "pickupWindow":{"from":"2026-12-13T16:00:00Z","until":"2026-12-13T17:00:00Z"},
          "allergens":["MILK"],"discountPercentage":$discountPercentage,"currentPrice":$currentPrice}
     """.trimIndent()
@@ -300,16 +352,13 @@ class ProductRepositoryTest {
     ) = SupplierProductDetail(
         id = id,
         name = "Goudse kaas",
-        category = ProductCategory.FRESH,
         barcode = "8712345678901",
         originalPriceCents = 498,
         currentPriceCents = currentPriceCents,
         allergens = setOf(Allergen.MILK),
-        pickupFrom = "2026-12-13T16:00:00Z",
-        pickupUntil = "2026-12-13T17:00:00Z",
         status = status,
         quantity = 3,
-        bestBeforeAt = "2026-12-14T22:59:59Z",
+        bestBeforeAt = "2026-12-14T23:00:00Z",
     )
 
     // The model the repository should make of productJson() with the same values.
@@ -327,6 +376,6 @@ class ProductRepositoryTest {
         pickupUntil = "2026-12-13T17:00:00Z",
         status = status,
         quantity = 3,
-        bestBeforeAt = "2026-12-14T22:59:59Z",
+        bestBeforeAt = "2026-12-14T23:00:00Z",
     )
 }

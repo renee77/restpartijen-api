@@ -3,10 +3,12 @@ package nl.restpartijen.app.product.data
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.core.product.dto.ProductLookupResponse
@@ -46,10 +48,14 @@ class KtorProductRepository(private val apiClient: ApiClient) : ProductRepositor
 
     // The API answers 204 without a body, so there is nothing to read. The server decides first: when it refuses (409),
     // delete throws and the source keeps the product. An id belongs to one product, so the other lists stay the same.
-    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = apiClient.call {
-        delete("products/$productId")
-        offersBySupplier.update { offers ->
-            offers.mapValues { (_, products) -> products.filterNot { it.id == productId } }
+    // NonCancellable: going back clears the ViewModel while the server may already have deleted the product; stopping
+    // halfway would leave it in My offer. The time-out of the client still ends a request that gets no answer.
+    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = withContext(NonCancellable) {
+        apiClient.call {
+            delete("products/$productId")
+            offersBySupplier.update { offers ->
+                offers.mapValues { (_, products) -> products.filterNot { it.id == productId } }
+            }
         }
     }
 }

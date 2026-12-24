@@ -32,8 +32,8 @@ fun ProductResponse.toSupplierProduct(): SupplierProduct {
 
 /**
  * Turns the product of GET /products/{id} into the model of the detail screen of My offer (US-03, #161); both prices
- * go from euros to whole cents through eurosToCents, like the list (FTD v3 B-25). The supplier id and the discount
- * percentage are left out: the screen does not use them (decision Eva, 17 Dec).
+ * go from euros to whole cents through eurosToCents, like the list (FTD v3 B-25). The supplier id, the category,
+ * the pickup window and the discount percentage are left out: the screen does not use them (decision Eva, 17 Dec).
  *
  * Unlike the list, a missing current price can be normal here: the product may have expired after the list was
  * loaded. The API then gives it as EXPIRED, and a COLLECTED product past its best-before keeps its status; both come
@@ -50,14 +50,11 @@ fun ProductResponse.toSupplierProductDetail(): SupplierProductDetail {
     return SupplierProductDetail(
         id = id,
         name = name,
-        category = category,
         barcode = barcode,
         originalPriceCents = eurosToCents(originalPrice),
         // eurosToCents only for a price that is there; a missing one stays null (see above).
         currentPriceCents = currentPrice?.let(::eurosToCents),
         allergens = allergens,
-        pickupFrom = pickupWindow.from,
-        pickupUntil = pickupWindow.until,
         status = status,
         quantity = quantity,
         bestBeforeAt = bestBeforeAt,

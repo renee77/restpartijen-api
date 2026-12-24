@@ -3,7 +3,6 @@ package nl.restpartijen.app.product.ui
 import nl.restpartijen.app.product.data.SupplierProduct
 import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.Allergen
-import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.ProductStatus
 
 /**
@@ -25,8 +24,8 @@ internal fun supplierProduct(id: Long = 1, name: String = "Goudse kaas", status:
     )
 
 /**
- * One product with every field, for the tests of the detail screen of My offer (US-03, #161). Same values as
- * [supplierProduct], plus what only the detail has. Only what a test varies is a parameter.
+ * One product with its details, for the tests of the detail screen of My offer (US-03, #161). Same values as
+ * [supplierProduct] for the fields they share. Only what a test varies is a parameter.
  */
 internal fun supplierProductDetail(
     id: Long = 42,
@@ -37,13 +36,10 @@ internal fun supplierProductDetail(
 ) = SupplierProductDetail(
     id = id,
     name = "Goudse kaas",
-    category = ProductCategory.FRESH,
     barcode = barcode,
     originalPriceCents = 498,
     currentPriceCents = currentPriceCents,
     allergens = allergens,
-    pickupFrom = "2026-12-13T16:00:00Z",
-    pickupUntil = "2026-12-13T17:00:00Z",
     status = status,
     quantity = 3,
     bestBeforeAt = "2026-12-14T23:00:00Z",

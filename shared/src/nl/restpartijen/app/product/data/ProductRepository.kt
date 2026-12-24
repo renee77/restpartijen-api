@@ -30,9 +30,9 @@ interface ProductRepository {
     suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit>
 
     /**
-     * Asks the API for one product with every field, for the detail screen of My offer (US-03, #161). The screen gets
-     * only the [productId] from its route (K-A1), so it fetches the product itself. A product that expired after the
-     * list was loaded comes as EXPIRED without a current price; that is a normal answer. A LISTED or RESERVED product
+     * Asks the API for one product, for the detail screen of My offer (US-03, #161). The screen gets only the
+     * [productId] from its route (K-A1), so it fetches the product itself. A product that expired after the list was
+     * loaded comes as EXPIRED without a current price; that is a normal answer. A LISTED or RESERVED product
      * without a current price is a programming error and throws (#213). A product deleted in the meantime (404), or
      * an error of the API or the network, is a Failure, not an exception (A-22).
      */
@@ -43,7 +43,8 @@ interface ProductRepository {
      * can be deleted; the API checks that, and that the product belongs to this supplier. Success has no content: the
      * API answers 204. Every refusal is a Failure, not an exception (A-22): 404 when the product is gone, 403 when it
      * belongs to another supplier, 409 when it is no longer LISTED, and 401 without a valid login, which the ViewModel
-     * passes to LoginRetry (K-A3).
+     * passes to LoginRetry (K-A3). Once started it always finishes, also when the caller is cancelled, so
+     * [getSupplierProductsStream] cannot keep a product that the server has deleted.
      */
     suspend fun deleteProduct(productId: Long): ApiResult<Unit>
 }
