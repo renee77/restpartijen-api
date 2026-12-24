@@ -13,8 +13,7 @@ sealed interface SupplierProductDetailUiState {
 
     /**
      * The product is there. The screen picks which fields of [product] it shows: what the supplier entered and can
-     * still influence, plus the status and the current price; not the id, the category or the pickup window
-     * (decision Eva, 19 Dec).
+     * still influence, plus the status and the current price; not the id (decision Eva, 19 Dec).
      *
      * A failed delete has no message here: it goes to [Error], like a failed fetch, so every error of this screen is
      * shown and retried in one way (decision Eva, 19 Dec). A 401 is the exception: it asks for the login instead.
@@ -29,9 +28,10 @@ sealed interface SupplierProductDetailUiState {
 
     /**
      * Fetching or deleting the product failed: it was deleted in the meantime (404), it is no longer LISTED (409), or
-     * the API or the network failed. The content is gone; Retry fetches the product again, after which a delete can
-     * be tried once more (decision Eva, 19 Dec). Same shape as on My offer: [message] comes from toErrorMessage()
-     * (FTD §11.2), and [canRetry] is true when trying again can help.
+     * the API or the network failed. The content is gone. Same shape as on My offer: [message] comes from
+     * toErrorMessage() (FTD §11.2), and [canRetry] is true when trying again can help. Retry then fetches the product
+     * again, after which a delete can be tried once more (decision Eva, 19 Dec). After a 404 or 409 there is no Retry;
+     * the ViewModel refreshes My offer instead, so the supplier sees there what changed.
      */
     data class Error(val message: ErrorMessage, val canRetry: Boolean) : SupplierProductDetailUiState
 

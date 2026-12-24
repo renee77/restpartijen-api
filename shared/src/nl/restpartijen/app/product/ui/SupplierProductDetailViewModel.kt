@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -69,8 +70,9 @@ class SupplierProductDetailViewModel(
         viewModelScope.launch {
             // First, so a retry after an error shows Loading straight away instead of the old error.
             _uiState.value = SupplierProductDetailUiState.Loading
+            val result = repository.getProduct(productId)
             // when is an expression: each branch gives the next state, so no answer can be left without one.
-            _uiState.value = when (val result = repository.getProduct(productId)) {
+            _uiState.value = when (result) {
                 is ApiResult.Success -> SupplierProductDetailUiState.ShowProduct(
                     product = result.data,
                     // Only a LISTED product can be deleted or changed (#161, FTD v3 §5.3).
@@ -83,15 +85,26 @@ class SupplierProductDetailViewModel(
                     result.error.canRetry(),
                 )
             }
+
+            // My offer may still show this product as available: it changed or went away after the list was loaded.
+            val changed = when (result) {
+                is ApiResult.Success -> result.data.status != ProductStatus.LISTED
+                is ApiResult.Failure -> result.error.saysTheProductChanged()
+            }
+            if (changed) refreshOffer()
         }
     }
 
     /**
      * Deletes the product (US-03, FTD v3 §5.3) and moves [uiState] to Deleted, after which the screen goes back to My
-     * offer. Called by the screen for Delete, which is only on for a LISTED product. A failed delete becomes an Error
-     * state, like a failed fetch (decision Eva, 19 Dec); a 401 asks for the login instead and deletes after it (K-A3).
+     * offer. Called by the screen for Delete. Does nothing for a product that is not LISTED or while a delete runs,
+     * so a second tap sends no second DELETE. A failed delete becomes an Error state, like a failed fetch (decision
+     * Eva, 19 Dec); a 401 asks for the login instead and deletes after it (K-A3).
      */
     fun delete() {
+        // Checked here and not in deleteNow(): after a login, LoginRetry runs that one while deleting is still true.
+        val shown = _uiState.value as? SupplierProductDetailUiState.ShowProduct ?: return
+        if (!shown.canChange || shown.deleting) return
         viewModelScope.launch { deleteNow() }
     }
 
@@ -100,7 +113,7 @@ class SupplierProductDetailViewModel(
         // Only a shown product can be deleted: in any other state the screen has no Delete button. After a login,
         // LoginRetry runs this again while the state is still ShowProduct with deleting = true.
         val shown = _uiState.value as? SupplierProductDetailUiState.ShowProduct ?: return
-        // The button is off while the request runs, so a second tap sends no second DELETE.
+        // Turns the buttons off while the request runs.
         _uiState.value = shown.copy(deleting = true)
 
         val result = repository.deleteProduct(productId)
@@ -120,7 +133,19 @@ class SupplierProductDetailViewModel(
                 result.error.canRetry(),
             )
         }
+
+        if (result is ApiResult.Failure && result.error.saysTheProductChanged()) refreshOffer()
     }
+
+    // My offer reads the same source, so its list changes along (FTD §11.2: after a 409, refresh the data). The result
+    // is not used: when this fails too, the old list stays and the message on this screen is still right.
+    private suspend fun refreshOffer() {
+        val supplierId = sessionStore.session.first()?.supplierId ?: return
+        repository.refreshSupplierProducts(supplierId)
+    }
+
+    // 404: deleted in the meantime. 409: no longer LISTED.
+    private fun ApiError.saysTheProductChanged() = this is ApiError.Http && (status == 404 || status == 409)
 
     /** Called by the screen once it has opened the login, so [loginRequired] is false again (step 2 of K-A3, §8.5). */
     fun loginHandled() = loginRetry.loginHandled()

@@ -1,9 +1,19 @@
 package nl.restpartijen.app.product.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
@@ -11,6 +21,12 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.ui.formatBestBefore
 import nl.restpartijen.app.core.ui.formatPrice
@@ -45,6 +61,7 @@ import shared.generated.resources.supplier_offer_status_reserved
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * UI tests of [SupplierProductDetailContent] (US-03, #161, FTD §5.2), drawn headless on the JVM (#186). The content is
@@ -138,10 +155,8 @@ class SupplierProductDetailContentTest {
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
         onNodeWithText(available).assertExists()
-        onNodeWithText(originalPrice).assertExists()
-        onNodeWithText(formatPrice(498, languageTag)).assertExists()
-        onNodeWithText(currentPrice).assertExists()
-        onNodeWithText(formatPrice(249, languageTag)).assertExists()
+        onRow(originalPrice, formatPrice(498, languageTag)).assertExists()
+        onRow(currentPrice, formatPrice(249, languageTag)).assertExists()
     }
 
     @Test
@@ -185,10 +200,8 @@ class SupplierProductDetailContentTest {
         showContent(state)
 
         // Assert
-        onNodeWithText(quantity).assertExists()
-        onNodeWithText("3").assertExists()
-        onNodeWithText(bestBefore).assertExists()
-        onNodeWithText(formatBestBefore(product.bestBeforeAt, languageTag)).assertExists()
+        onRow(quantity, "3").assertExists()
+        onRow(bestBefore, formatBestBefore(product.bestBeforeAt, languageTag)).assertExists()
     }
 
     @Test
@@ -203,13 +216,45 @@ class SupplierProductDetailContentTest {
         showContent(state)
 
         // Assert
-        onNodeWithText(label).assertExists()
-        onNodeWithText(milkAndCelery).assertExists()
+        onRow(label, milkAndCelery).assertExists()
+    }
+
+    // With SpaceBetween, a value that needs more than one line touched its label (found on the emulator, 24 Dec).
+    @Test
+    fun aLongListOfAllergensKeepsItsDistanceFromTheLabel() = runComposeUiTest {
+        // Arrange
+        val label = getString(Res.string.supplier_detail_allergens)
+        val allAllergens = Allergen.entries.map { getString(it.label()) }.joinToString()
+        val product = supplierProductDetail(allergens = Allergen.entries.toSet())
+
+        // Act: as wide as a small phone, or all names would fit on one line.
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+        showNarrow(state, width = 320.dp, fontScale = 1f)
+
+        // Assert: unmerged, because the row joins its two texts into one node.
+        val labelEnd = onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot().right
+        val valueStart = onNodeWithText(allAllergens, useUnmergedTree = true).getUnclippedBoundsInRoot().left
+        assertTrue(valueStart > labelEnd, "The value starts at $valueStart, the label ends at $labelEnd")
+    }
+
+    @Test
+    fun aLargeFontLeavesRoomForTheValue() = runComposeUiTest {
+        // Arrange
+        val bestBefore = formatBestBefore("2026-12-14T23:00:00Z", Locale.getDefault().toLanguageTag())
+
+        // Act: the font at 200%, the largest on Android. Narrower than a phone, so the short English label is also
+        // too long and the test finds the mistake in both languages.
+        showNarrow(listedProduct(), width = 240.dp, fontScale = 2f)
+
+        // Assert: the value keeps its share of the row, whatever the length of the label.
+        val value = onNodeWithText(bestBefore, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(value.width >= 80.dp, "The value is only ${value.width} wide")
     }
 
     @Test
     fun saysThatNoAllergensWereGiven() = runComposeUiTest {
         // Arrange
+        val label = getString(Res.string.supplier_detail_allergens)
         val noneGiven = getString(Res.string.supplier_detail_none_given)
         val product = supplierProductDetail(allergens = emptySet())
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
@@ -218,7 +263,7 @@ class SupplierProductDetailContentTest {
         showContent(state)
 
         // Assert
-        onNodeWithText(noneGiven).assertExists()
+        onRow(label, noneGiven).assertExists()
     }
 
     @Test
@@ -232,13 +277,13 @@ class SupplierProductDetailContentTest {
         showContent(state)
 
         // Assert
-        onNodeWithText(label).assertExists()
-        onNodeWithText("8712345678901").assertExists()
+        onRow(label, "8712345678901").assertExists()
     }
 
     @Test
     fun saysThatNoBarcodeWasGiven() = runComposeUiTest {
         // Arrange
+        val label = getString(Res.string.supplier_detail_barcode)
         val noneGiven = getString(Res.string.supplier_detail_none_given)
         val product = supplierProductDetail(barcode = null)
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
@@ -247,7 +292,7 @@ class SupplierProductDetailContentTest {
         showContent(state)
 
         // Assert
-        onNodeWithText(noneGiven).assertExists()
+        onRow(label, noneGiven).assertExists()
     }
 
     @Test
@@ -255,6 +300,7 @@ class SupplierProductDetailContentTest {
         // Arrange: it expired after My offer was loaded; the API then gives no current price.
         val expired = getString(Res.string.supplier_detail_expired)
         val originalPrice = getString(Res.string.supplier_detail_original_price)
+        val quantity = getString(Res.string.supplier_detail_quantity)
         val product = supplierProductDetail(status = ProductStatus.EXPIRED, currentPriceCents = null)
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
 
@@ -264,7 +310,8 @@ class SupplierProductDetailContentTest {
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
         onNodeWithText(expired).assertExists()
-        onNodeWithText(originalPrice).assertDoesNotExist()
+        onNodeWithText(originalPrice, useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithText(quantity, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -272,6 +319,7 @@ class SupplierProductDetailContentTest {
         // Arrange: it was collected after My offer was loaded. The API can still give its prices.
         val collected = getString(Res.string.supplier_detail_collected)
         val originalPrice = getString(Res.string.supplier_detail_original_price)
+        val quantity = getString(Res.string.supplier_detail_quantity)
         val product = supplierProductDetail(status = ProductStatus.COLLECTED)
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
 
@@ -281,7 +329,8 @@ class SupplierProductDetailContentTest {
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
         onNodeWithText(collected).assertExists()
-        onNodeWithText(originalPrice).assertDoesNotExist()
+        onNodeWithText(originalPrice, useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithText(quantity, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
@@ -403,6 +452,56 @@ class SupplierProductDetailContentTest {
         onNodeWithText(title).assertDoesNotExist()
     }
 
+    // Back counts as cancel. DirectNavigationEventInput stands in for the back button of the phone.
+    @Test
+    fun goingBackFromTheDialogDeletesNothing() = runComposeUiTest {
+        // Arrange
+        var deletes = 0
+        val title = getString(Res.string.supplier_detail_delete_title)
+        val backButton = DirectNavigationEventInput()
+        setContent {
+            val owner = LocalNavigationEventDispatcherOwner.current
+            LaunchedEffect(owner) { owner?.navigationEventDispatcher?.addInput(backButton) }
+            SupplierProductDetailContent(
+                uiState = listedProduct(),
+                onRetry = {},
+                onChange = {},
+                onDelete = { deletes++ },
+                onBack = {},
+            )
+        }
+        onNodeWithText(getString(Res.string.supplier_detail_delete)).performClick()
+        onNodeWithText(title).assertExists()
+
+        // Act
+        runOnIdle { backButton.backCompleted() }
+        waitForIdle()
+
+        // Assert
+        assertEquals(0, deletes)
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
+    // The open dialog is remembered when Android stops the app; by the time it is back, the product can be reserved.
+    @Test
+    fun theDialogClosesWhenTheProductMayNoLongerBeDeleted() = runComposeUiTest {
+        // Arrange
+        val title = getString(Res.string.supplier_detail_delete_title)
+        var uiState by mutableStateOf(listedProduct())
+        setContent {
+            SupplierProductDetailContent(uiState = uiState, onRetry = {}, onChange = {}, onDelete = {}, onBack = {})
+        }
+        onNodeWithText(getString(Res.string.supplier_detail_delete)).performClick()
+        onNodeWithText(title).assertExists()
+
+        // Act
+        val reserved = supplierProductDetail(status = ProductStatus.RESERVED)
+        uiState = SupplierProductDetailUiState.ShowProduct(reserved, canChange = false, deleting = false)
+
+        // Assert
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
     private fun hasNoButtons(status: ProductStatus) = runComposeUiTest {
         // Arrange
         val change = getString(Res.string.supplier_detail_change)
@@ -422,6 +521,26 @@ class SupplierProductDetailContentTest {
         canChange = true,
         deleting = deleting,
     )
+
+    // The row with both texts. Looking for them one by one would also pass with a value next to the wrong label. The
+    // row being one node also means that a screen reader reads the two as one thing (NFR-A7).
+    private fun ComposeUiTest.onRow(label: String, value: String) = onNode(hasText(label) and hasText(value))
+
+    // Draws the content at a given width and font size, for the tests about space.
+    private fun ComposeUiTest.showNarrow(uiState: SupplierProductDetailUiState, width: Dp, fontScale: Float) =
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
+                Box(modifier = Modifier.width(width)) {
+                    SupplierProductDetailContent(
+                        uiState = uiState,
+                        onRetry = {},
+                        onChange = {},
+                        onDelete = {},
+                        onBack = {},
+                    )
+                }
+            }
+        }
 
     // Draws the content; a test passes in only the callbacks it checks.
     private fun ComposeUiTest.showContent(

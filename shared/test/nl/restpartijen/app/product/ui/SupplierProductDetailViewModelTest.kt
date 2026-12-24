@@ -169,6 +169,54 @@ class SupplierProductDetailViewModelTest {
         )
     }
 
+    // On a slow network the old error must not stay, or "Opnieuw" would seem to do nothing.
+    @Test
+    fun showsLoadingAgainWhileTryingAgain() = runTest {
+        val repository = FakeDetailRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModelFor(repository)
+        repository.holdFetch()
+
+        viewModel.load()
+
+        assertEquals(SupplierProductDetailUiState.Loading, viewModel.uiState.value)
+        repository.releaseFetch()
+    }
+
+    // The product changed after My offer was loaded, so the list there still shows the old state (FTD §11.2).
+    @Test
+    fun refreshesMyOfferWhenTheProductIsNoLongerListed() = runTest {
+        logInAsSupplier()
+        val expired = supplierProductDetail(status = ProductStatus.EXPIRED, currentPriceCents = null)
+        val repository = FakeDetailRepository(ApiResult.Success(expired))
+
+        viewModelFor(repository)
+
+        assertEquals(listOf(7L), repository.refreshed)
+    }
+
+    @Test
+    fun refreshesMyOfferWhenTheProductIsGone() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository(ApiResult.Failure(ApiError.Http(404, "Product not found")))
+
+        viewModelFor(repository)
+
+        assertEquals(listOf(7L), repository.refreshed)
+    }
+
+    // A listed product is what My offer already shows, and a network error says nothing about the product.
+    @Test
+    fun doesNotRefreshMyOfferWithoutNews() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModelFor(repository)
+        repository.fetchResult = ApiResult.Success(supplierProductDetail(status = ProductStatus.LISTED))
+
+        viewModel.load()
+
+        assertEquals(emptyList(), repository.refreshed)
+    }
+
     // Lazily, not WhileSubscribed (decision Eva, 19 Dec): the state keeps running while the login screen covers this
     // one, so coming back does not fetch again. With WhileSubscribed(5_000) a stay of over 5 seconds would fetch again.
     @Test
@@ -198,7 +246,7 @@ class SupplierProductDetailViewModelTest {
         assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
     }
 
-    // While the request runs, the button is off, so a second tap sends no second DELETE.
+    // The screen turns its buttons off with this, so the supplier sees that the tap was heard.
     @Test
     fun turnsTheButtonsOffWhileDeleting() = runTest {
         logInAsSupplier()
@@ -216,6 +264,34 @@ class SupplierProductDetailViewModelTest {
         assertEquals(SupplierProductDetailUiState.Deleted, viewModel.uiState.value)
     }
 
+    // Two quick taps on the confirm button: the second can come before the screen has drawn it as off.
+    @Test
+    fun deletesOnlyOnceWhenAskedTwice() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.holdDelete()
+
+        viewModel.delete()
+        viewModel.delete()
+
+        assertEquals(listOf(42L), repository.deleted)
+        repository.releaseDelete()
+    }
+
+    // The rule of canChange holds in the ViewModel too, not only in the buttons of the screen.
+    @Test
+    fun doesNotDeleteAReservedProduct() = runTest {
+        logInAsSupplier()
+        val product = supplierProductDetail(status = ProductStatus.RESERVED)
+        val repository = FakeDetailRepository(ApiResult.Success(product))
+        val viewModel = viewModelFor(repository)
+
+        viewModel.delete()
+
+        assertEquals(emptyList(), repository.deleted)
+    }
+
     // Reserved between the fetch and the tap: the API refuses with 409. A failed delete goes to Error, like a failed
     // fetch (decision Eva, 19 Dec); canRetry() gives no "Opnieuw" for a 409 (FTD §11.2).
     @Test
@@ -228,6 +304,31 @@ class SupplierProductDetailViewModelTest {
         viewModel.delete()
 
         assertError(ErrorMessage(Res.string.error_conflict), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    // "Its own message, then refresh the data" (FTD §11.2): back in My offer, the product is shown as reserved.
+    @Test
+    fun refreshesMyOfferWhenTheDeleteIsRefused() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(409, "Product is not listed"))
+
+        viewModel.delete()
+
+        assertEquals(listOf(7L), repository.refreshed)
+    }
+
+    @Test
+    fun refreshesMyOfferWhenTheProductToDeleteIsAlreadyGone() = runTest {
+        logInAsSupplier()
+        val repository = FakeDetailRepository()
+        val viewModel = listedProductOnScreen(repository)
+        repository.deleteResult = ApiResult.Failure(ApiError.Http(404, "Product not found"))
+
+        viewModel.delete()
+
+        assertEquals(listOf(7L), repository.refreshed)
     }
 
     @Test
@@ -373,14 +474,19 @@ private class FakeDetailRepository(
 ) : ProductRepository {
     val fetched = mutableListOf<Long>()
     val deleted = mutableListOf<Long>()
+
+    // The supplierIds whose offer was refreshed.
+    val refreshed = mutableListOf<Long>()
     var deleteResult: ApiResult<Unit> = ApiResult.Success(Unit)
 
     // Runs before each delete answer, such as clearing the session the way the plugin does on a 401 (A-30).
     var beforeDelete: suspend () -> Unit = {}
     private var deleteGate: CompletableDeferred<Unit>? = null
+    private var fetchGate: CompletableDeferred<Unit>? = null
 
     override suspend fun getProduct(productId: Long): ApiResult<SupplierProductDetail> {
         fetched += productId
+        fetchGate?.await()
         return fetchResult
     }
 
@@ -400,12 +506,23 @@ private class FakeDetailRepository(
         deleteGate?.complete(Unit)
     }
 
-    // The detail screen never looks up a barcode or loads the whole offer.
+    // The same for the fetch.
+    fun holdFetch() {
+        fetchGate = CompletableDeferred()
+    }
+
+    fun releaseFetch() {
+        fetchGate?.complete(Unit)
+    }
+
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> {
+        refreshed += supplierId
+        return ApiResult.Success(Unit)
+    }
+
+    // The detail screen never looks up a barcode or reads the whole offer.
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = error("Not used by the detail screen")
 
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
-        error("Not used by the detail screen")
-
-    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> =
         error("Not used by the detail screen")
 }

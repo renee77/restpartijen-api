@@ -5,11 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AllergenLabelTest {
-    // Two allergens with the same name would be a copy-paste mistake that hides one of them from the supplier.
+    // A mixed-up name, such as nuts for peanuts, would tell the supplier the wrong allergen. The key of each text is
+    // the name of its allergen, so comparing the two finds every mix-up.
     @Test
     fun givesEveryAllergenItsOwnName() {
-        val labels = Allergen.entries.map { it.label() }
+        val expected = Allergen.entries.map { "allergen_${it.name.lowercase()}" }
 
-        assertEquals(Allergen.entries.size, labels.distinct().size)
+        assertEquals(expected, Allergen.entries.map { it.label().key })
     }
 }

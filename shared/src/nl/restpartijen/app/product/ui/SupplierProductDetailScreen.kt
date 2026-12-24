@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.route.LoginRequiredEffect
@@ -82,12 +83,7 @@ fun SupplierProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequ
         onShown = viewModel::onShown,
     )
 
-    // After a delete there is nothing left to show. An effect and not a plain if, so a recomposition cannot go back
-    // twice. It keeps the lambda it started with; rememberUpdatedState gives it the newest onBack.
-    val currentOnBack by rememberUpdatedState(onBack)
-    LaunchedEffect(uiState) {
-        if (uiState == SupplierProductDetailUiState.Deleted) currentOnBack()
-    }
+    DeletedEffect(uiState = uiState, onBack = onBack)
 
     SupplierProductDetailContent(
         uiState = uiState,
@@ -97,6 +93,19 @@ fun SupplierProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequ
         onDelete = viewModel::delete,
         onBack = onBack,
     )
+}
+
+/**
+ * Goes back once the product is deleted, because then there is nothing left to show. An effect and not a plain if, so
+ * a recomposition cannot go back twice. A composable of its own, so a test can check it without the ViewModel.
+ */
+@Composable
+internal fun DeletedEffect(uiState: SupplierProductDetailUiState, onBack: () -> Unit) {
+    // The effect keeps the lambda it started with; rememberUpdatedState gives it the newest onBack.
+    val currentOnBack by rememberUpdatedState(onBack)
+    LaunchedEffect(uiState) {
+        if (uiState == SupplierProductDetailUiState.Deleted) currentOnBack()
+    }
 }
 
 /**
@@ -144,7 +153,7 @@ fun SupplierProductDetailContent(
                 is SupplierProductDetailUiState.ShowProduct ->
                     ProductData(uiState = uiState, onChange = onChange, onDelete = onDelete)
 
-                // Nothing to draw: SupplierProductDetailScreen goes back to My offer.
+                // Nothing to draw: DeletedEffect goes back to My offer.
                 SupplierProductDetailUiState.Deleted -> {}
             }
         }
@@ -166,7 +175,7 @@ private fun ProductData(
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.medium),
+            .padding(start = Spacing.medium, end = Spacing.medium, bottom = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         Text(text = product.name, style = MaterialTheme.typography.headlineMedium)
@@ -251,10 +260,12 @@ private fun DataRow(label: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        Text(text = label)
-        Text(text = value)
+        // Both get a fixed share, so a long value wraps on the right and a large font leaves room for the value. The
+        // label gets a bit more: "Oorspronkelijke prijs" then still fits on one line on a small phone.
+        Text(text = label, modifier = Modifier.weight(1.2f))
+        Text(text = value, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
     }
 }
 
@@ -292,7 +303,8 @@ private fun ProductActions(
         }
     }
 
-    if (askingToDelete) {
+    // Also enabled: the open dialog is remembered when Android stops the app, and by then the product can be reserved.
+    if (askingToDelete && enabled) {
         DeleteDialog(
             onConfirm = {
                 askingToDelete = false
