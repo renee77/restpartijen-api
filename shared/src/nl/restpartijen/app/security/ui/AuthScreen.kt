@@ -66,8 +66,8 @@ import shared.generated.resources.login_welcome
  * through the navigation, which removes this screen (K-A3).
  *
  * Navigation (S5) removes the screen after a successful login: [onLoggedIn] is called whenever the state becomes
- * [AuthUiState.Done], the same way as for the temporary login screen. After the login the user is asked whether to
- * use the fingerprint next time (US-14); the screen stays until that question is answered.
+ * [AuthUiState.Done]. After the login the user is asked whether to use the fingerprint next time (US-14); the screen
+ * stays until that question is answered.
  */
 @Composable
 fun AuthScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {

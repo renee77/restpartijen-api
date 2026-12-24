@@ -207,8 +207,7 @@ class AuthViewModel(
         val inUse = save(session)
         if (inUse != AuthUiState.Done) return inUse
 
-        // No fingerprint: the session is kept in the ordinary encrypted store, as before US-14 (O-18, to be
-        // confirmed with the group).
+        // No fingerprint: the session is kept in the ordinary encrypted store, as before US-14 (O-18).
         return persist(session)
     }
 

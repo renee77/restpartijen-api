@@ -48,11 +48,6 @@
     <string name="register_display_name_required">Vul een weergavenaam in.</string>
     <string name="register_password_too_short">Minimaal %1$d tekens.</string>
     <string name="register_too_long">Maximaal %1$d tekens.</string>
-    <!-- Temporary login screen (security, A-32): removed before hand-in. -->
-    <string name="login_title">Inloggen</string>
-    <string name="login_temporary_note">Tijdelijk testscherm. Kies een rol om door te gaan.</string>
-    <string name="login_as_collector">Doorgaan als afhaler</string>
-    <string name="login_as_supplier">Doorgaan als aanbieder</string>
     <!-- Local network permission (core/permission, FTD §15): explanation screen before and after a denial. -->
     <string name="permission_network_title">Toegang tot het lokale netwerk</string>
     <string name="permission_network_why">De app haalt de producten op bij de server op je netwerk. Zonder deze toestemming kan de app de server niet bereiken.</string>
