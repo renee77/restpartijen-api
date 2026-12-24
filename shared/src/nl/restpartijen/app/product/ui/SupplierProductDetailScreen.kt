@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -14,9 +15,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +29,8 @@ import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
+import nl.restpartijen.app.core.ui.PrimaryButton
+import nl.restpartijen.app.core.ui.SecondaryButton
 import nl.restpartijen.app.core.ui.formatBestBefore
 import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.app.product.data.SupplierProductDetail
@@ -33,15 +40,21 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import shared.generated.resources.Res
 import shared.generated.resources.common_back
+import shared.generated.resources.common_cancel
 import shared.generated.resources.supplier_detail_allergens
 import shared.generated.resources.supplier_detail_barcode
 import shared.generated.resources.supplier_detail_best_before
+import shared.generated.resources.supplier_detail_change
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
+import shared.generated.resources.supplier_detail_delete
+import shared.generated.resources.supplier_detail_delete_text
+import shared.generated.resources.supplier_detail_delete_title
 import shared.generated.resources.supplier_detail_expired
 import shared.generated.resources.supplier_detail_none_given
 import shared.generated.resources.supplier_detail_original_price
 import shared.generated.resources.supplier_detail_quantity
+import shared.generated.resources.supplier_detail_reserved_explanation
 import shared.generated.resources.supplier_detail_whole_batch
 
 /**
@@ -79,6 +92,8 @@ fun SupplierProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequ
     SupplierProductDetailContent(
         uiState = uiState,
         onRetry = viewModel::load,
+        // TODO(#158): open the form of Add product, filled with this product.
+        onChange = {},
         onDelete = viewModel::delete,
         onBack = onBack,
     )
@@ -89,6 +104,8 @@ fun SupplierProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequ
  *
  * @param onRetry fetches the product again; only offered when the error allows it
  *   ([SupplierProductDetailUiState.Error.canRetry])
+ * @param onChange opens the form to change the product; only on when
+ *   [SupplierProductDetailUiState.ShowProduct.canChange] is true
  * @param onDelete deletes the product; only on when [SupplierProductDetailUiState.ShowProduct.canChange] is true
  * @param onBack leaves this screen
  */
@@ -96,6 +113,7 @@ fun SupplierProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequ
 fun SupplierProductDetailContent(
     uiState: SupplierProductDetailUiState,
     onRetry: () -> Unit,
+    onChange: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -123,7 +141,8 @@ fun SupplierProductDetailContent(
                             .padding(Spacing.medium),
                     )
 
-                is SupplierProductDetailUiState.ShowProduct -> ProductData(uiState.product)
+                is SupplierProductDetailUiState.ShowProduct ->
+                    ProductData(uiState = uiState, onChange = onChange, onDelete = onDelete)
 
                 // Nothing to draw: SupplierProductDetailScreen goes back to My offer.
                 SupplierProductDetailUiState.Deleted -> {}
@@ -133,11 +152,17 @@ fun SupplierProductDetailContent(
 }
 
 /**
- * The data of [product] below the back button. It scrolls on its own, so the back button stays in view. An expired or
- * collected product shows only its name and what happened to it (decision Eva, 24 Dec).
+ * The product of [uiState] and its buttons, below the back button. It scrolls on its own, so the back button stays in
+ * view. An expired or collected product shows only its name and what happened to it (decision Eva, 24 Dec).
  */
 @Composable
-private fun ProductData(product: SupplierProductDetail) {
+private fun ProductData(
+    uiState: SupplierProductDetailUiState.ShowProduct,
+    onChange: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val product = uiState.product
+
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -155,6 +180,7 @@ private fun ProductData(product: SupplierProductDetail) {
                 StatusLabel(product.status)
                 Prices(product)
                 BatchData(product)
+                ProductActions(uiState = uiState, onChange = onChange, onDelete = onDelete)
             }
 
             // Never drawn: the API gives a 404 for a removed product, so the screen shows Error.
@@ -230,4 +256,73 @@ private fun DataRow(label: String, value: String) {
         Text(text = label)
         Text(text = value)
     }
+}
+
+/**
+ * Change and Delete, off when the product may not change or a delete is running. Only a reserved product gets an
+ * explanation: a running delete is over in a moment (FTD §5.2, #161).
+ */
+@Composable
+private fun ProductActions(
+    uiState: SupplierProductDetailUiState.ShowProduct,
+    onChange: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val enabled = uiState.canChange && !uiState.deleting
+    var askingToDelete by rememberSaveable { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        PrimaryButton(
+            text = stringResource(Res.string.supplier_detail_change),
+            onClick = onChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        SecondaryButton(
+            text = stringResource(Res.string.supplier_detail_delete),
+            onClick = { askingToDelete = true },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        if (uiState.product.status == ProductStatus.RESERVED) {
+            Text(
+                text = stringResource(Res.string.supplier_detail_reserved_explanation),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    if (askingToDelete) {
+        DeleteDialog(
+            onConfirm = {
+                askingToDelete = false
+                onDelete()
+            },
+            onDismiss = { askingToDelete = false },
+        )
+    }
+}
+
+/**
+ * Asks before the delete, because the API cannot undo it (decision Eva, 24 Dec). Closing it in another way than the
+ * two buttons (back, a tap outside) counts as cancel. Same build-up as FingerprintOfferDialog (security).
+ */
+@Composable
+private fun DeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(Res.string.supplier_detail_delete_title),
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        text = { Text(text = stringResource(Res.string.supplier_detail_delete_text)) },
+        confirmButton = {
+            PrimaryButton(text = stringResource(Res.string.supplier_detail_delete), onClick = onConfirm)
+        },
+        dismissButton = {
+            SecondaryButton(text = stringResource(Res.string.common_cancel), onClick = onDismiss)
+        },
+    )
 }

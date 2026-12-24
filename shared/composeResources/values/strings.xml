@@ -3,6 +3,7 @@
 <resources>
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
     <string name="common_error">Something went wrong.</string>
     <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
     <!-- The server's message is never shown. An unknown status uses common_error. -->
@@ -93,6 +94,14 @@
          (decision Eva, 24 Dec). -->
     <string name="supplier_detail_expired">This product has expired.</string>
     <string name="supplier_detail_collected">This product has been collected.</string>
+    <string name="supplier_detail_change">Edit</string>
+    <!-- On the screen, and on the dialog button that confirms it. -->
+    <string name="supplier_detail_delete">Delete</string>
+    <!-- Below the two buttons, which are off for a reserved product (FTD §5.2). -->
+    <string name="supplier_detail_reserved_explanation">This product is reserved. You cannot edit or delete it now.</string>
+    <!-- Asked before the delete, because the API cannot undo it (decision Eva, 24 Dec). -->
+    <string name="supplier_detail_delete_title">Delete this product?</string>
+    <string name="supplier_detail_delete_text">You cannot undo this.</string>
     <!-- The fourteen allergen groups of the enum Allergen, in its order: short names for Annex II of Regulation (EU)
          No 1169/2011 (Web API FTD §9.8). -->
     <string name="allergen_cereals_containing_gluten">Cereals containing gluten</string>

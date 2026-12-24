@@ -1,7 +1,13 @@
 package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -15,18 +21,24 @@ import shared.generated.resources.Res
 import shared.generated.resources.allergen_celery
 import shared.generated.resources.allergen_milk
 import shared.generated.resources.common_back
+import shared.generated.resources.common_cancel
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import shared.generated.resources.supplier_detail_allergens
 import shared.generated.resources.supplier_detail_barcode
 import shared.generated.resources.supplier_detail_best_before
+import shared.generated.resources.supplier_detail_change
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
+import shared.generated.resources.supplier_detail_delete
+import shared.generated.resources.supplier_detail_delete_text
+import shared.generated.resources.supplier_detail_delete_title
 import shared.generated.resources.supplier_detail_expired
 import shared.generated.resources.supplier_detail_none_given
 import shared.generated.resources.supplier_detail_original_price
 import shared.generated.resources.supplier_detail_quantity
+import shared.generated.resources.supplier_detail_reserved_explanation
 import shared.generated.resources.supplier_detail_whole_batch
 import shared.generated.resources.supplier_offer_status_listed
 import shared.generated.resources.supplier_offer_status_reserved
@@ -45,14 +57,7 @@ class SupplierProductDetailContentTest {
     @Test
     fun loadingShowsAProgressIndicator() = runComposeUiTest {
         // Act
-        setContent {
-            SupplierProductDetailContent(
-                uiState = SupplierProductDetailUiState.Loading,
-                onRetry = {},
-                onDelete = {},
-                onBack = {},
-            )
-        }
+        showContent(SupplierProductDetailUiState.Loading)
 
         // Assert: CircularProgressIndicator without a progress value reports itself as indeterminate.
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
@@ -66,7 +71,7 @@ class SupplierProductDetailContentTest {
         val error = SupplierProductDetailUiState.Error(ErrorMessage(Res.string.error_network), canRetry = true)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = error, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(error)
 
         // Assert
         onNodeWithText(message).assertExists()
@@ -78,9 +83,7 @@ class SupplierProductDetailContentTest {
         // Arrange
         var retries = 0
         val error = SupplierProductDetailUiState.Error(ErrorMessage(Res.string.error_network), canRetry = true)
-        setContent {
-            SupplierProductDetailContent(uiState = error, onRetry = { retries++ }, onDelete = {}, onBack = {})
-        }
+        showContent(error, onRetry = { retries++ })
 
         // Act
         onNodeWithText(getString(Res.string.common_retry)).performClick()
@@ -97,7 +100,7 @@ class SupplierProductDetailContentTest {
         val error = SupplierProductDetailUiState.Error(ErrorMessage(Res.string.error_not_found), canRetry = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = error, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(error)
 
         // Assert
         onNodeWithText(message).assertExists()
@@ -109,7 +112,7 @@ class SupplierProductDetailContentTest {
         // Arrange: a product that is gone (404), where going back is the only way out.
         var backs = 0
         val error = SupplierProductDetailUiState.Error(ErrorMessage(Res.string.error_not_found), canRetry = false)
-        setContent { SupplierProductDetailContent(uiState = error, onRetry = {}, onDelete = {}, onBack = { backs++ }) }
+        showContent(error, onBack = { backs++ })
 
         // Act: substring, because the button also has an arrow in front of the word.
         onNodeWithText(getString(Res.string.common_back), substring = true).performClick()
@@ -130,7 +133,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -149,7 +152,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(reserved).assertExists()
@@ -163,7 +166,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(wholeBatch).assertExists()
@@ -179,7 +182,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(quantity).assertExists()
@@ -197,7 +200,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(label).assertExists()
@@ -212,7 +215,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(noneGiven).assertExists()
@@ -226,7 +229,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(label).assertExists()
@@ -241,7 +244,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText(noneGiven).assertExists()
@@ -256,7 +259,7 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -273,11 +276,167 @@ class SupplierProductDetailContentTest {
         val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
 
         // Act
-        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+        showContent(state)
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
         onNodeWithText(collected).assertExists()
         onNodeWithText(originalPrice).assertDoesNotExist()
+    }
+
+    @Test
+    fun aListedProductCanBeChangedAndDeleted() = runComposeUiTest {
+        // Arrange
+        val change = getString(Res.string.supplier_detail_change)
+        val delete = getString(Res.string.supplier_detail_delete)
+        val explanation = getString(Res.string.supplier_detail_reserved_explanation)
+
+        // Act
+        showContent(listedProduct())
+
+        // Assert
+        onNodeWithText(change).assertIsEnabled()
+        onNodeWithText(delete).assertIsEnabled()
+        onNodeWithText(explanation).assertDoesNotExist()
+    }
+
+    @Test
+    fun aReservedProductHasItsButtonsOffAndSaysWhy() = runComposeUiTest {
+        // Arrange
+        val change = getString(Res.string.supplier_detail_change)
+        val delete = getString(Res.string.supplier_detail_delete)
+        val explanation = getString(Res.string.supplier_detail_reserved_explanation)
+        val product = supplierProductDetail(status = ProductStatus.RESERVED)
+
+        // Act
+        showContent(SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false))
+
+        // Assert
+        onNodeWithText(change).assertIsNotEnabled()
+        onNodeWithText(delete).assertIsNotEnabled()
+        onNodeWithText(explanation).assertExists()
+    }
+
+    @Test
+    fun theButtonsAreOffWhileADeleteRuns() = runComposeUiTest {
+        // Arrange
+        val change = getString(Res.string.supplier_detail_change)
+        val delete = getString(Res.string.supplier_detail_delete)
+        val explanation = getString(Res.string.supplier_detail_reserved_explanation)
+
+        // Act
+        showContent(listedProduct(deleting = true))
+
+        // Assert: no explanation, because the product is not reserved.
+        onNodeWithText(change).assertIsNotEnabled()
+        onNodeWithText(delete).assertIsNotEnabled()
+        onNodeWithText(explanation).assertDoesNotExist()
+    }
+
+    // One test per status, because setContent can be called only once in a test.
+    @Test
+    fun anExpiredProductHasNoButtons() = hasNoButtons(ProductStatus.EXPIRED)
+
+    @Test
+    fun aCollectedProductHasNoButtons() = hasNoButtons(ProductStatus.COLLECTED)
+
+    @Test
+    fun tappingChangeCallsOnChange() = runComposeUiTest {
+        // Arrange
+        var changes = 0
+        showContent(listedProduct(), onChange = { changes++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.supplier_detail_change)).performClick()
+
+        // Assert
+        assertEquals(1, changes)
+    }
+
+    @Test
+    fun tappingDeleteAsksForConfirmationFirst() = runComposeUiTest {
+        // Arrange
+        var deletes = 0
+        val title = getString(Res.string.supplier_detail_delete_title)
+        val warning = getString(Res.string.supplier_detail_delete_text)
+        showContent(listedProduct(), onDelete = { deletes++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.supplier_detail_delete)).performClick()
+
+        // Assert
+        onNodeWithText(title).assertExists()
+        onNodeWithText(warning).assertExists()
+        assertEquals(0, deletes)
+    }
+
+    @Test
+    fun confirmingTheDialogDeletesOnceAndClosesIt() = runComposeUiTest {
+        // Arrange
+        var deletes = 0
+        val title = getString(Res.string.supplier_detail_delete_title)
+        val delete = getString(Res.string.supplier_detail_delete)
+        showContent(listedProduct(), onDelete = { deletes++ })
+        onNodeWithText(delete).performClick()
+
+        // Act: the button behind the dialog has the same text, so look inside the dialog only.
+        onNode(hasText(delete) and hasAnyAncestor(isDialog())).performClick()
+
+        // Assert
+        assertEquals(1, deletes)
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
+    @Test
+    fun cancellingTheDialogDeletesNothingAndClosesIt() = runComposeUiTest {
+        // Arrange
+        var deletes = 0
+        val title = getString(Res.string.supplier_detail_delete_title)
+        showContent(listedProduct(), onDelete = { deletes++ })
+        onNodeWithText(getString(Res.string.supplier_detail_delete)).performClick()
+
+        // Act
+        onNodeWithText(getString(Res.string.common_cancel)).performClick()
+
+        // Assert
+        assertEquals(0, deletes)
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
+    private fun hasNoButtons(status: ProductStatus) = runComposeUiTest {
+        // Arrange
+        val change = getString(Res.string.supplier_detail_change)
+        val delete = getString(Res.string.supplier_detail_delete)
+        val product = supplierProductDetail(status = status)
+
+        // Act
+        showContent(SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false))
+
+        // Assert
+        onNodeWithText(change).assertDoesNotExist()
+        onNodeWithText(delete).assertDoesNotExist()
+    }
+
+    private fun listedProduct(deleting: Boolean = false) = SupplierProductDetailUiState.ShowProduct(
+        product = supplierProductDetail(status = ProductStatus.LISTED),
+        canChange = true,
+        deleting = deleting,
+    )
+
+    // Draws the content; a test passes in only the callbacks it checks.
+    private fun ComposeUiTest.showContent(
+        uiState: SupplierProductDetailUiState,
+        onRetry: () -> Unit = {},
+        onChange: () -> Unit = {},
+        onDelete: () -> Unit = {},
+        onBack: () -> Unit = {},
+    ) = setContent {
+        SupplierProductDetailContent(
+            uiState = uiState,
+            onRetry = onRetry,
+            onChange = onChange,
+            onDelete = onDelete,
+            onBack = onBack,
+        )
     }
 }

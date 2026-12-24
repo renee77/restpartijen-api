@@ -3,6 +3,7 @@
 <resources>
     <string name="common_retry">Opnieuw</string>
     <string name="common_back">Terug</string>
+    <string name="common_cancel">Annuleren</string>
     <string name="common_error">Er ging iets mis.</string>
     <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
     <!-- The server's message is never shown. An unknown status uses common_error. -->
@@ -94,6 +95,14 @@
          geladen (besluit Eva, 24 dec). -->
     <string name="supplier_detail_expired">Deze partij is verlopen.</string>
     <string name="supplier_detail_collected">Deze partij is opgehaald.</string>
+    <string name="supplier_detail_change">Wijzigen</string>
+    <!-- Op het scherm, en op de knop in de dialoog die het bevestigt. -->
+    <string name="supplier_detail_delete">Verwijderen</string>
+    <!-- Onder de twee knoppen, die uit staan bij een gereserveerde partij (FTD §5.2). -->
+    <string name="supplier_detail_reserved_explanation">Deze partij is gereserveerd. Je kunt haar nu niet wijzigen of verwijderen.</string>
+    <!-- Gevraagd vóór het verwijderen, omdat de API het niet kan terugdraaien (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_delete_title">Partij verwijderen?</string>
+    <string name="supplier_detail_delete_text">Je kunt dit niet ongedaan maken.</string>
     <!-- De veertien allergeengroepen van de enum Allergen, in die volgorde: korte namen voor bijlage II van Verordening
          (EU) nr. 1169/2011 (Web-API-FTD §9.8). -->
     <string name="allergen_cereals_containing_gluten">Glutenbevattende granen</string>
