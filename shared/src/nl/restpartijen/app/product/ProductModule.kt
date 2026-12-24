@@ -3,6 +3,7 @@ package nl.restpartijen.app.product
 import nl.restpartijen.app.product.data.KtorProductRepository
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.ui.SupplierOfferViewModel
+import nl.restpartijen.app.product.ui.SupplierProductDetailViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -10,4 +11,5 @@ import org.koin.dsl.module
 val productModule = module {
     single<ProductRepository> { KtorProductRepository(get()) }
     viewModel { SupplierOfferViewModel(get(), get()) }
+    viewModel { (productId: Long) -> SupplierProductDetailViewModel(get(), get(), productId) }
 }
