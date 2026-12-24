@@ -33,10 +33,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import shared.generated.resources.Res
 import shared.generated.resources.common_back
+import shared.generated.resources.supplier_detail_allergens
+import shared.generated.resources.supplier_detail_barcode
 import shared.generated.resources.supplier_detail_best_before
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
 import shared.generated.resources.supplier_detail_expired
+import shared.generated.resources.supplier_detail_none_given
 import shared.generated.resources.supplier_detail_original_price
 import shared.generated.resources.supplier_detail_quantity
 import shared.generated.resources.supplier_detail_whole_batch
@@ -191,6 +194,9 @@ private fun Prices(product: SupplierProductDetail) {
 @Composable
 private fun BatchData(product: SupplierProductDetail) {
     val languageTag = LocalLocale.current.toLanguageTag()
+    val noneGiven = stringResource(Res.string.supplier_detail_none_given)
+    // In the order of the enum: a set has no fixed order, and the same product should always read the same.
+    val allergens = product.allergens.sorted().map { stringResource(it.label()) }.joinToString()
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         DataRow(
@@ -200,6 +206,14 @@ private fun BatchData(product: SupplierProductDetail) {
         DataRow(
             label = stringResource(Res.string.supplier_detail_best_before),
             value = formatBestBefore(product.bestBeforeAt, languageTag),
+        )
+        DataRow(
+            label = stringResource(Res.string.supplier_detail_allergens),
+            value = allergens.ifEmpty { noneGiven },
+        )
+        DataRow(
+            label = stringResource(Res.string.supplier_detail_barcode),
+            value = product.barcode ?: noneGiven,
         )
     }
 }

@@ -8,17 +8,23 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.ui.formatBestBefore
 import nl.restpartijen.app.core.ui.formatPrice
+import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
+import shared.generated.resources.allergen_celery
+import shared.generated.resources.allergen_milk
 import shared.generated.resources.common_back
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
+import shared.generated.resources.supplier_detail_allergens
+import shared.generated.resources.supplier_detail_barcode
 import shared.generated.resources.supplier_detail_best_before
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
 import shared.generated.resources.supplier_detail_expired
+import shared.generated.resources.supplier_detail_none_given
 import shared.generated.resources.supplier_detail_original_price
 import shared.generated.resources.supplier_detail_quantity
 import shared.generated.resources.supplier_detail_whole_batch
@@ -180,6 +186,65 @@ class SupplierProductDetailContentTest {
         onNodeWithText("3").assertExists()
         onNodeWithText(bestBefore).assertExists()
         onNodeWithText(formatBestBefore(product.bestBeforeAt, languageTag)).assertExists()
+    }
+
+    @Test
+    fun showsTheAllergensInTheOrderOfTheEuList() = runComposeUiTest {
+        // Arrange: celery comes first in the set, but milk comes first in the list.
+        val label = getString(Res.string.supplier_detail_allergens)
+        val milkAndCelery = "${getString(Res.string.allergen_milk)}, ${getString(Res.string.allergen_celery)}"
+        val product = supplierProductDetail(allergens = setOf(Allergen.CELERY, Allergen.MILK))
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(label).assertExists()
+        onNodeWithText(milkAndCelery).assertExists()
+    }
+
+    @Test
+    fun saysThatNoAllergensWereGiven() = runComposeUiTest {
+        // Arrange
+        val noneGiven = getString(Res.string.supplier_detail_none_given)
+        val product = supplierProductDetail(allergens = emptySet())
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(noneGiven).assertExists()
+    }
+
+    @Test
+    fun showsTheBarcode() = runComposeUiTest {
+        // Arrange
+        val label = getString(Res.string.supplier_detail_barcode)
+        val product = supplierProductDetail(barcode = "8712345678901")
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(label).assertExists()
+        onNodeWithText("8712345678901").assertExists()
+    }
+
+    @Test
+    fun saysThatNoBarcodeWasGiven() = runComposeUiTest {
+        // Arrange
+        val noneGiven = getString(Res.string.supplier_detail_none_given)
+        val product = supplierProductDetail(barcode = null)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(noneGiven).assertExists()
     }
 
     @Test

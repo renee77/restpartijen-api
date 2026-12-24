@@ -85,8 +85,29 @@
     <!-- Het label van de datum uit formatBestBefore. "Tot en met", omdat de dag op het etiket zelf nog meetelt
          (besluit Eva, 24 dec). -->
     <string name="supplier_detail_best_before">Houdbaar tot en met</string>
+    <string name="supplier_detail_allergens">Allergenen</string>
+    <string name="supplier_detail_barcode">Barcode</string>
+    <!-- Bij geen allergenen en bij geen barcode. Niet "Geen": een lege lijst kan ook betekenen dat de aanbieder ze
+         vergat, en de app ziet het verschil niet (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_none_given">Geen opgegeven</string>
     <!-- Onder de naam, in plaats van alle andere gegevens: de partij is verlopen of opgehaald nadat Mijn aanbod was
          geladen (besluit Eva, 24 dec). -->
     <string name="supplier_detail_expired">Deze partij is verlopen.</string>
     <string name="supplier_detail_collected">Deze partij is opgehaald.</string>
+    <!-- De veertien allergeengroepen van de enum Allergen, in die volgorde: korte namen voor bijlage II van Verordening
+         (EU) nr. 1169/2011 (Web-API-FTD §9.8). -->
+    <string name="allergen_cereals_containing_gluten">Glutenbevattende granen</string>
+    <string name="allergen_crustaceans">Schaaldieren</string>
+    <string name="allergen_eggs">Eieren</string>
+    <string name="allergen_fish">Vis</string>
+    <string name="allergen_peanuts">Pinda's</string>
+    <string name="allergen_soybeans">Soja</string>
+    <string name="allergen_milk">Melk</string>
+    <string name="allergen_nuts">Noten</string>
+    <string name="allergen_celery">Selderij</string>
+    <string name="allergen_mustard">Mosterd</string>
+    <string name="allergen_sesame">Sesamzaad</string>
+    <string name="allergen_sulphites">Sulfieten</string>
+    <string name="allergen_lupin">Lupine</string>
+    <string name="allergen_molluscs">Weekdieren</string>
 </resources>
