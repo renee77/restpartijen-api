@@ -6,12 +6,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.ui.formatPrice
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
 import shared.generated.resources.common_back
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
+import shared.generated.resources.supplier_detail_collected
+import shared.generated.resources.supplier_detail_current_price
+import shared.generated.resources.supplier_detail_expired
+import shared.generated.resources.supplier_detail_original_price
+import shared.generated.resources.supplier_detail_whole_batch
+import shared.generated.resources.supplier_offer_status_listed
+import shared.generated.resources.supplier_offer_status_reserved
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -97,5 +107,90 @@ class SupplierProductDetailContentTest {
 
         // Assert
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun aListedProductShowsItsNameStatusAndBothPrices() = runComposeUiTest {
+        // Arrange: the formatting itself is tested in PriceFormatTest; this test checks that the screen passes it the
+        // right values. On the JVM, LocalLocale follows the default Locale.
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val available = getString(Res.string.supplier_offer_status_listed)
+        val originalPrice = getString(Res.string.supplier_detail_original_price)
+        val currentPrice = getString(Res.string.supplier_detail_current_price)
+        val product = supplierProductDetail(status = ProductStatus.LISTED)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText("Goudse kaas").assertExists()
+        onNodeWithText(available).assertExists()
+        onNodeWithText(originalPrice).assertExists()
+        onNodeWithText(formatPrice(498, languageTag)).assertExists()
+        onNodeWithText(currentPrice).assertExists()
+        onNodeWithText(formatPrice(249, languageTag)).assertExists()
+    }
+
+    @Test
+    fun aReservedProductIsLabelledReserved() = runComposeUiTest {
+        // Arrange
+        val reserved = getString(Res.string.supplier_offer_status_reserved)
+        val product = supplierProductDetail(status = ProductStatus.RESERVED)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(reserved).assertExists()
+    }
+
+    @Test
+    fun saysThatThePricesAreForTheWholeBatch() = runComposeUiTest {
+        // Arrange: the card in My offer leaves this out, so the detail screen explains it (decision Eva, 15 Dec).
+        val wholeBatch = getString(Res.string.supplier_detail_whole_batch)
+        val product = supplierProductDetail(status = ProductStatus.LISTED)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(wholeBatch).assertExists()
+    }
+
+    @Test
+    fun anExpiredProductShowsOnlyItsNameAndThatItExpired() = runComposeUiTest {
+        // Arrange: it expired after My offer was loaded; the API then gives no current price.
+        val expired = getString(Res.string.supplier_detail_expired)
+        val originalPrice = getString(Res.string.supplier_detail_original_price)
+        val product = supplierProductDetail(status = ProductStatus.EXPIRED, currentPriceCents = null)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText("Goudse kaas").assertExists()
+        onNodeWithText(expired).assertExists()
+        onNodeWithText(originalPrice).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCollectedProductShowsOnlyItsNameAndThatItWasCollected() = runComposeUiTest {
+        // Arrange: it was collected after My offer was loaded. The API can still give its prices.
+        val collected = getString(Res.string.supplier_detail_collected)
+        val originalPrice = getString(Res.string.supplier_detail_original_price)
+        val product = supplierProductDetail(status = ProductStatus.COLLECTED)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = false, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText("Goudse kaas").assertExists()
+        onNodeWithText(collected).assertExists()
+        onNodeWithText(originalPrice).assertDoesNotExist()
     }
 }

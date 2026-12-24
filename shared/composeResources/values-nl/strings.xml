@@ -75,4 +75,14 @@
     <string name="supplier_offer_status_reserved">Gereserveerd</string>
     <!-- Bij een leeg aanbod: de API gaf een lege lijst, geen fout. -->
     <string name="supplier_offer_empty">Je hebt nog geen partijen in je aanbod.</string>
+    <!-- Detailscherm van Mijn aanbod (product, US-03, #161). Eigen labels en niet die van Productdetail, zodat een
+         wijziging op dat scherm dit scherm niet verandert. -->
+    <string name="supplier_detail_original_price">Oorspronkelijke prijs</string>
+    <string name="supplier_detail_current_price">Actuele prijs</string>
+    <!-- De uitleg die de kaart in Mijn aanbod weglaat (besluit Eva, 15 dec). -->
+    <string name="supplier_detail_whole_batch">De prijzen gelden voor de hele partij.</string>
+    <!-- Onder de naam, in plaats van alle andere gegevens: de partij is verlopen of opgehaald nadat Mijn aanbod was
+         geladen (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_expired">Deze partij is verlopen.</string>
+    <string name="supplier_detail_collected">Deze partij is opgehaald.</string>
 </resources>

@@ -75,4 +75,14 @@
     <string name="supplier_offer_status_reserved">Reserved</string>
     <!-- For an empty offer: the API gave an empty list, not an error. -->
     <string name="supplier_offer_empty">You have no batches in your offer yet.</string>
+    <!-- Detail screen of My offer (product, US-03, #161). The labels are its own and not those of Product detail, so a
+         change on that screen does not change this one. -->
+    <string name="supplier_detail_original_price">Original price</string>
+    <string name="supplier_detail_current_price">Current price</string>
+    <!-- The explanation that the card in My offer leaves out (decision Eva, 15 Dec). -->
+    <string name="supplier_detail_whole_batch">The prices are for the whole batch.</string>
+    <!-- Below the name, instead of all other data: the product expired or was collected after My offer was loaded
+         (decision Eva, 24 Dec). -->
+    <string name="supplier_detail_expired">This product has expired.</string>
+    <string name="supplier_detail_collected">This product has been collected.</string>
 </resources>

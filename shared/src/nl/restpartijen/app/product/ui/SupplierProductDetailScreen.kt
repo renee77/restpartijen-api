@@ -1,8 +1,12 @@
 package nl.restpartijen.app.product.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -12,17 +16,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
+import nl.restpartijen.app.core.ui.formatPrice
+import nl.restpartijen.app.product.data.SupplierProductDetail
+import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import shared.generated.resources.Res
 import shared.generated.resources.common_back
+import shared.generated.resources.supplier_detail_collected
+import shared.generated.resources.supplier_detail_current_price
+import shared.generated.resources.supplier_detail_expired
+import shared.generated.resources.supplier_detail_original_price
+import shared.generated.resources.supplier_detail_whole_batch
 
 /**
  * The detail screen of one product in My offer: the supplier sees its data and can delete a listed product (#161).
@@ -103,11 +117,82 @@ fun SupplierProductDetailContent(
                             .padding(Spacing.medium),
                     )
 
-                is SupplierProductDetailUiState.ShowProduct -> {}
+                is SupplierProductDetailUiState.ShowProduct -> ProductData(uiState.product)
 
                 // Nothing to draw: SupplierProductDetailScreen goes back to My offer.
                 SupplierProductDetailUiState.Deleted -> {}
             }
         }
+    }
+}
+
+/**
+ * The data of [product] below the back button. It scrolls on its own, so the back button stays in view. An expired or
+ * collected product shows only its name and what happened to it (decision Eva, 24 Dec).
+ */
+@Composable
+private fun ProductData(product: SupplierProductDetail) {
+    Column(
+        modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Text(text = product.name, style = MaterialTheme.typography.headlineMedium)
+
+        when (product.status) {
+            ProductStatus.EXPIRED -> Text(text = stringResource(Res.string.supplier_detail_expired))
+
+            ProductStatus.COLLECTED -> Text(text = stringResource(Res.string.supplier_detail_collected))
+
+            ProductStatus.LISTED, ProductStatus.RESERVED -> {
+                StatusLabel(product.status)
+                Prices(product)
+            }
+
+            // Never drawn: the API gives a 404 for a removed product, so the screen shows Error.
+            ProductStatus.REMOVED -> {}
+        }
+    }
+}
+
+/** The two prices, with the explanation that the card in My offer leaves out: they are for the whole batch. */
+@Composable
+private fun Prices(product: SupplierProductDetail) {
+    // LocalLocale is state, so a change of language while the screen is open redraws the prices.
+    val languageTag = LocalLocale.current.toLanguageTag()
+
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        DataRow(
+            label = stringResource(Res.string.supplier_detail_original_price),
+            value = formatPrice(product.originalPriceCents, languageTag),
+        )
+
+        // A LISTED or RESERVED product always has a current price; the type is nullable for the end states.
+        product.currentPriceCents?.let { cents ->
+            DataRow(
+                label = stringResource(Res.string.supplier_detail_current_price),
+                value = formatPrice(cents, languageTag),
+            )
+        }
+
+        Text(
+            text = stringResource(Res.string.supplier_detail_whole_batch),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/** One line of data: what it is on the left, the value on the right. A screen reader reads it as one thing (NFR-A7). */
+@Composable
+private fun DataRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = label)
+        Text(text = value)
     }
 }
