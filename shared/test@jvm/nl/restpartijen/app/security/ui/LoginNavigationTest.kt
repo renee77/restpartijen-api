@@ -1,6 +1,9 @@
 package nl.restpartijen.app.security.ui
 
 import androidx.compose.runtime.mutableStateOf
+import org.jetbrains.compose.resources.getString
+import shared.generated.resources.Res
+import shared.generated.resources.login_to_register
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -48,7 +51,7 @@ class LoginNavigationTest {
         }
 
         // Act
-        onNodeWithText("Nog geen account? Maak er een aan").performScrollTo().performClick()
+        onNodeWithText(getString(Res.string.login_to_register)).performScrollTo().performClick()
         waitForIdle()
 
         // Assert
