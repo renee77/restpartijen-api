@@ -8,7 +8,7 @@ timestamp: 2026-12-06T00:00:00
 
 # ADR-15 — Token en `401` via de eigen plugin `SessionAuthorization`
 
-> Dit ADR hoort bij de app en legt besluit A-30 vast. Verwijzingen naar paragrafen (§) en besluiten (A-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_7]]).
+> Dit ADR hoort bij de app en legt besluit A-30 vast. Verwijzingen naar paragrafen (§) en besluiten (A-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_8]]).
 
 - **Context.** Elk verzoek dat een rol vraagt, heeft de header `Authorization: Bearer <token>` nodig. Verloopt het token, dan antwoordt de API met `401`; de app moet de sessie dan wissen, zodat de gebruiker opnieuw inlogt ([ADR-13](adr-13-inloggen-nodig-als-toestand.md)). Dat moet op één plek gebeuren, zodat geen repository het zelf regelt. De API heeft geen refresh tokens (§16.1).
 - **Besluit.** De app heeft een eigen client-plugin, `SessionAuthorization`, in `core.network`. Vóór het versturen zet hij het token in de header als er een sessie is, alleen naar de eigen host en over het eigen protocol; een header die er al staat, blijft staan. Na het antwoord wist hij de sessie bij een `401`, maar alleen als het verzoek het token van de huidige sessie meestuurde. De `401` zelf gaat onveranderd door, zodat hij een `ApiError.Http(401)` wordt ([ADR-12](adr-12-apiresult-in-plaats-van-excepties.md)). Het wissen gebeurt in de hook `on(Send)`, die Ktor onder meer voor authenticatie bedoelt (JetBrains, z.j.-b). De sessie wordt bij elk verzoek opnieuw gelezen; er is geen token-cache. De `HttpClient` volgt geen redirects. Lonneke bouwde de plugin (GB-3, PR #90 en PR #117).

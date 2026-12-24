@@ -10,9 +10,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import java.net.ConnectException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
 
 // One test per row of FTD §11.2 that reaches the app as an exception of Ktor (S3, #104).
 class ApiCallTest {
@@ -149,5 +152,34 @@ class ApiCallTest {
         apiCall(recorder) { client.get("reservations").body<String>() }
 
         assertEquals(emptyList(), recorder.lines)
+    }
+
+    // The API never redirects, and the client does not follow redirects, so a 3xx is an error like a 4xx (S-07).
+    @Test
+    fun turnsARedirectIntoAnHttpError() = runTest {
+        val client = clients.create {
+            respond(
+                "<html><body>Moved</body></html>",
+                HttpStatusCode.Found,
+                headersOf(
+                    HttpHeaders.ContentType to listOf(ContentType.Text.Html.toString()),
+                    HttpHeaders.Location to listOf("https://elsewhere.example.test/reservations"),
+                ),
+            )
+        }
+
+        val result = apiCall { client.get("reservations").body<String>() }
+
+        assertEquals(ApiResult.Failure(ApiError.Http(302, "Found")), result)
+    }
+
+    // A cancelled coroutine must stop, not become an error result (S-07).
+    @Test
+    fun passesACancellationThroughUnchanged() = runTest {
+        val cancellation = CancellationException("cancelled")
+
+        val thrown = assertFailsWith<CancellationException> { apiCall { throw cancellation } }
+
+        assertSame(cancellation, thrown)
     }
 }

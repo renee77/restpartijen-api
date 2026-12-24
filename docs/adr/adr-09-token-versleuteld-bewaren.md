@@ -8,7 +8,7 @@ timestamp: 2026-12-06T00:00:00
 
 # ADR-09 — De sessie versleuteld bewaren met DataStore en Tink
 
-> Dit ADR hoort bij de app en legt besluit A-13 vast. Verwijzingen naar paragrafen (§), besluiten (A-), risico's (R-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_7]]).
+> Dit ADR hoort bij de app en legt besluit A-13 vast. Verwijzingen naar paragrafen (§), besluiten (A-), risico's (R-A) en open punten (O-) gaan over het FTD van de app ([[FTD-restpartijen-android-app-v2_8]]).
 
 - **Context.** De API geeft bij het inloggen een JWT dat 24 uur geldig is, zonder refresh tokens (§16.1). De app bewaart de sessie (token, rol en `supplierId`), zodat de gebruiker ingelogd blijft en later met de vingerafdruk kan ontgrendelen (US-14). Wie het token leest, kan tot het verloopt namens de gebruiker handelen. Het eerste besluit (profgroep, 7 november 2026) was een Preferences DataStore, versleuteld met een sleutel uit de Android Keystore, met een terugval naar onversleuteld bewaren en een beslisdatum op 20 december. De proef van 12 november bewees dat versleuteld bewaren werkt.
 - **Besluit.** De sessie staat in een getypte DataStore. De `AeadSerializer` van `datastore-tink` versleutelt het hele sessiebestand. Tink maakt de sleutel (AES-256-GCM) en bewaart die versleuteld met een hoofdsleutel in de Android Keystore. Er is geen terugval naar onversleuteld bewaren (Eva, 12 november 2026). Kan de sleutelset niet worden geopend, of zegt `isUsingKeystore()` van Tink nee, dan bewaart de app het token niet: de sessie leeft dan alleen in het geheugen (`MemorySessionStore`). Het sessiebestand en de sleutelset zijn uitgesloten van de back-up. Lonneke bouwde dit (GB-3, PR #123). De uitwerking staat in §16.3.

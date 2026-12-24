@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TopLevelTabTest {
-    private val allTabs = listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS, TopLevelTab.MY_OFFER)
+    private val allTabs = listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS, TopLevelTab.MY_OFFERS)
 
     @Test
     fun showsAllTabsWhenNobodyIsLoggedIn() {
@@ -23,7 +23,7 @@ class TopLevelTabTest {
     }
 
     @Test
-    fun hidesMyOfferForACollector() {
+    fun hidesMyOffersForACollector() {
         assertEquals(listOf(TopLevelTab.DISCOVER, TopLevelTab.RESERVATIONS), visibleTabs(Role.COLLECTOR))
     }
 }

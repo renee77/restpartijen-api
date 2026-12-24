@@ -27,6 +27,15 @@
     <string name="login_welcome">Welcome!</string>
     <!-- One message for a wrong email and a wrong password: it never says which one was wrong (FTD §5.6). -->
     <string name="login_invalid_credentials">Email address or password is incorrect.</string>
+    <!-- Biometric Login (security, US-13): the prompt and the error. -->
+    <string name="biometric_title">Fingerprint</string>
+    <string name="biometric_subtitle_store">Confirm to stay logged in on this device</string>
+    <string name="biometric_subtitle_unlock">Log in with your fingerprint</string>
+    <string name="biometric_cancel">Cancel</string>
+    <string name="biometric_offer_title">Log in with your fingerprint next time?</string>
+    <string name="biometric_offer_text">Your login is then kept on this device, locked by your fingerprint. You can log out at any time.</string>
+    <string name="biometric_offer_accept">Use fingerprint</string>
+    <string name="biometric_offer_decline">Not now</string>
     <!-- The registration screen texts -->
     <string name="register_welcome">Create an account</string>
     <string name="register_display_name">Display name</string>
@@ -39,11 +48,6 @@
     <string name="register_display_name_required">Enter a display name.</string>
     <string name="register_password_too_short">At least %1$d characters.</string>
     <string name="register_too_long">At most %1$d characters.</string>
-    <!-- Temporary login screen (security, A-32): removed before hand-in. -->
-    <string name="login_title">Login</string>
-    <string name="login_temporary_note">Temporary test screen. Choose a role to continue.</string>
-    <string name="login_as_collector">Continue as collector</string>
-    <string name="login_as_supplier">Continue as supplier</string>
     <!-- Local network permission (core/permission, FTD §15): explanation screen before and after a denial. -->
     <string name="permission_network_title">Access to the local network</string>
     <string name="permission_network_why">The app gets the products from the server on your network. Without this permission the app cannot reach the server.</string>

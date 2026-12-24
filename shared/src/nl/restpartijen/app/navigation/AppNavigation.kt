@@ -22,11 +22,12 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.map
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
-import nl.restpartijen.app.core.route.MyOfferRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -34,11 +35,14 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.security.ui.AuthScreen
-import nl.restpartijen.app.security.ui.LoginScreen
+import nl.restpartijen.app.security.ui.AuthUiState
+import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.RegisterScreen
+import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -52,12 +56,35 @@ fun AppNavigation() {
     val currentTab = rememberSaveable { mutableStateOf(TopLevelTab.DISCOVER) }
     val navigator = remember { TabNavigator(backStacks, currentTab) }
 
-    // The role decides which tabs the bar shows (decision 6). Until the first session arrives: logged out.
+    // Brings back the session of the last time (US-14). Nothing else reads the ordinary store any more, so without
+    // this the user would be logged out at every start. appOpened in the ViewModel prevents a rotation from starting
+    // restoration a second time. A new process gets a new ViewModel, so it restores again.
+    val restoreViewModel = koinViewModel<AuthViewModel>()
+    val restoreState by restoreViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        restoreViewModel.unlockWithFingerprint()
+        // Keeps the copies on the device in step with the session in use (O-10); once, however often this runs.
+        restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
+    }
+
+    // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
+    // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
+    LaunchedEffect(restoreState) {
+        if (restoreState == AuthUiState.LoginRequired) {
+            restoreViewModel.loginScreenOpened()
+            navigator.navigate(LoginRoute)
+        }
+    }
+
+    // The role decides which tabs the bar shows (decision 6). Null until the session has been read: not "logged out",
+    // but "not known yet". Then the bar stays empty, so a collector never sees the My offer tab flash by (S-05).
     val sessionStore = koinInject<SessionStore>()
-    val session by sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
-    val tabs = visibleTabs(session?.role)
-    // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose.
-    LaunchedEffect(tabs) { navigator.showOnly(tabs) }
+    val tabs by remember(sessionStore) { sessionStore.session.map { visibleTabs(it?.role) } }
+        .collectAsStateWithLifecycle(initialValue = null)
+    // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose. Before the
+    // session has been read there is nothing to hide yet.
+    LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
@@ -65,21 +92,19 @@ fun AppNavigation() {
         }
 
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After
-        // a login that screen retries its action; after back it drops it (#106).
+        // a login that screen retries its action; after back it drops it (#106). After a login it calls closeLogin, not
+        // goBack: the login can hide the tab it was opened on (S-01).
         entry<LoginRoute> {
             AuthScreen(
-                onLoggedIn = navigator::goBack,
+                onLoggedIn = navigator::closeLogin,
                 onRegister = { navigator.navigate(RegisterRoute) },
             )
         }
 
         entry<RegisterRoute> {
-            // Register lies on top of Login, so two steps back remove both and return to the screen that asked for
-            // the login (K-A3).
-            RegisterScreen(onRegistered = {
-                navigator.goBack()
-                navigator.goBack()
-            })
+            // Register lies on top of Login, so closeLogin removes both and returns to the screen that asked for the
+            // login (K-A3).
+            RegisterScreen(onRegistered = navigator::closeLogin)
         }
 
         entry<ProductDetailRoute> { route ->
@@ -90,7 +115,7 @@ fun AppNavigation() {
             TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
 
-        entry<MyOfferRoute> {
+        entry<MyOffersRoute> {
             SupplierOfferScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
         }
     }
@@ -110,7 +135,8 @@ fun AppNavigation() {
     Scaffold(
         bottomBar = {
             NavigationBar {
-                tabs.forEach { tab ->
+                // Empty but full height while the session is read, so the screen above does not move.
+                tabs.orEmpty().forEach { tab ->
                     NavigationBarItem(
                         selected = tab == navigator.currentTab,
                         onClick = { navigator.selectTab(tab) },

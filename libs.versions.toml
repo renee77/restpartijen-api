@@ -28,6 +28,7 @@ navigation3 = "1.2.0"
 # The version that belongs to Compose 1.13 according to JetBrains.
 lifecycle = "2.11.0"
 datastore = "1.3.0"
+androidx-biometric = "1.4.0"
 
 [libraries]
 # Not in the $ktor catalog; the version comes from the Ktor BOM (settings.ktor in server/module.yaml).
@@ -57,3 +58,4 @@ navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui",
 lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }

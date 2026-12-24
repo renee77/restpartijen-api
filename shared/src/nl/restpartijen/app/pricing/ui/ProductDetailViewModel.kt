@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.model.Reservation
@@ -18,8 +17,6 @@ import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.data.ProductDetail
 import nl.restpartijen.app.pricing.data.ProductDetailRepository
 import nl.restpartijen.core.ProductStatus
-import shared.generated.resources.Res
-import shared.generated.resources.common_error
 
 /**
  * Loads the product of the route once on creation (K-A1: the screen loads it itself, so the price is the current
@@ -90,16 +87,15 @@ class ProductDetailViewModel(
 
     // Only EXPIRED has a state of its own (US-07). A reserved or collected product shows its prices; reserving it
     // gives a 409, which US-05 handles.
+    // EXPIRED has a state of its own (US-07). So does a product without prices, which can only be a COLLECTED one past
+    // its best-before: for the collector it is gone too (#213). A reserved product shows its prices; reserving it
+    // gives a 409, which US-05 handles. A LISTED or RESERVED product without prices never gets here: the repository
+    // throws for it.
     private fun ProductDetail.toState(): ProductDetailUiState {
-        // An expired product has no discount and no current price (FTD v3 B-18), so it is checked first.
-        if (status == ProductStatus.EXPIRED) return ProductDetailUiState.Expired(name)
-
         val discount = discountPercentage
         val currentPrice = currentPriceCents
-        // The API promises both for every product that is not expired. When one is missing, the app and the server do
-        // not fit together: show the general error, never a half-filled price. Trying again cannot help.
-        if (discount == null || currentPrice == null) {
-            return ProductDetailUiState.Error(ErrorMessage(Res.string.common_error), canRetry = false)
+        if (status == ProductStatus.EXPIRED || discount == null || currentPrice == null) {
+            return ProductDetailUiState.Expired(name)
         }
 
         return ProductDetailUiState.Available(name, originalPriceCents, discount, currentPrice)

@@ -100,9 +100,11 @@ class ProductServiceTest {
         assertEquals(ProductStatus.EXPIRED, detail.status)
     }
 
+    // #213: a RESERVED product past its best-before has no price and nobody can collect it any more (its
+    // reservation lapses with the pickup window), so the detail shows it as EXPIRED, like a LISTED one.
     @Test
-    fun `getProduct keeps the status of an expired product that is not LISTED`() = runTest {
-        // Arrange: only a LISTED product turns EXPIRED (§9.5); a reservation is handled by F2
+    fun `getProduct shows an expired RESERVED product as EXPIRED without a price`() = runTest {
+        // Arrange
         val repository = fakeProductRepository(aProduct(id = 1, status = ProductStatus.RESERVED))
         val service = productService(
             repository,
@@ -116,7 +118,26 @@ class ProductServiceTest {
 
         // Assert
         assertNull(detail.price)
-        assertEquals(ProductStatus.RESERVED, detail.status)
+        assertEquals(ProductStatus.EXPIRED, detail.status)
+    }
+
+    @Test
+    fun `getProduct keeps the status COLLECTED of a product past its best-before`() = runTest {
+        // Arrange: a collected product is an end state; it is not "expired", even though it has no price any more
+        val repository = fakeProductRepository(aProduct(id = 1, status = ProductStatus.COLLECTED))
+        val service = productService(
+            repository,
+            fakeSupplierRepository(),
+            FixedPriceProvider(breakdown = null),
+            FixedClock(testNow),
+        )
+
+        // Act
+        val detail = service.getProduct(1)
+
+        // Assert
+        assertNull(detail.price)
+        assertEquals(ProductStatus.COLLECTED, detail.status)
     }
 
     @Test
@@ -307,7 +328,7 @@ class ProductServiceTest {
     }
 
     // A LISTED product past its best-before shows as EXPIRED (SD-3) until the status updater runs (US-08).
-    // "Mijn aanbod" shows only LISTED and RESERVED (A4), so the service leaves it out.
+    // "Mijn aanbod" shows no expired product (A4), so the service leaves it out.
     @Test
     fun `getSupplierProducts leaves out a LISTED product that has just expired`() = runTest {
         // Arrange
@@ -605,7 +626,7 @@ class ProductServiceTest {
         assertEquals("Croissant", repository.findById(1)?.name)
     }
 
-    // Issue #219: a RESERVED product past its best-before has no price and can no longer be collected.
+    // #219, #213: a RESERVED product past its best-before has no price and shows as EXPIRED; "Mijn aanbod" leaves it out.
     @Test
     fun `getSupplierProducts leaves out a RESERVED product that has expired`() = runTest {
         // Arrange

@@ -94,20 +94,13 @@ class ProductDetailViewModelTest {
         assertEquals(ProductDetailUiState.Expired("Brood"), viewModel.uiState.value)
     }
 
-    // The API promises prices for every product that is not expired. When one is missing, the app and the server do
-    // not fit together: the screen shows the general error and no half-filled price, and trying again cannot help.
+    // #213: a collected product past its best-before has no prices; for the collector it is no longer available.
     @Test
-    fun showsAGeneralErrorWhenAnAvailableProductHasNoCurrentPrice() = runTest {
-        val viewModel = viewModelFor(ApiResult.Success(product(currentPriceCents = null)))
+    fun showsNotAvailableForACollectedProductWithoutPrices() = runTest {
+        val collected = product(ProductStatus.COLLECTED, discountPercentage = null, currentPriceCents = null)
+        val viewModel = viewModelFor(ApiResult.Success(collected))
 
-        assertError(ErrorMessage(Res.string.common_error), canRetry = false, actual = viewModel.uiState.value)
-    }
-
-    @Test
-    fun showsAGeneralErrorWhenAnAvailableProductHasNoDiscount() = runTest {
-        val viewModel = viewModelFor(ApiResult.Success(product(discountPercentage = null)))
-
-        assertError(ErrorMessage(Res.string.common_error), canRetry = false, actual = viewModel.uiState.value)
+        assertEquals(ProductDetailUiState.Expired("Brood"), viewModel.uiState.value)
     }
 
     // #166 gives only EXPIRED its own state. A reserved or collected product is shown with its prices; reserving it

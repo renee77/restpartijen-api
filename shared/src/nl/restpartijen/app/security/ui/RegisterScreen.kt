@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.AppLogo
@@ -70,7 +69,12 @@ fun RegisterScreen(onRegistered: () -> Unit) {
         if (uiState == AuthUiState.Done) currentOnRegistered()
     }
 
-    RegisterContent(uiState = uiState, onRegister = viewModel::register)
+    RegisterContent(
+        uiState = uiState,
+        onRegister = viewModel::register,
+        onAcceptFingerprint = viewModel::acceptFingerprintOffer,
+        onDeclineFingerprint = viewModel::declineFingerprintOffer,
+    )
 }
 
 /**
@@ -78,26 +82,34 @@ fun RegisterScreen(onRegistered: () -> Unit) {
  * from the ViewModel, so a test or preview can pass in any state.
  */
 @Composable
-fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayName: String, password: String) -> Unit) {
+fun RegisterContent(
+    uiState: AuthUiState,
+    onRegister: (email: String, displayName: String, password: String) -> Unit,
+    onAcceptFingerprint: () -> Unit,
+    onDeclineFingerprint: () -> Unit,
+) {
     var email by rememberSaveable { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    val password = rememberTextFieldState()
 
     // False until the user taps "Create account" for the first time, so no message appears after the first letter.
     // After that the messages follow the input and go away as soon as a field is right.
     var submitted by rememberSaveable { mutableStateOf(false) }
 
     // While the registration runs, or after it is done, nothing can be changed or tapped.
-    val busy = uiState == AuthUiState.Saving || uiState == AuthUiState.Done
+    val busy = uiState == AuthUiState.Saving ||
+        uiState == AuthUiState.Done ||
+        uiState == AuthUiState.OfferingFingerprint
 
     // The rules of the server (RegistrationRules in core, B-56) are checked here first, so the user sees what is
     // wrong without a request, and with a concrete text. Nothing is sent while a field is wrong. The server checks
     // everything again and stays the last word: a 400 still shows its message at the field.
-    val problems = if (submitted) checkRegistration(email, displayName, password) else RegistrationProblems()
+    val problems =
+        if (submitted) checkRegistration(email, displayName, password.text.toString()) else RegistrationProblems()
     val submit: () -> Unit = {
         if (!busy) {
             submitted = true
-            submitRegistration(email, displayName, password, onRegister)
+            submitRegistration(email, displayName, password.text.toString(), onRegister)
         }
     }
 
@@ -170,18 +182,13 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
                 ),
             )
 
-            LabeledField(
+            LabeledPasswordField(
                 label = stringResource(Res.string.login_password),
-                value = password,
-                onValueChange = { password = it },
+                state = password,
                 enabled = !busy,
                 isError = false,
                 errorText = passwordError,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                // Deprecated since Compose 1.13, like every TextField with a VisualTransformation. Suppressed until the
-                // move to SecureTextField (#225).
-                visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
+                onSubmit = submit,
             )
 
             PrimaryButton(
@@ -192,6 +199,10 @@ fun RegisterContent(uiState: AuthUiState, onRegister: (email: String, displayNam
 
             if (busy) CircularProgressIndicator()
         }
+    }
+    // After a registration on a device with a fingerprint (US-14): the same question as after a login.
+    if (uiState == AuthUiState.OfferingFingerprint) {
+        FingerprintOfferDialog(onAccept = onAcceptFingerprint, onDecline = onDeclineFingerprint)
     }
 }
 
