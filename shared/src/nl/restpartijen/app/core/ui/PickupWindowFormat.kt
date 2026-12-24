@@ -1,5 +1,6 @@
 package nl.restpartijen.app.core.ui
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
@@ -10,7 +11,7 @@ import kotlin.time.Instant
 // The platform is Dutch: the server derives every window from opening hours in Europe/Amsterdam (PickupWindowCalculator)
 // and the pickup happens at the shop. Amsterdam time, not the zone of the device, so the window shows what the shop
 // sign says, also on a phone set to another zone.
-private val PICKUP_TIME_ZONE = TimeZone.of("Europe/Amsterdam")
+internal val AMSTERDAM_TIME_ZONE = TimeZone.of("Europe/Amsterdam")
 
 // Short names, Monday first, as isoDayNumber counts them (1 to 7). kotlinx-datetime has no names per language.
 private val DUTCH_DAYS = listOf("ma", "di", "wo", "do", "vr", "za", "zo")
@@ -37,8 +38,8 @@ private val ENGLISH_MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "J
  *   contract, which is a programming error and not something the user can fix (A-22)
  */
 fun formatPickupWindow(from: String, until: String, languageTag: String): String {
-    val start = Instant.parse(from).toLocalDateTime(PICKUP_TIME_ZONE)
-    val end = Instant.parse(until).toLocalDateTime(PICKUP_TIME_ZONE)
+    val start = Instant.parse(from).toLocalDateTime(AMSTERDAM_TIME_ZONE)
+    val end = Instant.parse(until).toLocalDateTime(AMSTERDAM_TIME_ZONE)
     val dutch = languageTag.startsWith("nl")
 
     // The same day in Amsterdam, not in UTC: around midnight the two can differ.
@@ -46,10 +47,13 @@ fun formatPickupWindow(from: String, until: String, languageTag: String): String
     return "${start.dayAndTimeText(dutch)} – $endText"
 }
 
-private fun LocalDateTime.dayAndTimeText(dutch: Boolean): String {
+private fun LocalDateTime.dayAndTimeText(dutch: Boolean) = "${date.dayText(dutch)} ${timeText(dutch)}"
+
+/** The day without a year, such as `ma 14 dec` or `Mon 14 Dec`. Internal, because [formatBestBefore] uses it too. */
+internal fun LocalDate.dayText(dutch: Boolean): String {
     val dayName = (if (dutch) DUTCH_DAYS else ENGLISH_DAYS)[dayOfWeek.isoDayNumber - 1]
     val monthName = (if (dutch) DUTCH_MONTHS else ENGLISH_MONTHS)[month.number - 1]
-    return "$dayName $day $monthName ${timeText(dutch)}"
+    return "$dayName $day $monthName"
 }
 
 // Dutch writes a time with a dot (9.00), English with a colon (9:00); neither puts a zero before the hour.
