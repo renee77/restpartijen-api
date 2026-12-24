@@ -15,11 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
@@ -46,10 +46,7 @@ import shared.generated.resources.supplier_offer_quantity_price
  * @param onProductClick opens the detail screen of the product with this id
  */
 @Composable
-fun SupplierOfferScreen(
-    onLoginRequired: () -> Unit,
-    onProductClick: (Long) -> Unit,
-) {
+fun SupplierOfferScreen(onLoginRequired: () -> Unit, onProductClick: (Long) -> Unit) {
     val viewModel = koinViewModel<SupplierOfferViewModel>()
     // Collects only while the screen is visible, so a hidden screen does not redraw. The ViewModel's state keeps
     // following the session meanwhile (SharingStarted.Lazily), so the offer belongs to the current account when the
@@ -57,17 +54,14 @@ fun SupplierOfferScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
 
-    // Step 4 of K-A3: each time the screen is shown again, so going back from the login without logging in drops
-    // the waiting load (#106). By hand until #214 gives a shared composable for steps 2 and 4.
-    LaunchedEffect(Unit) { viewModel.onShown() }
-
-    // Step 2 of K-A3: open the login, then tell the ViewModel, or LoginRoute would be added again (§8.5).
-    LaunchedEffect(loginRequired) {
-        if (loginRequired) {
-            onLoginRequired()
-            viewModel.loginHandled()
-        }
-    }
+    // Steps 2 and 4 of K-A3 (#214): opens the login when the offer needs one, and going back from it without logging
+    // in drops the waiting load (#106).
+    LoginRequiredEffect(
+        loginRequired = loginRequired,
+        onLoginRequired = onLoginRequired,
+        loginHandled = viewModel::loginHandled,
+        onShown = viewModel::onShown,
+    )
 
     SupplierOfferContent(
         uiState = uiState,
@@ -83,11 +77,7 @@ fun SupplierOfferScreen(
  * @param onProductClick called with the id of the product whose card is tapped
  */
 @Composable
-fun SupplierOfferContent(
-    uiState: SupplierOfferUiState,
-    onRetry: () -> Unit,
-    onProductClick: (Long) -> Unit,
-) {
+fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit, onProductClick: (Long) -> Unit) {
     // Price and pickup window follow the language of the device, like the texts from strings.xml. LocalLocale is
     // state, so a change of language while the screen is open redraws them (Locale.current is deprecated for not
     // noticing that since Compose 1.13).
