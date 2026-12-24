@@ -81,6 +81,9 @@
     <string name="supplier_detail_current_price">Current price</string>
     <!-- The explanation that the card in My offer leaves out (decision Eva, 15 Dec). -->
     <string name="supplier_detail_whole_batch">The prices are for the whole batch.</string>
+    <string name="supplier_detail_quantity">Quantity</string>
+    <!-- The label of the date from formatBestBefore. -->
+    <string name="supplier_detail_best_before">Best before</string>
     <!-- Below the name, instead of all other data: the product expired or was collected after My offer was loaded
          (decision Eva, 24 Dec). -->
     <string name="supplier_detail_expired">This product has expired.</string>

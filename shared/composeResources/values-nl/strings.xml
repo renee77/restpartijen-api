@@ -81,6 +81,10 @@
     <string name="supplier_detail_current_price">Actuele prijs</string>
     <!-- De uitleg die de kaart in Mijn aanbod weglaat (besluit Eva, 15 dec). -->
     <string name="supplier_detail_whole_batch">De prijzen gelden voor de hele partij.</string>
+    <string name="supplier_detail_quantity">Aantal</string>
+    <!-- Het label van de datum uit formatBestBefore. "Tot en met", omdat de dag op het etiket zelf nog meetelt
+         (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_best_before">Houdbaar tot en met</string>
     <!-- Onder de naam, in plaats van alle andere gegevens: de partij is verlopen of opgehaald nadat Mijn aanbod was
          geladen (besluit Eva, 24 dec). -->
     <string name="supplier_detail_expired">Deze partij is verlopen.</string>

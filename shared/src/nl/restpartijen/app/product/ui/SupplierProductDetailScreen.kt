@@ -24,6 +24,7 @@ import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
+import nl.restpartijen.app.core.ui.formatBestBefore
 import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.ProductStatus
@@ -32,10 +33,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import shared.generated.resources.Res
 import shared.generated.resources.common_back
+import shared.generated.resources.supplier_detail_best_before
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
 import shared.generated.resources.supplier_detail_expired
 import shared.generated.resources.supplier_detail_original_price
+import shared.generated.resources.supplier_detail_quantity
 import shared.generated.resources.supplier_detail_whole_batch
 
 /**
@@ -148,6 +151,7 @@ private fun ProductData(product: SupplierProductDetail) {
             ProductStatus.LISTED, ProductStatus.RESERVED -> {
                 StatusLabel(product.status)
                 Prices(product)
+                BatchData(product)
             }
 
             // Never drawn: the API gives a 404 for a removed product, so the screen shows Error.
@@ -179,6 +183,23 @@ private fun Prices(product: SupplierProductDetail) {
         Text(
             text = stringResource(Res.string.supplier_detail_whole_batch),
             style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/** What the supplier entered about the batch itself, apart from the prices. */
+@Composable
+private fun BatchData(product: SupplierProductDetail) {
+    val languageTag = LocalLocale.current.toLanguageTag()
+
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        DataRow(
+            label = stringResource(Res.string.supplier_detail_quantity),
+            value = product.quantity.toString(),
+        )
+        DataRow(
+            label = stringResource(Res.string.supplier_detail_best_before),
+            value = formatBestBefore(product.bestBeforeAt, languageTag),
         )
     }
 }

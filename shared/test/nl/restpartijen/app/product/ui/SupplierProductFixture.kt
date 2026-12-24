@@ -21,7 +21,7 @@ internal fun supplierProduct(id: Long = 1, name: String = "Goudse kaas", status:
         pickupUntil = "2026-12-13T17:00:00Z",
         status = status,
         quantity = 3,
-        bestBeforeAt = "2026-12-14T22:59:59Z",
+        bestBeforeAt = "2026-12-14T23:00:00Z",
     )
 
 /**
@@ -44,5 +44,5 @@ internal fun supplierProductDetail(
     pickupUntil = "2026-12-13T17:00:00Z",
     status = status,
     quantity = 3,
-    bestBeforeAt = "2026-12-14T22:59:59Z",
+    bestBeforeAt = "2026-12-14T23:00:00Z",
 )

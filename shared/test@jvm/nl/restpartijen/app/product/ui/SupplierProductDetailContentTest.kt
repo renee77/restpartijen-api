@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.ui.formatBestBefore
 import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.getString
@@ -14,10 +15,12 @@ import shared.generated.resources.common_back
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
+import shared.generated.resources.supplier_detail_best_before
 import shared.generated.resources.supplier_detail_collected
 import shared.generated.resources.supplier_detail_current_price
 import shared.generated.resources.supplier_detail_expired
 import shared.generated.resources.supplier_detail_original_price
+import shared.generated.resources.supplier_detail_quantity
 import shared.generated.resources.supplier_detail_whole_batch
 import shared.generated.resources.supplier_offer_status_listed
 import shared.generated.resources.supplier_offer_status_reserved
@@ -158,6 +161,25 @@ class SupplierProductDetailContentTest {
 
         // Assert
         onNodeWithText(wholeBatch).assertExists()
+    }
+
+    @Test
+    fun showsTheQuantityAndTheBestBeforeDate() = runComposeUiTest {
+        // Arrange: the formatting itself is tested in BestBeforeFormatTest.
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val quantity = getString(Res.string.supplier_detail_quantity)
+        val bestBefore = getString(Res.string.supplier_detail_best_before)
+        val product = supplierProductDetail(status = ProductStatus.LISTED)
+        val state = SupplierProductDetailUiState.ShowProduct(product, canChange = true, deleting = false)
+
+        // Act
+        setContent { SupplierProductDetailContent(uiState = state, onRetry = {}, onDelete = {}, onBack = {}) }
+
+        // Assert
+        onNodeWithText(quantity).assertExists()
+        onNodeWithText("3").assertExists()
+        onNodeWithText(bestBefore).assertExists()
+        onNodeWithText(formatBestBefore(product.bestBeforeAt, languageTag)).assertExists()
     }
 
     @Test
