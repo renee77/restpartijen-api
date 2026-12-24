@@ -29,5 +29,7 @@ fun ProductResponse.toProductDetail(): ProductDetail {
         discountPercentage = discountPercentage,
         currentPriceCents = currentPrice?.let(::eurosToCents),
         status = status,
+        pickupFrom = pickupWindow.from,
+        pickupUntil = pickupWindow.until,
     )
 }

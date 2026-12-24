@@ -47,6 +47,15 @@ class ProductDetailViewModelTest {
     private val conflict = ApiResult.Failure(ApiError.Http(409, "Conflict"))
     private val unauthorized = ApiResult.Failure(ApiError.Http(401, "Unauthorized"))
 
+    private val available = ProductDetailUiState.Available(
+        "Brood",
+        250,
+        30,
+        175,
+        "2026-12-10T16:00:00Z",
+        "2026-12-10T18:00:00Z",
+    )
+
     @BeforeTest
     fun setMainDispatcher() {
         // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
@@ -62,7 +71,15 @@ class ProductDetailViewModelTest {
         status: ProductStatus = ProductStatus.LISTED,
         discountPercentage: Int? = 30,
         currentPriceCents: Long? = 175,
-    ) = ProductDetail("Brood", 250, discountPercentage, currentPriceCents, status)
+    ) = ProductDetail(
+        "Brood",
+        250,
+        discountPercentage,
+        currentPriceCents,
+        status,
+        "2026-12-10T16:00:00Z",
+        "2026-12-10T18:00:00Z",
+    )
 
     private fun viewModelWith(
         repository: ProductDetailRepository = FakeProductDetailRepository(ApiResult.Success(product())),
@@ -82,7 +99,7 @@ class ProductDetailViewModelTest {
     fun showsThePricesWhenLoadingSucceeds() = runTest {
         val viewModel = viewModelFor(ApiResult.Success(product()))
 
-        assertEquals(ProductDetailUiState.Available("Brood", 250, 30, 175), viewModel.uiState.value)
+        assertEquals(available, viewModel.uiState.value)
     }
 
     // US-07: an expired product shows "niet meer beschikbaar" and no prices; the API sends none (B-18).
@@ -109,7 +126,7 @@ class ProductDetailViewModelTest {
     fun showsAReservedProductWithItsPrices() = runTest {
         val viewModel = viewModelFor(ApiResult.Success(product(ProductStatus.RESERVED)))
 
-        assertEquals(ProductDetailUiState.Available("Brood", 250, 30, 175), viewModel.uiState.value)
+        assertEquals(available, viewModel.uiState.value)
     }
 
     // FTD §11.2: a 404 is a message and back to the previous screen; trying again cannot help.
@@ -150,7 +167,7 @@ class ProductDetailViewModelTest {
         repository.result = ApiResult.Success(product())
         viewModel.load()
 
-        assertEquals(ProductDetailUiState.Available("Brood", 250, 30, 175), viewModel.uiState.value)
+        assertEquals(available, viewModel.uiState.value)
     }
 
     @Test
@@ -162,7 +179,7 @@ class ProductDetailViewModelTest {
 
         repository.release()
 
-        assertEquals(ProductDetailUiState.Available("Brood", 250, 30, 175), viewModel.uiState.value)
+        assertEquals(available, viewModel.uiState.value)
     }
 
     // K-A1: the screen gets only the id of the route, so the ViewModel must load that product.

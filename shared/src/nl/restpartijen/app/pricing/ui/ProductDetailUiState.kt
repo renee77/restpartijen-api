@@ -12,6 +12,8 @@ sealed interface ProductDetailUiState {
         val originalPriceCents: Long,
         val discountPercentage: Int,
         val currentPriceCents: Long,
+        val pickupFrom: String,
+        val pickupUntil: String,
     ) : ProductDetailUiState
 
     /** An expired product: the API sends no discount and no current price for it (FTD v3 B-18). */

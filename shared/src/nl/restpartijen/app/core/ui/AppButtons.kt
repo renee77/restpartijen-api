@@ -18,10 +18,11 @@ private val ButtonMinHeight = 48.dp
 
 /** The main action of a screen, such as "Inloggen": filled with the primary colour. */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = ButtonMinHeight),
+        enabled = enabled,
         shape = MaterialTheme.shapes.small,
     ) {
         Text(text = text)
