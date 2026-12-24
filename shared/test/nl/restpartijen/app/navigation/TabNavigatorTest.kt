@@ -8,6 +8,7 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,6 +65,29 @@ class TabNavigatorTest {
 
         assertEquals(TopLevelTab.DISCOVER, navigator.currentTab)
         assertEquals(listOf<NavKey>(ReservationsRoute), backStacks.getValue(TopLevelTab.RESERVATIONS))
+    }
+
+    @Test
+    fun closesTheScreenThatAsksToGoBack() {
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
+        navigator.navigate(SupplierProductDetailRoute(42))
+
+        navigator.goBackFrom(SupplierProductDetailRoute(42))
+
+        assertEquals(TopLevelTab.MY_OFFERS, navigator.currentTab)
+        assertEquals(listOf<NavKey>(MyOffersRoute), backStacks.getValue(TopLevelTab.MY_OFFERS))
+    }
+
+    // A double tap on back: the second one comes from a screen that is already closing, and must not leave My offer.
+    @Test
+    fun staysOnMyOfferWhenAClosedScreenAsksToGoBackAgain() {
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
+        navigator.navigate(SupplierProductDetailRoute(42))
+        navigator.goBackFrom(SupplierProductDetailRoute(42))
+
+        navigator.goBackFrom(SupplierProductDetailRoute(42))
+
+        assertEquals(TopLevelTab.MY_OFFERS, navigator.currentTab)
     }
 
     @Test

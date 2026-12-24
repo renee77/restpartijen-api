@@ -127,7 +127,7 @@ fun AppNavigation() {
         entry<SupplierProductDetailRoute> { route ->
             SupplierProductDetailScreen(
                 productId = route.productId,
-                onBack = navigator::goBack,
+                onBack = { navigator.goBackFrom(route) },
                 onLoginRequired = { navigator.navigate(LoginRoute) },
             )
         }
