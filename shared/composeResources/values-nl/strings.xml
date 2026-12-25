@@ -3,6 +3,7 @@
 <resources>
     <string name="common_retry">Opnieuw</string>
     <string name="common_back">Terug</string>
+    <string name="common_cancel">Annuleren</string>
     <string name="common_error">Er ging iets mis.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -77,4 +78,47 @@
     <string name="supplier_offer_status_reserved">Gereserveerd</string>
     <!-- Bij een leeg aanbod: de API gaf een lege lijst, geen fout. -->
     <string name="supplier_offer_empty">Je hebt nog geen partijen in je aanbod.</string>
+    <!-- Detailscherm van Mijn aanbod (product, US-03, #161). Eigen labels en niet die van Productdetail, zodat een
+         wijziging op dat scherm dit scherm niet verandert. -->
+    <string name="supplier_detail_original_price">Oorspronkelijke prijs</string>
+    <string name="supplier_detail_current_price">Actuele prijs</string>
+    <!-- De uitleg die de kaart in Mijn aanbod weglaat (besluit Eva, 15 dec). -->
+    <string name="supplier_detail_whole_batch">De prijzen gelden voor de hele partij.</string>
+    <string name="supplier_detail_quantity">Aantal</string>
+    <!-- Het label van de datum uit formatBestBefore. "Tot en met", omdat de dag op het etiket zelf nog meetelt
+         (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_best_before">Houdbaar tot en met</string>
+    <string name="supplier_detail_allergens">Allergenen</string>
+    <string name="supplier_detail_barcode">Barcode</string>
+    <!-- Bij geen allergenen en bij geen barcode. Niet "Geen": een lege lijst kan ook betekenen dat de aanbieder ze
+         vergat, en de app ziet het verschil niet (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_none_given">Geen opgegeven</string>
+    <!-- Onder de naam, in plaats van alle andere gegevens: de partij is verlopen of opgehaald nadat Mijn aanbod was
+         geladen (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_expired">Deze partij is verlopen.</string>
+    <string name="supplier_detail_collected">Deze partij is opgehaald.</string>
+    <string name="supplier_detail_change">Wijzigen</string>
+    <!-- Op het scherm, en op de knop in de dialoog die het bevestigt. -->
+    <string name="supplier_detail_delete">Verwijderen</string>
+    <!-- Onder de twee knoppen, die uit staan bij een gereserveerde partij (FTD §5.2). -->
+    <string name="supplier_detail_reserved_explanation">Deze partij is gereserveerd. Je kunt haar nu niet wijzigen of verwijderen.</string>
+    <!-- Gevraagd vóór het verwijderen, omdat de API het niet kan terugdraaien (besluit Eva, 24 dec). -->
+    <string name="supplier_detail_delete_title">Partij verwijderen?</string>
+    <string name="supplier_detail_delete_text">Je kunt dit niet ongedaan maken.</string>
+    <!-- De veertien allergeengroepen van de enum Allergen, in die volgorde: korte namen voor bijlage II van Verordening
+         (EU) nr. 1169/2011 (Web-API-FTD §9.8). -->
+    <string name="allergen_cereals_containing_gluten">Glutenbevattende granen</string>
+    <string name="allergen_crustaceans">Schaaldieren</string>
+    <string name="allergen_eggs">Eieren</string>
+    <string name="allergen_fish">Vis</string>
+    <string name="allergen_peanuts">Pinda's</string>
+    <string name="allergen_soybeans">Soja</string>
+    <string name="allergen_milk">Melk</string>
+    <string name="allergen_nuts">Noten</string>
+    <string name="allergen_celery">Selderij</string>
+    <string name="allergen_mustard">Mosterd</string>
+    <string name="allergen_sesame">Sesamzaad</string>
+    <string name="allergen_sulphites">Sulfieten</string>
+    <string name="allergen_lupin">Lupine</string>
+    <string name="allergen_molluscs">Weekdieren</string>
 </resources>

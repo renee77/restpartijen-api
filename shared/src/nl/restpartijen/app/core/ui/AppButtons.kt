@@ -16,26 +16,41 @@ import androidx.compose.ui.unit.dp
 // 48 dp is also the minimum touch target of NFR-A7; the design measures about 50 dp.
 private val ButtonMinHeight = 48.dp
 
-/** The main action of a screen, such as "Inloggen": filled with the primary colour. */
+/**
+ * The main action of a screen, such as "Inloggen": filled with the primary colour.
+ *
+ * @param enabled false turns the button grey and makes it ignore taps; the screen itself says why it is off
+ */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = ButtonMinHeight),
+        enabled = enabled,
         shape = MaterialTheme.shapes.small,
     ) {
         Text(text = text)
     }
 }
 
-/** A second choice next to the main action, such as "Niet nu": a dark green border and text, as in the design. */
+/**
+ * A second choice next to the main action, such as "Niet nu": a dark green border and text, as in the design.
+ *
+ * @param enabled false turns the button grey and makes it ignore taps; the screen itself says why it is off
+ */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = ButtonMinHeight),
+        enabled = enabled,
         shape = MaterialTheme.shapes.small,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary),
+        // Material turns only its own default border grey, so a border of our own has to do that itself.
+        border = if (enabled) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
+        } else {
+            ButtonDefaults.outlinedButtonBorder(enabled = false)
+        },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
     ) {
         Text(text = text)

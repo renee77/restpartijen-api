@@ -231,7 +231,7 @@ class ProductServiceTest {
         }
 
         // Assert
-        assertEquals("bestBeforeAt", error.field)
+        assertEquals("openingHours", error.field)
         assertEquals(emptyList(), repository.findAll())
     }
 
@@ -248,8 +248,8 @@ class ProductServiceTest {
         // Act
         val error = assertFailsWith<DomainRuleException> { service.createProduct(userId = 7, command = aCommand()) }
 
-        // Assert: the same field as NeverOpen (decision 23 Oct 2026), with a message that names the cause
-        assertEquals("bestBeforeAt", error.field)
+        // Assert: the field names what the supplier has to change (#248), and the message the cause
+        assertEquals("openingHours", error.field)
         assertEquals("The supplier has no opening hours yet", error.message)
     }
 
@@ -577,7 +577,29 @@ class ProductServiceTest {
         }
 
         // Assert
-        assertEquals("bestBeforeAt", error.field)
+        assertEquals("openingHours", error.field)
+        assertEquals("Croissant", repository.findById(1)?.name)
+    }
+
+    @Test
+    fun `updateProduct says the supplier has no opening hours instead of blaming the date`() = runTest {
+        // Arrange: a supplier without a week, so the date is not the problem
+        val repository = fakeProductRepository(aProduct(id = 1, supplier = aSupplier, name = "Croissant"))
+        val service = productService(
+            repository,
+            fakeSupplierRepository(aSupplier, ownerUserId = 7, openingHours = emptyList()),
+            FixedPriceProvider(),
+            FixedClock(testNow),
+        )
+
+        // Act
+        val error = assertFailsWith<DomainRuleException> {
+            service.updateProduct(userId = 7, productId = 1, command = anUpdateCommand(name = "Wit brood"))
+        }
+
+        // Assert: the field names what the supplier has to change, and the product is as it was
+        assertEquals("openingHours", error.field)
+        assertEquals("The supplier has no opening hours yet", error.message)
         assertEquals("Croissant", repository.findById(1)?.name)
     }
 

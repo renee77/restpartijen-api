@@ -68,6 +68,15 @@ class TabNavigator(
     }
 
     /**
+     * Goes back from the screen of [route], and does nothing when that screen is no longer on top of the current tab.
+     * A screen that is closing can still ask to go back, such as on a double tap; [goBack] would then also leave the
+     * screen below it, and from the root of My offer end on Discover (#161).
+     */
+    fun goBackFrom(route: AppRoute) {
+        if (backStacks.getValue(currentTab).last() == route) goBack()
+    }
+
+    /**
      * Removes [LoginRoute] and the screens above it ([RegisterRoute]) from the current tab, so the user is back on the
      * screen that asked for the login (K-A3). Never changes the tab, and never removes a root: without a [LoginRoute]
      * above the root of the current tab, nothing changes.
