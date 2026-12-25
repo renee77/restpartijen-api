@@ -3,7 +3,10 @@
 <resources>
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
+    <string name="common_cancel">Cancel</string>
     <string name="common_error">Something went wrong.</string>
+    <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
+    <string name="app_name">useITtoo</string>
     <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
     <!-- The server's message is never shown. An unknown status uses common_error. -->
     <string name="error_invalid_field">Check this field.</string>
@@ -80,4 +83,46 @@
     <string name="supplier_offer_status_reserved">Reserved</string>
     <!-- For an empty offer: the API gave an empty list, not an error. -->
     <string name="supplier_offer_empty">You have no batches in your offer yet.</string>
+    <!-- Detail screen of My offer (product, US-03, #161). The labels are its own and not those of Product detail, so a
+         change on that screen does not change this one. -->
+    <string name="supplier_detail_original_price">Original price</string>
+    <string name="supplier_detail_current_price">Current price</string>
+    <!-- The explanation that the card in My offer leaves out (decision Eva, 15 Dec). -->
+    <string name="supplier_detail_whole_batch">The prices are for the whole batch.</string>
+    <string name="supplier_detail_quantity">Quantity</string>
+    <!-- The label of the date from formatBestBefore. -->
+    <string name="supplier_detail_best_before">Best before</string>
+    <string name="supplier_detail_allergens">Allergens</string>
+    <string name="supplier_detail_barcode">Barcode</string>
+    <!-- For no allergens and for no barcode. Not "None": an empty list can also mean that the supplier forgot them, and
+         the app cannot tell the two apart (decision Eva, 24 Dec). -->
+    <string name="supplier_detail_none_given">None given</string>
+    <!-- Below the name, instead of all other data: the product expired or was collected after My offer was loaded
+         (decision Eva, 24 Dec). -->
+    <string name="supplier_detail_expired">This product has expired.</string>
+    <string name="supplier_detail_collected">This product has been collected.</string>
+    <string name="supplier_detail_change">Edit</string>
+    <!-- On the screen, and on the dialog button that confirms it. -->
+    <string name="supplier_detail_delete">Delete</string>
+    <!-- Below the two buttons, which are off for a reserved product (FTD §5.2). -->
+    <string name="supplier_detail_reserved_explanation">This product is reserved. You cannot edit or delete it now.</string>
+    <!-- Asked before the delete, because the API cannot undo it (decision Eva, 24 Dec). -->
+    <string name="supplier_detail_delete_title">Delete this product?</string>
+    <string name="supplier_detail_delete_text">You cannot undo this.</string>
+    <!-- The fourteen allergen groups of the enum Allergen, in its order: short names for Annex II of Regulation (EU)
+         No 1169/2011 (Web API FTD §9.8). -->
+    <string name="allergen_cereals_containing_gluten">Cereals containing gluten</string>
+    <string name="allergen_crustaceans">Crustaceans</string>
+    <string name="allergen_eggs">Eggs</string>
+    <string name="allergen_fish">Fish</string>
+    <string name="allergen_peanuts">Peanuts</string>
+    <string name="allergen_soybeans">Soybeans</string>
+    <string name="allergen_milk">Milk</string>
+    <string name="allergen_nuts">Tree nuts</string>
+    <string name="allergen_celery">Celery</string>
+    <string name="allergen_mustard">Mustard</string>
+    <string name="allergen_sesame">Sesame</string>
+    <string name="allergen_sulphites">Sulphites</string>
+    <string name="allergen_lupin">Lupin</string>
+    <string name="allergen_molluscs">Molluscs</string>
 </resources>

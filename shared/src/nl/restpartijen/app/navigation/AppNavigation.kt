@@ -1,6 +1,7 @@
 package nl.restpartijen.app.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -31,9 +32,11 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
+import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -120,7 +123,18 @@ fun AppNavigation() {
         }
 
         entry<MyOffersRoute> {
-            SupplierOfferScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
+            SupplierOfferScreen(
+                onLoginRequired = { navigator.navigate(LoginRoute) },
+                onProductClick = { navigator.navigate(SupplierProductDetailRoute(it)) },
+            )
+        }
+
+        entry<SupplierProductDetailRoute> { route ->
+            SupplierProductDetailScreen(
+                productId = route.productId,
+                onBack = { navigator.goBackFrom(route) },
+                onLoginRequired = { navigator.navigate(LoginRoute) },
+            )
         }
     }
 
@@ -137,6 +151,12 @@ fun AppNavigation() {
     }
 
     Scaffold(
+        topBar = {
+            AppTopBar(
+                title = navigator.currentRoute.title?.let { stringResource(it) },
+                onBack = if (navigator.canGoBack) navigator::goBack else null,
+            )
+        },
         bottomBar = {
             NavigationBar {
                 // Empty but full height while the session is read, so the screen above does not move.
@@ -156,8 +176,9 @@ fun AppNavigation() {
             // Discover below the current tab: back on the root of another tab ends on Discover.
             entries = navigator.tabsInUse.flatMap { entriesPerTab.getValue(it) },
             onBack = navigator::goBack,
-            // The bar takes the bottom inset, so the screens must not add it again.
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            // The bars take the top and bottom insets, so the screens must not add them again.
+            // imePadding ends the screens above the keyboard, so a form can scroll to what is behind it.
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding(),
         )
     }
 }
