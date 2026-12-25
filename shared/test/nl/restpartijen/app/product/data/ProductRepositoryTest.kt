@@ -5,7 +5,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import nl.restpartijen.app.core.network.ApiError
@@ -26,15 +28,19 @@ import kotlin.time.Duration.Companion.seconds
 class ProductRepositoryTest {
     private val api = FakeApi()
 
+    // One scope for the test and for the external work of the repository, so runTest runs both. backgroundScope stands
+    // in for the scope of the app.
+    private val testScope = TestScope()
+
     // Typed as the interface, the way a ViewModel sees it.
-    private val repository: ProductRepository = KtorProductRepository(api.apiClient)
+    private val repository: ProductRepository = KtorProductRepository(api.apiClient, testScope.backgroundScope)
 
     @AfterTest
     fun closeApi() = api.close()
 
     // US-02: after a scan, the form is filled in with the name and allergens from the lookup (FTD §5.1).
     @Test
-    fun givesTheLookupForABarcode() = runTest {
+    fun givesTheLookupForABarcode() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             """{"name":"Goudse kaas","allergens":["MILK","EGGS"],"manualEntryRequired":false}""",
@@ -52,7 +58,7 @@ class ProductRepositoryTest {
     // Without a usable answer from Open Food Facts (a time-out, or the limit reached), the API still gives 200, with
     // no name, no allergens and manualEntryRequired (FTD v3 B-60). The only case where name is null.
     @Test
-    fun givesAManualEntryWhenThereIsNoSuggestion() = runTest {
+    fun givesAManualEntryWhenThereIsNoSuggestion() = testScope.runTest {
         api.answers(HttpStatusCode.OK, """{"name":null,"allergens":[],"manualEntryRequired":true}""")
 
         val result = repository.lookup("8712345678901")
@@ -62,7 +68,7 @@ class ProductRepositoryTest {
 
     // An unknown barcode gives 404 (FTD v3 B-60). The repository returns it as a Failure, not as an exception (A-22).
     @Test
-    fun givesAFailureForAnUnknownBarcode() = runTest {
+    fun givesAFailureForAnUnknownBarcode() = testScope.runTest {
         api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"No product found for this barcode"}""")
 
         val result = repository.lookup("8712345678901")
@@ -75,7 +81,7 @@ class ProductRepositoryTest {
     // Failure (FTD §11.2, the note under A-22). Leaving the unknown allergen out would be worse: the form would show a
     // product with fewer allergens than it has.
     @Test
-    fun throwsForAnAllergenTheAppDoesNotKnow() = runTest {
+    fun throwsForAnAllergenTheAppDoesNotKnow() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             """{"name":"Goudse kaas","allergens":["MILK","NEW_ONE"],"manualEntryRequired":false}""",
@@ -88,7 +94,7 @@ class ProductRepositoryTest {
     // API gives only LISTED and RESERVED products, so both appear, in the order of the API. Refreshing puts the answer
     // in the source of the repository; the Flow gives what is in that source, so My offer changes along (#161).
     @Test
-    fun givesTheOfferOfASupplier() = runTest {
+    fun givesTheOfferOfASupplier() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             "[" + productJson(id = 1, name = "Goudse kaas", status = "LISTED", currentPrice = "2.49") + "," +
@@ -110,7 +116,7 @@ class ProductRepositoryTest {
     // The price goes through eurosToCents, which rounds (FTD v3 B-25). As a Double, 0.29 × 100 is
     // 28.999999999999996; cutting that off would give 28 cents instead of 29.
     @Test
-    fun roundsThePriceToTheNearestCent() = runTest {
+    fun roundsThePriceToTheNearestCent() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(currentPrice = "0.29") + "]")
 
         repository.refreshSupplierProducts(7)
@@ -120,7 +126,7 @@ class ProductRepositoryTest {
 
     // A supplier without products is no error: the API gives 200 with an empty list, and My offer shows that.
     @Test
-    fun givesAnEmptyListForASupplierWithoutProducts() = runTest {
+    fun givesAnEmptyListForASupplierWithoutProducts() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[]")
 
         repository.refreshSupplierProducts(7)
@@ -130,7 +136,7 @@ class ProductRepositoryTest {
 
     // An unknown supplier gives 404 (ProductService.getSupplierProducts). A Failure, not an exception (A-22).
     @Test
-    fun givesAFailureForAnUnknownSupplier() = runTest {
+    fun givesAFailureForAnUnknownSupplier() = testScope.runTest {
         api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Supplier not found"}""")
 
         val result = repository.refreshSupplierProducts(99)
@@ -140,7 +146,7 @@ class ProductRepositoryTest {
 
     // A refresh that fails keeps the last list: My offer would otherwise lose its products when the network is gone.
     @Test
-    fun keepsTheLastOfferWhenRefreshingFails() = runTest {
+    fun keepsTheLastOfferWhenRefreshingFails() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
         repository.refreshSupplierProducts(7)
         api.answers(HttpStatusCode.InternalServerError, """{"code":"INTERNAL_ERROR","message":"Unexpected error"}""")
@@ -154,7 +160,7 @@ class ProductRepositoryTest {
 
     // Two suppliers can log in one after the other in the same app: neither may see the offer of the other.
     @Test
-    fun keepsTheOfferOfEachSupplierApart() = runTest {
+    fun keepsTheOfferOfEachSupplierApart() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
         repository.refreshSupplierProducts(7)
         api.answers(HttpStatusCode.OK, "[" + productJson(id = 2) + "]")
@@ -168,7 +174,7 @@ class ProductRepositoryTest {
     // one (#219). A missing price means app and server do not fit together. That is a programming error, so the
     // mapping throws and does not hide the product (#213, FTD A-22). Product 18 in the seed data once had this.
     @Test
-    fun throwsWhenAProductHasNoCurrentPrice() = runTest {
+    fun throwsWhenAProductHasNoCurrentPrice() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             "[" + productJson(id = 1, status = "LISTED", currentPrice = "2.49") + "," +
@@ -181,7 +187,7 @@ class ProductRepositoryTest {
     // #161: a tap in My offer opens the detail screen with only the productId (K-A1), so the screen fetches the
     // product itself from GET /products/{id}. The detail has both prices, in cents (FTD §11.1).
     @Test
-    fun givesTheDetailOfAProduct() = runTest {
+    fun givesTheDetailOfAProduct() = testScope.runTest {
         api.answers(HttpStatusCode.OK, productJson(id = 5))
 
         val result = repository.getProduct(5)
@@ -194,7 +200,7 @@ class ProductRepositoryTest {
     // A product can expire between loading My offer and the tap. GET /products/{id} then gives it as EXPIRED,
     // without a discount and without a current price (FTD v3 §5.7, B-18). That is a normal answer, not an error.
     @Test
-    fun givesAnExpiredProductWithoutACurrentPrice() = runTest {
+    fun givesAnExpiredProductWithoutACurrentPrice() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             productJson(status = "EXPIRED", discountPercentage = "null", currentPrice = "null"),
@@ -210,14 +216,14 @@ class ProductRepositoryTest {
     // A missing price then means app and server do not fit together: a programming error, so the mapping throws and
     // does not show a product without its price (FTD A-22), like Productdetail does.
     @Test
-    fun throwsWhenAListedProductHasNoCurrentPrice() = runTest {
+    fun throwsWhenAListedProductHasNoCurrentPrice() = testScope.runTest {
         api.answers(HttpStatusCode.OK, productJson(status = "LISTED", currentPrice = "null"))
 
         assertFailsWith<IllegalStateException> { repository.getProduct(1) }
     }
 
     @Test
-    fun throwsWhenAReservedProductHasNoCurrentPrice() = runTest {
+    fun throwsWhenAReservedProductHasNoCurrentPrice() = testScope.runTest {
         api.answers(HttpStatusCode.OK, productJson(status = "RESERVED", currentPrice = "null"))
 
         assertFailsWith<IllegalStateException> { repository.getProduct(1) }
@@ -225,7 +231,7 @@ class ProductRepositoryTest {
 
     // A product that was deleted in the meantime gives 404 (B-32): a Failure, not an exception (A-22).
     @Test
-    fun givesAFailureForAProductThatIsGone() = runTest {
+    fun givesAFailureForAProductThatIsGone() = testScope.runTest {
         api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Product not found"}""")
 
         val result = repository.getProduct(5)
@@ -236,7 +242,7 @@ class ProductRepositoryTest {
     // US-03: the supplier deletes an own LISTED product. The API answers 204 without a body (FTD v3 §5.3), so there
     // is nothing to give back but the success itself.
     @Test
-    fun deletesAProduct() = runTest {
+    fun deletesAProduct() = testScope.runTest {
         api.answers(HttpStatusCode.NoContent, "")
 
         val result = repository.deleteProduct(5)
@@ -249,7 +255,7 @@ class ProductRepositoryTest {
     // The product was reserved after the detail was loaded: only a LISTED product can be deleted (FTD v3 §5.3). The
     // detail screen shows an error instead of the product, so this must be a Failure (A-22).
     @Test
-    fun givesAFailureWhenTheProductIsNoLongerListed() = runTest {
+    fun givesAFailureWhenTheProductIsNoLongerListed() = testScope.runTest {
         api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Only a LISTED product can be deleted"}""")
 
         val result = repository.deleteProduct(5)
@@ -259,7 +265,7 @@ class ProductRepositoryTest {
 
     // #161: after a delete, the product is gone from the source too, so My offer changes without asking the API again.
     @Test
-    fun takesADeletedProductOutOfTheOffer() = runTest {
+    fun takesADeletedProductOutOfTheOffer() = testScope.runTest {
         api.answers(
             HttpStatusCode.OK,
             "[" + productJson(id = 1) + "," + productJson(id = 2, name = "Volkorenbrood") + "]",
@@ -276,7 +282,7 @@ class ProductRepositoryTest {
     // Going back clears the ViewModel and cancels its coroutine, while the server may already have deleted the product.
     // The delete then still finishes, so the product does not stay behind in My offer.
     @Test
-    fun finishesTheDeleteWhenTheCallerIsCancelled() = runTest {
+    fun finishesTheDeleteWhenTheCallerIsCancelled() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
         repository.refreshSupplierProducts(7)
         api.answers(HttpStatusCode.NoContent, "")
@@ -292,13 +298,15 @@ class ProductRepositoryTest {
         delete.cancel()
         answer.complete(Unit)
         delete.join()
+        // The caller no longer waits for the delete, so the test does.
+        backgroundScope.coroutineContext.job.children.forEach { it.join() }
 
         assertEquals(emptyList(), repository.getSupplierProductsStream(7).first())
     }
 
     // The server decides: a refused delete (409, reserved in the meantime) must leave the product in the list.
     @Test
-    fun keepsAProductInTheOfferWhenTheDeleteIsRefused() = runTest {
+    fun keepsAProductInTheOfferWhenTheDeleteIsRefused() = testScope.runTest {
         api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
         repository.refreshSupplierProducts(7)
         api.answers(HttpStatusCode.Conflict, """{"code":"CONFLICT","message":"Only a LISTED product can be deleted"}""")
@@ -311,7 +319,7 @@ class ProductRepositoryTest {
     // Deleting needs a token (FTD v3 §5.3). Without a valid one the API gives 401; the repository passes it on as a
     // Failure, and the ViewModel asks for the login through LoginRetry (K-A3, FTD §8.5).
     @Test
-    fun givesAFailureWithoutAValidLogin() = runTest {
+    fun givesAFailureWithoutAValidLogin() = testScope.runTest {
         api.answers(HttpStatusCode.Unauthorized, """{"code":"UNAUTHORIZED","message":"Missing or invalid token"}""")
 
         val result = repository.deleteProduct(5)
@@ -321,7 +329,7 @@ class ProductRepositoryTest {
 
     // The product is already gone, for instance deleted on another device: 404, not 409 (B-38, issue #45).
     @Test
-    fun givesAFailureWhenDeletingAProductThatIsGone() = runTest {
+    fun givesAFailureWhenDeletingAProductThatIsGone() = testScope.runTest {
         api.answers(HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Product not found"}""")
 
         val result = repository.deleteProduct(5)
