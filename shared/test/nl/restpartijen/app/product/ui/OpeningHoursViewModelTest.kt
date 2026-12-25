@@ -1,0 +1,205 @@
+package nl.restpartijen.app.product.ui
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.error.assertErrorMessage
+import nl.restpartijen.app.core.model.Session
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.session.MemorySessionStore
+import nl.restpartijen.app.product.data.OpeningHours
+import nl.restpartijen.app.product.data.OpeningHoursRepository
+import nl.restpartijen.core.Role
+import shared.generated.resources.Res
+import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_network
+import shared.generated.resources.error_not_found
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// The ViewModel test of the form Openingstijden (US-10, #162): the ViewModel with a fake repository and a session in
+// memory, so the test only checks what the ViewModel adds: whose week it asks for, and what the form shows for each
+// answer. Which text belongs to which status is tested in core/error.
+@OptIn(ExperimentalCoroutinesApi::class)
+class OpeningHoursViewModelTest {
+    private val sessionStore = MemorySessionStore()
+
+    // Monday differs from the default times of a closed day (8:00 to 18:00), so a test sees which of the two it gets.
+    private val monday = OpeningHours(DayOfWeek.MONDAY, opensAt = LocalTime(9, 0), closesAt = LocalTime(17, 0))
+
+    @BeforeTest
+    fun setMainDispatcher() {
+        // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
+
+    // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
+    private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
+
+    // uiState only starts with a collector, as on the screen; an empty one in backgroundScope stands in for the screen
+    // and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
+    private fun TestScope.viewModelFor(repository: OpeningHoursRepository): OpeningHoursViewModel {
+        val viewModel = OpeningHoursViewModel(repository, sessionStore)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    // Fetching failed: only the message is left, without a form under it.
+    private fun assertLoadFailed(expected: ErrorMessage, canRetry: Boolean, actual: OpeningHoursUiState) {
+        assertErrorMessage(expected, assertNotNull(actual.error))
+        assertEquals(canRetry, actual.canRetry)
+        assertEquals(emptyList(), actual.days)
+        assertFalse(actual.loading)
+    }
+
+    // No work in init ("State production", Android Developers): nothing is fetched until the screen watches.
+    @Test
+    fun doesNotLoadBeforeTheScreenWatches() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+
+        val viewModel = OpeningHoursViewModel(repository, sessionStore)
+
+        assertEquals(emptyList(), repository.requested)
+        assertTrue(viewModel.uiState.value.loading)
+    }
+
+    // K-A4: the week is the one of the supplier in the session, not a fixed or passed-in id.
+    @Test
+    fun asksForTheWeekOfTheLoggedInSupplier() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+
+        viewModelFor(repository)
+
+        assertEquals(listOf(7L), repository.requested)
+    }
+
+    // The API gives only the open days; the form always has a row for all seven, from Monday to Sunday.
+    @Test
+    fun showsSevenDaysWithTheStoredTimesFilledIn() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+
+        val days = viewModel.uiState.value.days
+        assertEquals(DayOfWeek.entries, days.map { it.day })
+        assertEquals(
+            DayInput(DayOfWeek.MONDAY, open = true, opensAt = LocalTime(9, 0), closesAt = LocalTime(17, 0)),
+            days.first(),
+        )
+        // Not in the answer, so closed; 8:00 to 18:00 waits behind the switch (decision Eva, 25 Dec).
+        assertEquals(
+            DayInput(DayOfWeek.TUESDAY, open = false, opensAt = LocalTime(8, 0), closesAt = LocalTime(18, 0)),
+            days[1],
+        )
+    }
+
+    @Test
+    fun showsLoadingUntilTheWeekIsThere() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))).apply { hold() }
+
+        val viewModel = viewModelFor(repository)
+        assertTrue(viewModel.uiState.value.loading)
+
+        repository.release()
+        assertFalse(viewModel.uiState.value.loading)
+    }
+
+    @Test
+    fun offersRetryWhenThereIsNoNetwork() = runTest {
+        logInAsSupplier()
+
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Failure(ApiError.Network)))
+
+        assertLoadFailed(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value)
+    }
+
+    // Fetching again gives the same 404, so no "Opnieuw" (canRetry, FTD §11.2).
+    @Test
+    fun offersNoRetryForAnUnknownSupplier() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Failure(ApiError.Http(404, "Supplier not found")))
+
+        val viewModel = viewModelFor(repository)
+
+        assertLoadFailed(ErrorMessage(Res.string.error_not_found), canRetry = false, actual = viewModel.uiState.value)
+    }
+
+    @Test
+    fun showsTheWeekAfterARetry() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Failure(ApiError.Network))
+        val viewModel = viewModelFor(repository)
+
+        repository.result = ApiResult.Success(listOf(monday))
+        repository.hold()
+        viewModel.load()
+        // The old message is gone as soon as the retry starts, not only once the answer is there.
+        assertTrue(viewModel.uiState.value.loading)
+        assertNull(viewModel.uiState.value.error)
+
+        repository.release()
+        assertEquals(DayOfWeek.entries, viewModel.uiState.value.days.map { it.day })
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.canRetry)
+    }
+
+    // An admin has a session without a supplierId, so there is no week to ask for; logging in again does not help.
+    @Test
+    fun asksNothingForAnAdmin() = runTest {
+        sessionStore.save(Session("test-token", Role.ADMIN, supplierId = null))
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+
+        val viewModel = viewModelFor(repository)
+
+        assertEquals(emptyList(), repository.requested)
+        assertLoadFailed(ErrorMessage(Res.string.error_forbidden), canRetry = false, actual = viewModel.uiState.value)
+    }
+}
+
+// Gives [result] for every request and remembers whose week was asked for. After hold() a request waits for release(),
+// so a test can look at the state in between.
+private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours>>) : OpeningHoursRepository {
+    val requested = mutableListOf<Long>()
+    private var gate: CompletableDeferred<Unit>? = null
+
+    fun hold() {
+        gate = CompletableDeferred()
+    }
+
+    fun release() {
+        gate?.complete(Unit)
+    }
+
+    override suspend fun getOpeningHours(supplierId: Long): ApiResult<List<OpeningHours>> {
+        requested += supplierId
+        gate?.await()
+        return result
+    }
+
+    override suspend fun saveOpeningHours(supplierId: Long, week: List<OpeningHours>): ApiResult<Unit> =
+        error("Not used while loading")
+}

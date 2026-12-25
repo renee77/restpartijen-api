@@ -1,0 +1,101 @@
+package nl.restpartijen.app.product.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.error.canRetry
+import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.product.data.OpeningHours
+import nl.restpartijen.app.product.data.OpeningHoursRepository
+import shared.generated.resources.Res
+import shared.generated.resources.error_forbidden
+
+/**
+ * Holds the state of the form Openingstijden (US-10, #162, FTD §5.2): fetches the week of the logged-in supplier once
+ * the screen first watches [uiState]. What the form shows for each answer is decided here, not in the screen (FTD
+ * §8.2). The supplier comes from the session (K-A4), never from the screen.
+ */
+class OpeningHoursViewModel(private val repository: OpeningHoursRepository, private val sessionStore: SessionStore) :
+    ViewModel() {
+    // Every change of the form lands here. Private, so only this ViewModel changes the state; the screen gets a
+    // read-only view of it.
+    private val _uiState = MutableStateFlow(OpeningHoursUiState())
+
+    /**
+     * The state of the form. Starts when the screen first collects it, not in init: Android Developers advises against
+     * async work in init ("State production", Android Developers).
+     */
+    val uiState: StateFlow<OpeningHoursUiState> = _uiState
+        .onStart { load() }
+        // Lazily, not WhileSubscribed: the state keeps running while the login screen covers this one. Coming back then
+        // does not fetch again, which would overwrite what the supplier has changed in the form.
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Lazily,
+            initialValue = OpeningHoursUiState(),
+        )
+
+    /**
+     * Fetches the week and moves [uiState] from loading to the seven days, or to a message. Called once when the screen
+     * starts watching, and by the screen for "Opnieuw". An error of the API or the network becomes a message, never an
+     * exception (A-22).
+     */
+    fun load() {
+        // viewModelScope stops the fetch when the ViewModel is cleared, so a closed screen gets no late answer.
+        viewModelScope.launch {
+            // First, so a retry shows loading straight away instead of the old message.
+            _uiState.value = OpeningHoursUiState()
+
+            val supplierId = sessionStore.session.first()?.supplierId
+            // An admin has a session but no opening hours; logging in again does not help, so no "Opnieuw".
+            if (supplierId == null) {
+                _uiState.value = OpeningHoursUiState(
+                    loading = false,
+                    error = ErrorMessage(Res.string.error_forbidden),
+                )
+                return@launch
+            }
+
+            val result = repository.getOpeningHours(supplierId)
+            // when is an expression: each branch gives the next state, so no answer can be left without one.
+            _uiState.value = when (result) {
+                is ApiResult.Success -> OpeningHoursUiState(
+                    loading = false,
+                    days = toDays(result.data),
+                )
+
+                is ApiResult.Failure -> OpeningHoursUiState(
+                    loading = false,
+                    error = result.error.toErrorMessage(),
+                    canRetry = result.error.canRetry(),
+                )
+            }
+        }
+    }
+
+    // The API leaves out a closed day, but the form needs a row for it to switch it on. So this walks along the whole
+    // week, from Monday to Sunday, and not along the answer of the API.
+    private fun toDays(week: List<OpeningHours>): List<DayInput> {
+        val days = mutableListOf<DayInput>()
+        for (day in DayOfWeek.entries) {
+            val hours = week.find { it.day == day }
+            if (hours == null) {
+                // Closed, with the default times behind the switch.
+                days.add(DayInput(day))
+            } else {
+                days.add(DayInput(day = day, open = true, opensAt = hours.opensAt, closesAt = hours.closesAt))
+            }
+        }
+        return days
+    }
+}
