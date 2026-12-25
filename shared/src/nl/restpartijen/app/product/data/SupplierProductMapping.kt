@@ -1,5 +1,6 @@
 package nl.restpartijen.app.product.data
 
+import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.eurosToCents
 import nl.restpartijen.core.product.dto.ProductResponse
 
@@ -23,6 +24,37 @@ fun ProductResponse.toSupplierProduct(): SupplierProduct {
         allergens = allergens,
         pickupFrom = pickupWindow.from,
         pickupUntil = pickupWindow.until,
+        status = status,
+        quantity = quantity,
+        bestBeforeAt = bestBeforeAt,
+    )
+}
+
+/**
+ * Turns the product of GET /products/{id} into the model of the detail screen of My offer (US-03, #161); both prices
+ * go from euros to whole cents through eurosToCents, like the list (FTD v3 B-25). The supplier id, the category,
+ * the pickup window and the discount percentage are left out: the screen does not use them (decision Eva, 17 Dec).
+ *
+ * Unlike the list, a missing current price can be normal here: the product may have expired after the list was
+ * loaded. The API then gives it as EXPIRED, and a COLLECTED product past its best-before keeps its status; both come
+ * without a price (FTD v3 B-18, #213). The model keeps that null, and the ViewModel decides what the screen shows.
+ *
+ * @throws IllegalStateException when a LISTED or RESERVED product has no current price. The API always gives those
+ *   one, so a missing price means that app and server do not fit together: a programming error (#213, A-22), handled
+ *   the same way as on Productdetail.
+ */
+fun ProductResponse.toSupplierProductDetail(): SupplierProductDetail {
+    if (status == ProductStatus.LISTED || status == ProductStatus.RESERVED) {
+        checkNotNull(currentPrice) { "Product $id has no current price, but its status is $status" }
+    }
+    return SupplierProductDetail(
+        id = id,
+        name = name,
+        barcode = barcode,
+        originalPriceCents = eurosToCents(originalPrice),
+        // eurosToCents only for a price that is there; a missing one stays null (see above).
+        currentPriceCents = currentPrice?.let(::eurosToCents),
+        allergens = allergens,
         status = status,
         quantity = quantity,
         bestBeforeAt = bestBeforeAt,
