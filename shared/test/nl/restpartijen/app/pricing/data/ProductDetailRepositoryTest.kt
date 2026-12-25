@@ -13,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 
 // The repository test of Productdetail (US-07): the real client of the app behind FakeApi, with the answer of
 // GET /products/{id} as the API sends it. Each status of §11.2 is already tested in ApiCallTest, so this test only
@@ -51,6 +52,8 @@ class ProductDetailRepositoryTest {
             discountPercentage = 30,
             currentPriceCents = 175,
             status = ProductStatus.LISTED,
+            pickupFrom = "2026-12-10T16:00:00Z",
+            pickupUntil = "2026-12-10T18:00:00Z",
         )
         assertEquals(ApiResult.Success(expected), result)
     }
@@ -77,6 +80,8 @@ class ProductDetailRepositoryTest {
             discountPercentage = null,
             currentPriceCents = null,
             status = ProductStatus.EXPIRED,
+            pickupFrom = "2026-12-10T16:00:00Z",
+            pickupUntil = "2026-12-10T18:00:00Z",
         )
         assertEquals(ApiResult.Success(expected), result)
     }
@@ -141,8 +146,31 @@ class ProductDetailRepositoryTest {
 
         val result = repository.get(42)
 
-        val expected = ProductDetail("Brood", 250, null, null, ProductStatus.COLLECTED)
+        val expected = ProductDetail(
+            "Brood",
+            250,
+            null,
+            null,
+            ProductStatus.COLLECTED,
+            "2026-12-10T16:00:00Z",
+            "2026-12-10T18:00:00Z",
+        )
         assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // US-05: after reserving, the screen shows the pickup window, which comes from the product.
+    @Test
+    fun givesThePickupWindowOfTheProduct() = runTest {
+        // Arrange
+        api.answers(HttpStatusCode.OK, productJson(status = "LISTED", discount = "30", currentPrice = "1.75"))
+
+        // Act
+        val result = repository.get(42)
+
+        // Assert
+        val product = assertIs<ApiResult.Success<ProductDetail>>(result).data
+        assertEquals("2026-12-10T16:00:00Z", product.pickupFrom)
+        assertEquals("2026-12-10T18:00:00Z", product.pickupUntil)
     }
 
     // The answer of GET /products/{id}; only what a test varies is a parameter.

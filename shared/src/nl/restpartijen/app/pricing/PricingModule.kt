@@ -14,5 +14,5 @@ val pricingModule = module {
     // The repository is a singleton, because it has no state (A-29).
     single<ProductDetailRepository> { KtorProductDetailRepository(get()) }
 
-    viewModel { (productId: Long) -> ProductDetailViewModel(productId, get()) }
+    viewModel { (productId: Long) -> ProductDetailViewModel(productId, get(), get(), get()) }
 }

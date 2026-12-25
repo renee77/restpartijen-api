@@ -61,3 +61,7 @@ private fun LocalDateTime.timeText(dutch: Boolean): String {
     val separator = if (dutch) "." else ":"
     return "$hour$separator${minute.toString().padStart(2, '0')}"
 }
+
+/** Formats one moment, such as the deadline of a reservation, in Amsterdam time. */
+fun formatDeadline(at: String, languageTag: String): String =
+    Instant.parse(at).toLocalDateTime(AMSTERDAM_TIME_ZONE).dayAndTimeText(languageTag.startsWith("nl"))

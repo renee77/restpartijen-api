@@ -41,6 +41,8 @@ class ProductResponseMappingTest {
             discountPercentage = 30,
             currentPriceCents = 175,
             status = ProductStatus.LISTED,
+            pickupFrom = "2026-12-10T16:00:00Z",
+            pickupUntil = "2026-12-10T18:00:00Z",
         )
 
         assertEquals(expected, aResponse().toProductDetail())

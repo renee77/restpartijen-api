@@ -1,9 +1,6 @@
 package nl.restpartijen.app.security.ui
 
 import androidx.compose.runtime.mutableStateOf
-import org.jetbrains.compose.resources.getString
-import shared.generated.resources.Res
-import shared.generated.resources.login_to_register
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -14,6 +11,9 @@ import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.navigation.TabNavigator
 import nl.restpartijen.app.navigation.TopLevelTab
+import org.jetbrains.compose.resources.getString
+import shared.generated.resources.Res
+import shared.generated.resources.login_to_register
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test
