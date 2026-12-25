@@ -36,7 +36,8 @@ enum class ErrorCode {
  *
  * @property code what went wrong, for the client to act on.
  * @property message a readable explanation; never a stacktrace (decision 4.4).
- * @property field the request field that caused the error, or null when no single field did.
+ * @property field what the client has to change, or null when no single field is to blame. Mostly a field of the
+ *   request; "openingHours" when a product is refused because the supplier is not open in time (#248).
  */
 @Serializable
 data class ErrorResponse(val code: ErrorCode, val message: String, val field: String? = null)
