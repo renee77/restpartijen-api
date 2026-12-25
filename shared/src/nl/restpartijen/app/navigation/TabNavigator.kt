@@ -29,7 +29,10 @@ class TabNavigator(
             listOf(TopLevelTab.DISCOVER, currentTab)
         }
 
-    /** The screen on top of the current tab. A state, like [currentTab], so the top bar follows it. */
+    /**
+     * The screen on top of the current tab. Read from the back stacks, which are snapshot state, so the top bar
+     * follows it.
+     */
     val currentRoute: AppRoute
         // Always an AppRoute: every root is one, and navigate takes nothing else.
         get() = backStacks.getValue(currentTab).last() as AppRoute

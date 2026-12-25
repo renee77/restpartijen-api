@@ -95,7 +95,8 @@ class AppTopBarTest {
         assertTrue(arrow.right <= title.left, "The arrow $arrow is not left of the title $title")
     }
 
-    // null means that a screen still shows its own title and back button. An arrow in the bar would then be a second one.
+    // null means that a screen still shows its own title and back button. An arrow in the bar would then be a
+    // second one.
     @Test
     fun showsNoArrowWithoutATitleEvenWithOnBack() = runComposeUiTest {
         // Arrange
