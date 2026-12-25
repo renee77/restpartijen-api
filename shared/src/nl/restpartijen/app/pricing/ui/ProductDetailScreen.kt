@@ -51,18 +51,17 @@ import shared.generated.resources.product_detail_reserved
 import shared.generated.resources.product_detail_reserved_price
 
 /**
- * The product detail screen (US-07, US-05): the prices as the API gives them and the button to reserve (FTD §5.4).
- * The route only has the id of the product, so the ViewModel loads it itself (K-A1).
+ * The product detail screen (US-07, US-05): the original price, the discount and the current price, as the API gives
+ * them, and the button to reserve (FTD §5.4). The route only has the id of the product, so the ViewModel loads it
+ * itself and the price is the current one (K-A1). The ViewModel gets the id as a Koin parameter.
  *
  * @param onLoginRequired opens the login screen (K-A3)
  */
 @Composable
 fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: () -> Unit) {
     val viewModel = koinViewModel<ProductDetailViewModel> { parametersOf(productId) }
+    // Collects only while the screen is visible, so a screen in the background does no work.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val reservation by viewModel.reservation.collectAsStateWithLifecycle()
-    val reserveError by viewModel.reserveError.collectAsStateWithLifecycle()
-    val isReserving by viewModel.isReserving.collectAsStateWithLifecycle()
     val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
 
     LoginRequiredEffect(
@@ -72,30 +71,24 @@ fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: ()
         onShown = viewModel::onShown,
     )
 
-    ProductDetailContent(
-        uiState = uiState,
-        onRetry = viewModel::load,
-        onBack = onBack,
-        onReserve = viewModel::reserve,
-        reservation = reservation,
-        reserveError = reserveError,
-        isReserving = isReserving,
-    )
+    ProductDetailContent(uiState = uiState, onRetry = viewModel::load, onBack = onBack, onReserve = viewModel::reserve)
 }
 
-/** Draws the state it gets; remembers nothing itself, so a test or preview can pass in any state. */
+/**
+ * Draws [uiState]; remembers nothing itself, so a test or preview can pass in any state (state hoisting).
+ *
+ * @param onReserve called when the user taps the reserve button
+ */
 @Composable
 fun ProductDetailContent(
     uiState: ProductDetailUiState,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onReserve: () -> Unit = {},
-    reservation: Reservation? = null,
-    reserveError: ErrorMessage? = null,
-    isReserving: Boolean = false,
 ) {
     Scaffold { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
+            // As in the design: a green, underlined "‹ Terug". A TextButton keeps the touch target at 48 dp (NFR-A7).
             TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = Spacing.small)) {
                 Text(
                     text = "‹ ${stringResource(Res.string.common_back)}",
@@ -107,6 +100,7 @@ fun ProductDetailContent(
             when (uiState) {
                 ProductDetailUiState.Loading -> LoadingIndicator()
 
+                // The button "Opnieuw" only when trying again can help (FTD §11.2); a 404 has only the way back.
                 is ProductDetailUiState.Error ->
                     ErrorNotice(
                         message = stringResource(uiState.message.text),
@@ -114,17 +108,16 @@ fun ProductDetailContent(
                         modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
                     )
 
-                is ProductDetailUiState.Expired -> ExpiredProduct(uiState, reserveError)
+                is ProductDetailUiState.Expired -> ExpiredProduct(uiState)
 
-                is ProductDetailUiState.Available ->
-                    AvailableProduct(uiState, reservation, reserveError, isReserving, onReserve)
+                is ProductDetailUiState.Available -> AvailableProduct(uiState, onReserve)
             }
         }
     }
 }
 
 @Composable
-private fun ExpiredProduct(product: ProductDetailUiState.Expired, reserveError: ErrorMessage?) {
+private fun ExpiredProduct(product: ProductDetailUiState.Expired) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -133,9 +126,7 @@ private fun ExpiredProduct(product: ProductDetailUiState.Expired, reserveError: 
         // No prices: the API sends none for an expired product (FTD v3 B-18).
         Text(text = stringResource(Res.string.product_detail_expired))
         // After a 409 the product can turn out to be expired; the message stays visible (US-05).
-        if (reserveError != null) {
-            ReserveErrorText(reserveError)
-        }
+        product.reserveError?.let { ReserveErrorText(it) }
     }
 }
 
@@ -150,13 +141,8 @@ private fun ReserveErrorText(error: ErrorMessage) {
 }
 
 @Composable
-private fun AvailableProduct(
-    product: ProductDetailUiState.Available,
-    reservation: Reservation?,
-    reserveError: ErrorMessage?,
-    isReserving: Boolean,
-    onReserve: () -> Unit,
-) {
+private fun AvailableProduct(product: ProductDetailUiState.Available, onReserve: () -> Unit) {
+    // LocalLocale is the recommended way to access the locale since Compose 1.13.
     val languageTag = LocalLocale.current.toLanguageTag()
 
     Column(
@@ -165,6 +151,8 @@ private fun AvailableProduct(
     ) {
         Text(text = product.name, style = MaterialTheme.typography.headlineMedium)
 
+        // A white card with the three prices, as in the design. Every price is shown as the API gives it: the screen
+        // calculates nothing (US-07).
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -181,6 +169,7 @@ private fun AvailableProduct(
                 }
 
                 PriceRow(label = stringResource(Res.string.product_detail_discount)) {
+                    // The tertiary colour only as a surface with dark text on it (RestpartijenTheme).
                     Surface(
                         color = MaterialTheme.colorScheme.tertiary,
                         contentColor = MaterialTheme.colorScheme.onTertiary,
@@ -205,24 +194,24 @@ private fun AvailableProduct(
             }
         }
 
-        if (reservation == null) {
+        val reservation = product.reservation
+        if (reservation != null) {
+            ReservationResult(product, reservation, languageTag)
+        } else if (product.canReserve) {
+            // Only a LISTED product can be reserved; for any other the button could only give a 409 (US-05).
             PrimaryButton(
                 text = stringResource(Res.string.product_detail_reserve),
                 onClick = onReserve,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isReserving,
+                enabled = !product.isReserving,
             )
-        } else {
-            ReservationResult(product, reservation, languageTag)
         }
 
-        if (isReserving) {
+        if (product.isReserving) {
             LoadingIndicator()
         }
 
-        if (reserveError != null) {
-            ReserveErrorText(reserveError)
-        }
+        product.reserveError?.let { ReserveErrorText(it) }
     }
 }
 
@@ -257,6 +246,8 @@ private fun ReservationResult(product: ProductDetailUiState.Available, reservati
     }
 }
 
+// One row of the price card: the label left, the value right. The row is merged for a screen reader, so it reads
+// "Oorspronkelijke prijs, €4,80" as one thing instead of two loose texts (NFR-A7).
 @Composable
 private fun PriceRow(label: String, value: @Composable () -> Unit) {
     Row(

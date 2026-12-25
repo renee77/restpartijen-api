@@ -20,7 +20,6 @@ import nl.restpartijen.app.pricing.data.ProductDetailRepository
 import nl.restpartijen.core.ProductStatus
 import nl.restpartijen.core.Role
 import shared.generated.resources.Res
-import shared.generated.resources.common_error
 import shared.generated.resources.error_conflict
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
@@ -89,6 +88,8 @@ class ProductDetailViewModelTest {
 
     private fun viewModelFor(result: ApiResult<ProductDetail>) = viewModelWith(FakeProductDetailRepository(result))
 
+    private fun ProductDetailViewModel.shown() = assertIs<ProductDetailUiState.Available>(uiState.value)
+
     private fun assertError(expected: ErrorMessage, canRetry: Boolean, actual: ProductDetailUiState) {
         val error = assertIs<ProductDetailUiState.Error>(actual)
         assertErrorMessage(expected, error.message)
@@ -120,13 +121,12 @@ class ProductDetailViewModelTest {
         assertEquals(ProductDetailUiState.Expired("Brood"), viewModel.uiState.value)
     }
 
-    // #166 gives only EXPIRED its own state. A reserved or collected product is shown with its prices; reserving it
-    // gives a 409, which US-05 handles.
+    // A reserved product is shown with its prices, but it cannot be reserved (US-05).
     @Test
     fun showsAReservedProductWithItsPrices() = runTest {
         val viewModel = viewModelFor(ApiResult.Success(product(ProductStatus.RESERVED)))
 
-        assertEquals(available, viewModel.uiState.value)
+        assertEquals(available.copy(canReserve = false), viewModel.uiState.value)
     }
 
     // FTD §11.2: a 404 is a message and back to the previous screen; trying again cannot help.
@@ -199,7 +199,23 @@ class ProductDetailViewModelTest {
 
         viewModel.reserve()
 
-        assertEquals(reservation, viewModel.reservation.value)
+        assertEquals(reservation, viewModel.shown().reservation)
+    }
+
+    @Test
+    fun doesNotReserveTwiceWhileReserving() = runTest {
+        val reservations = GatedReservationRepository(success)
+        val viewModel = viewModelWith(reservations = reservations)
+
+        viewModel.reserve()
+        viewModel.reserve()
+
+        assertTrue(viewModel.shown().isReserving)
+        assertEquals(1, reservations.calls)
+
+        reservations.release()
+
+        assertEquals(reservation, viewModel.shown().reservation)
     }
 
     @Test
@@ -208,7 +224,7 @@ class ProductDetailViewModelTest {
 
         viewModel.reserve()
 
-        val message = assertNotNull(viewModel.reserveError.value)
+        val message = assertNotNull(viewModel.shown().reserveError)
         assertErrorMessage(ErrorMessage(Res.string.error_conflict), message)
     }
 
@@ -223,13 +239,38 @@ class ProductDetailViewModelTest {
     }
 
     @Test
+    fun offersNoReservationWhenSomeoneElseWasFirst() = runTest {
+        val repository = FakeProductDetailRepository(ApiResult.Success(product()))
+        val viewModel = viewModelWith(repository, SequenceReservationRepository(conflict))
+        repository.result = ApiResult.Success(product(ProductStatus.RESERVED))
+
+        viewModel.reserve()
+
+        assertEquals(false, viewModel.shown().canReserve)
+        val message = assertNotNull(viewModel.shown().reserveError)
+        assertErrorMessage(ErrorMessage(Res.string.error_conflict), message)
+    }
+
+    @Test
+    fun keepsTheMessageWhenTheProductTurnsOutToBeExpired() = runTest {
+        val repository = FakeProductDetailRepository(ApiResult.Success(product()))
+        val viewModel = viewModelWith(repository, SequenceReservationRepository(conflict))
+        repository.result = ApiResult.Success(product(ProductStatus.EXPIRED, null, null))
+
+        viewModel.reserve()
+
+        val expired = assertIs<ProductDetailUiState.Expired>(viewModel.uiState.value)
+        assertErrorMessage(ErrorMessage(Res.string.error_conflict), assertNotNull(expired.reserveError))
+    }
+
+    @Test
     fun showsAnErrorWhenReservingFails() = runTest {
         val failure = ApiResult.Failure(ApiError.Network)
         val viewModel = viewModelWith(reservations = SequenceReservationRepository(failure))
 
         viewModel.reserve()
 
-        val message = assertNotNull(viewModel.reserveError.value)
+        val message = assertNotNull(viewModel.shown().reserveError)
         assertErrorMessage(ErrorMessage(Res.string.error_network), message)
     }
 
@@ -254,7 +295,7 @@ class ProductDetailViewModelTest {
         viewModel.loginHandled()
         store.save(session)
 
-        assertEquals(reservation, viewModel.reservation.value)
+        assertEquals(reservation, viewModel.shown().reservation)
     }
 
     @Test
@@ -265,7 +306,7 @@ class ProductDetailViewModelTest {
         viewModel.reserve()
 
         assertEquals(2, reservations.calls)
-        assertEquals(reservation, viewModel.reservation.value)
+        assertEquals(reservation, viewModel.shown().reservation)
     }
 
     @Test
@@ -276,7 +317,7 @@ class ProductDetailViewModelTest {
         viewModel.reserve()
 
         assertEquals(2, reservations.calls)
-        val message = assertNotNull(viewModel.reserveError.value)
+        val message = assertNotNull(viewModel.shown().reserveError)
         assertErrorMessage(ErrorMessage(Res.string.error_login_required), message)
     }
 
@@ -292,7 +333,7 @@ class ProductDetailViewModelTest {
         store.save(session)
 
         assertEquals(1, reservations.calls)
-        assertNull(viewModel.reservation.value)
+        assertNull(viewModel.shown().reservation)
     }
 }
 
@@ -327,4 +368,21 @@ private class SequenceReservationRepository(private vararg val results: ApiResul
         private set
 
     override suspend fun reserve(productId: Long): ApiResult<Reservation> = results[minOf(calls++, results.lastIndex)]
+}
+
+/** Waits until the test releases it, so a test can look at the state while reserving. */
+private class GatedReservationRepository(private val result: ApiResult<Reservation>) : ReservationRepository {
+    private val gate = CompletableDeferred<Unit>()
+    var calls = 0
+        private set
+
+    override suspend fun reserve(productId: Long): ApiResult<Reservation> {
+        calls++
+        gate.await()
+        return result
+    }
+
+    fun release() {
+        gate.complete(Unit)
+    }
 }

@@ -1,8 +1,5 @@
 package nl.restpartijen.app.pricing
 
-import nl.restpartijen.app.core.network.ApiError
-import nl.restpartijen.app.core.network.ApiResult
-import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.app.pricing.data.KtorProductDetailRepository
 import nl.restpartijen.app.pricing.data.ProductDetailRepository
 import nl.restpartijen.app.pricing.ui.ProductDetailViewModel

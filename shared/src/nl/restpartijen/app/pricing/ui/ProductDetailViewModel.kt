@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
-import nl.restpartijen.app.core.model.Reservation
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.reservation.ReservationRepository
@@ -36,15 +36,6 @@ class ProductDetailViewModel(
     private val _uiState = MutableStateFlow<ProductDetailUiState>(ProductDetailUiState.Loading)
     val uiState: StateFlow<ProductDetailUiState> = _uiState.asStateFlow()
 
-    private val _reservation = MutableStateFlow<Reservation?>(null)
-    val reservation: StateFlow<Reservation?> = _reservation.asStateFlow()
-
-    private val _reserveError = MutableStateFlow<ErrorMessage?>(null)
-    val reserveError: StateFlow<ErrorMessage?> = _reserveError.asStateFlow()
-
-    private val _isReserving = MutableStateFlow(false)
-    val isReserving: StateFlow<Boolean> = _isReserving.asStateFlow()
-
     private val loginRetry = LoginRetry(sessionStore, viewModelScope)
     val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
 
@@ -53,20 +44,14 @@ class ProductDetailViewModel(
     }
 
     fun load() {
-        viewModelScope.launch {
-            _uiState.value = ProductDetailUiState.Loading
-            _uiState.value =
-                when (val result = repository.get(productId)) {
-                    is ApiResult.Success -> result.data.toState()
-                    is ApiResult.Failure -> result.error.toState()
-                }
-        }
+        loadProduct(reserveError = null)
     }
 
     fun reserve() {
+        val state = _uiState.value as? ProductDetailUiState.Available ?: return
         // A second tap while the first request is still running does nothing.
-        if (_isReserving.value) return
-        _isReserving.value = true
+        if (state.isReserving) return
+        updateAvailable { copy(isReserving = true) }
         viewModelScope.launch { reserveOnce() }
     }
 
@@ -78,18 +63,30 @@ class ProductDetailViewModel(
         viewModelScope.launch {
             // true: the user came back from the login without a session, so the reservation is dropped
             if (loginRetry.onShown()) {
-                _reserveError.value = ErrorMessage(Res.string.error_login_required)
+                showReserveError(ErrorMessage(Res.string.error_login_required))
             }
         }
     }
 
+    // After a 409 the message has to survive the reload, so it goes into the new state.
+    private fun loadProduct(reserveError: ErrorMessage?) {
+        viewModelScope.launch {
+            _uiState.value = ProductDetailUiState.Loading
+            val loaded =
+                when (val result = repository.get(productId)) {
+                    is ApiResult.Success -> result.data.toState()
+                    is ApiResult.Failure -> result.error.toState()
+                }
+            _uiState.value = loaded.withReserveError(reserveError)
+        }
+    }
+
     private suspend fun reserveOnce() {
-        _isReserving.value = true
-        _reserveError.value = null
+        updateAvailable { copy(isReserving = true, reserveError = null) }
         val result = reservationRepository.reserve(productId)
-        _isReserving.value = false
+        updateAvailable { copy(isReserving = false) }
         when (result) {
-            is ApiResult.Success -> _reservation.value = result.data
+            is ApiResult.Success -> updateAvailable { copy(reservation = result.data) }
             is ApiResult.Failure -> handleReserveError(result.error)
         }
     }
@@ -99,15 +96,32 @@ class ProductDetailViewModel(
         // require returns false when this was already the retry; then the error is shown.
         if (status == 401 && loginRetry.require { reserveOnce() }) return
 
-        _reserveError.value = error.toErrorMessage()
         // A 409 means the product has changed, so load it again (US-05).
-        if (status == 409) load()
+        if (status == 409) {
+            loadProduct(reserveError = error.toErrorMessage())
+        } else {
+            showReserveError(error.toErrorMessage())
+        }
+    }
+
+    private fun showReserveError(error: ErrorMessage) {
+        _uiState.update { it.withReserveError(error) }
+    }
+
+    private fun updateAvailable(change: ProductDetailUiState.Available.() -> ProductDetailUiState.Available) {
+        _uiState.update { if (it is ProductDetailUiState.Available) it.change() else it }
+    }
+
+    private fun ProductDetailUiState.withReserveError(error: ErrorMessage?): ProductDetailUiState = when (this) {
+        is ProductDetailUiState.Available -> copy(reserveError = error)
+        is ProductDetailUiState.Expired -> copy(reserveError = error)
+        ProductDetailUiState.Loading, is ProductDetailUiState.Error -> this
     }
 
     // EXPIRED has a state of its own (US-07). So does a product without prices, which can only be a COLLECTED one past
-    // its best-before: for the collector it is gone too (#213). A reserved product shows its prices; reserving it
-    // gives a 409, which US-05 handles. A LISTED or RESERVED product without prices never gets here: the repository
-    // throws for it.
+    // its best-before: for the collector it is gone too (#213). A reserved product shows its prices, but without the
+    // button: only a LISTED product can be reserved (US-05). A LISTED or RESERVED product without prices never gets
+    // here: the repository throws for it.
     private fun ProductDetail.toState(): ProductDetailUiState {
         val discount = discountPercentage
         val currentPrice = currentPriceCents
@@ -115,7 +129,15 @@ class ProductDetailViewModel(
             return ProductDetailUiState.Expired(name)
         }
 
-        return ProductDetailUiState.Available(name, originalPriceCents, discount, currentPrice, pickupFrom, pickupUntil)
+        return ProductDetailUiState.Available(
+            name,
+            originalPriceCents,
+            discount,
+            currentPrice,
+            pickupFrom,
+            pickupUntil,
+            canReserve = status == ProductStatus.LISTED,
+        )
     }
 
     // Text and Retry come from core/error, the one place for each (FTD §11.2); the server's message is never shown.

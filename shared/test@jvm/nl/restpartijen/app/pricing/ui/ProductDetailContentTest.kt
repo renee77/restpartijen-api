@@ -90,7 +90,9 @@ class ProductDetailContentTest {
         val reserve = getString(Res.string.product_detail_reserve)
 
         // Act
-        setContent { ProductDetailContent(uiState = available, onRetry = {}, onBack = {}, isReserving = true) }
+        setContent {
+            ProductDetailContent(uiState = available.copy(isReserving = true), onRetry = {}, onBack = {})
+        }
 
         // Assert
         onNodeWithText(reserve).assertIsNotEnabled()
@@ -108,7 +110,7 @@ class ProductDetailContentTest {
 
         // Act
         setContent {
-            ProductDetailContent(uiState = available, onRetry = {}, onBack = {}, reservation = reservation)
+            ProductDetailContent(uiState = available.copy(reservation = reservation), onRetry = {}, onBack = {})
         }
 
         // Assert
@@ -123,20 +125,29 @@ class ProductDetailContentTest {
         // Arrange
         Locale.setDefault(Locale.forLanguageTag("en"))
         val message = getString(Res.string.error_conflict)
+        val state = available.copy(reserveError = ErrorMessage(Res.string.error_conflict))
 
         // Act
-        setContent {
-            ProductDetailContent(
-                uiState = available,
-                onRetry = {},
-                onBack = {},
-                reserveError = ErrorMessage(Res.string.error_conflict),
-            )
-        }
+        setContent { ProductDetailContent(uiState = state, onRetry = {}, onBack = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
         onNodeWithText(formatPrice(175, "en")).assertExists()
+    }
+
+    @Test
+    fun hasNoReserveButtonWhenTheProductCannotBeReserved() = runComposeUiTest {
+        // Arrange
+        Locale.setDefault(Locale.forLanguageTag("en"))
+        val reserve = getString(Res.string.product_detail_reserve)
+
+        // Act
+        setContent {
+            ProductDetailContent(uiState = available.copy(canReserve = false), onRetry = {}, onBack = {})
+        }
+
+        // Assert
+        onNodeWithText(reserve).assertDoesNotExist()
     }
 
     @Test
@@ -159,16 +170,10 @@ class ProductDetailContentTest {
         // Arrange
         Locale.setDefault(Locale.forLanguageTag("en"))
         val message = getString(Res.string.error_conflict)
+        val state = ProductDetailUiState.Expired("Brood", ErrorMessage(Res.string.error_conflict))
 
         // Act
-        setContent {
-            ProductDetailContent(
-                uiState = ProductDetailUiState.Expired("Brood"),
-                onRetry = {},
-                onBack = {},
-                reserveError = ErrorMessage(Res.string.error_conflict),
-            )
-        }
+        setContent { ProductDetailContent(uiState = state, onRetry = {}, onBack = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
