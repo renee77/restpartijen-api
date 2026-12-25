@@ -23,7 +23,7 @@ class StorageErrorsSerializerTest {
     }
 
     @Test
-    fun aSecurityErrorWhileWritingBecomesAnIoError() = runBlocking {
+    fun aSecurityErrorWhileWritingBecomesAnIoError() = runBlocking<Unit> {
         val error = assertFailsWith<IOException> {
             StorageErrorsSerializer(failing).writeTo(SessionData(), ByteArrayOutputStream())
         }

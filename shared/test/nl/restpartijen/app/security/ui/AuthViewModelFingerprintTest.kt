@@ -320,8 +320,8 @@ class AuthViewModelFingerprintTest {
 
     @Test
     fun usesTheOrdinaryStoreOnADeviceWithoutBiometrics() = runTest {
-        // Working assumption for O-18: without biometrics the session stays on the device in the encrypted store
-        // (FTD §16.3), as it did before US-14. Confirm this with the group.
+        // O-18: without biometrics the session stays on the device in the ordinary encrypted store (FTD §16.3),
+        // as it did before US-14.
         val unlock = FakeBiometricUnlock(available = false)
         val inUse = FakeSessionStore()
         val persisted = FakeSessionStore()
@@ -384,6 +384,70 @@ class AuthViewModelFingerprintTest {
 
         assertEquals(0, persisted.clearCount)
     }
+
+    // ---- The session ends: the kept copies go too (O-10, FTD §5.7) ----
+
+    // The fingerprint unlocked a stored session, and a later call gets a 401: the plugin clears the store in use. The
+    // copy behind the fingerprint must go with it, so the next start asks for the password.
+    @Test
+    fun removesTheCopyBehindTheFingerprintWhenTheSessionEnds() = runTest {
+        val unlock = FakeBiometricUnlock(available = true, unlockResult = UnlockResult.Unlocked(session))
+        unlock.storedSession = session
+        val inUse = FakeSessionStore()
+        val viewModel = AuthViewModel(unusedRepository(), inUse, unlock, FakeSessionStore())
+        viewModel.removeKeptCopiesWhenTheSessionEnds()
+        viewModel.unlockWithFingerprint()
+        assertEquals(session, inUse.session.first())
+
+        inUse.clear()
+
+        assertNull(unlock.storedSession)
+        assertEquals(1, unlock.clearCount)
+    }
+
+    @Test
+    fun removesTheOrdinaryCopyWhenTheSessionEnds() = runTest {
+        // A device without a fingerprint: the session is kept in the ordinary encrypted store (O-18).
+        val inUse = FakeSessionStore()
+        val persisted = FakeSessionStore()
+        val viewModel = AuthViewModel(repositoryThatLogsIn(), inUse, FakeBiometricUnlock(), persisted)
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        assertEquals(session, persisted.session.first())
+        viewModel.removeKeptCopiesWhenTheSessionEnds()
+
+        inUse.clear()
+
+        assertNull(persisted.session.first())
+    }
+
+    // The app starts without a session in use. That empty start must not remove the stored copy, or there would be
+    // nothing left to restore.
+    @Test
+    fun keepsTheStoredCopyWhenTheAppStartsWithoutASession() = runTest {
+        val persisted = FakeSessionStore(session)
+        val viewModel = AuthViewModel(unusedRepository(), FakeSessionStore(), FakeBiometricUnlock(), persisted)
+
+        viewModel.removeKeptCopiesWhenTheSessionEnds()
+
+        assertEquals(session, persisted.session.first())
+    }
+
+    @Test
+    fun showsAnErrorWhenTheOrdinaryCopyCannotBeRemoved() = runTest {
+        val inUse = FakeSessionStore()
+        val viewModel = AuthViewModel(
+            repositoryThatLogsIn(),
+            inUse,
+            FakeBiometricUnlock(),
+            OrdinaryStoreThatCannotClear(session),
+        )
+        viewModel.login("afhaler-a@mail.com", "test-password")
+        viewModel.removeKeptCopiesWhenTheSessionEnds()
+
+        inUse.clear()
+
+        assertEquals(AuthUiState.Error, viewModel.uiState.value)
+    }
 }
 
 /** A store that is always empty and counts how often it is cleared, to see that an empty store is left alone. */
@@ -398,6 +462,15 @@ private class ClearCountingSessionStore : SessionStore {
     override suspend fun clear() {
         clearCount++
     }
+}
+
+/** A store that holds a session but cannot remove it, like a DataStore that cannot write to disk. */
+private class OrdinaryStoreThatCannotClear(initial: Session) : SessionStore {
+    override val session: Flow<Session?> = flowOf(initial)
+
+    override suspend fun save(session: Session) = Unit
+
+    override suspend fun clear(): Unit = throw IOException("The disk is full.")
 }
 
 /** A store that holds a session and cannot be cleared, to see what the ViewModel does when a copy cannot be removed. */
