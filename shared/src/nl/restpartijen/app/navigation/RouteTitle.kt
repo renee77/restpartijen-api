@@ -7,6 +7,7 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
 import shared.generated.resources.tab_discover
@@ -34,5 +35,5 @@ val AppRoute.title: StringResource?
         ReservationsRoute -> Res.string.tab_reservations
 
         // Not moved yet: whoever owns the screen does that, with the two steps above.
-        MyOffersRoute, is ProductDetailRoute, LoginRoute, RegisterRoute -> null
+        MyOffersRoute, is ProductDetailRoute, is SupplierProductDetailRoute, LoginRoute, RegisterRoute -> null
     }
