@@ -59,6 +59,7 @@ import shared.generated.resources.supplier_detail_whole_batch
 import shared.generated.resources.supplier_offer_status_listed
 import shared.generated.resources.supplier_offer_status_reserved
 import java.util.Locale
+import kotlin.math.absoluteValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -417,6 +418,28 @@ class SupplierProductDetailContentTest {
         onNodeWithText(title).assertExists()
         onNodeWithText(warning).assertExists()
         assertEquals(0, deletes)
+    }
+
+    // Material puts the buttons of a dialog at the end; here they stand in the middle, as a pair.
+    @Test
+    fun theDialogShowsItsButtonsInACenteredRow() = runComposeUiTest {
+        // Arrange
+        val delete = getString(Res.string.supplier_detail_delete)
+        showContent(listedProduct())
+
+        // Act
+        onNodeWithText(delete).performClick()
+
+        // Assert
+        val dialog = onNode(isDialog()).getUnclippedBoundsInRoot()
+        val cancelButton = onNodeWithText(getString(Res.string.common_cancel)).getUnclippedBoundsInRoot()
+        val deleteButton = onNode(hasText(delete) and hasAnyAncestor(isDialog())).getUnclippedBoundsInRoot()
+        assertEquals(cancelButton.top, deleteButton.top)
+        assertTrue(cancelButton.right < deleteButton.left)
+        val spaceLeft = cancelButton.left - dialog.left
+        val spaceRight = dialog.right - deleteButton.right
+        // An odd number of pixels cannot be split in two equal halves, so 1 dp of difference is still centered.
+        assertTrue((spaceLeft - spaceRight).value.absoluteValue <= 1f, "left $spaceLeft, right $spaceRight")
     }
 
     @Test

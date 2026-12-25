@@ -2,6 +2,7 @@ package nl.restpartijen.app.product.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.heading
@@ -317,7 +319,7 @@ private fun ProductActions(
 
 /**
  * Asks before the delete, because the API cannot undo it (decision Eva, 24 Dec). Closing it in another way than the
- * two buttons (back, a tap outside) counts as cancel. Same build-up as FingerprintOfferDialog (security).
+ * two buttons (back, a tap outside) counts as cancel.
  */
 @Composable
 private fun DeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -330,11 +332,17 @@ private fun DeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             )
         },
         text = { Text(text = stringResource(Res.string.supplier_detail_delete_text)) },
+        // AlertDialog puts its buttons at the end and has no setting for that. One row as wide as the dialog puts them
+        // in the middle. A FlowRow, so with a large font the second button goes below the first.
         confirmButton = {
-            PrimaryButton(text = stringResource(Res.string.supplier_detail_delete), onClick = onConfirm)
-        },
-        dismissButton = {
-            SecondaryButton(text = stringResource(Res.string.common_cancel), onClick = onDismiss)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                SecondaryButton(text = stringResource(Res.string.common_cancel), onClick = onDismiss)
+                PrimaryButton(text = stringResource(Res.string.supplier_detail_delete), onClick = onConfirm)
+            }
         },
     )
 }
