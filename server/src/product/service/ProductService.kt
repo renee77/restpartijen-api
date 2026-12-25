@@ -179,7 +179,8 @@ class ProductService(
      * Shared by createProduct and updateProduct, so both give the same 422s. The calculator finds the window;
      * the service decides what a missing window means for the supplier.
      *
-     * @throws DomainRuleException when bestBeforeAt has passed, or the supplier is not open before it (422)
+     * @throws DomainRuleException when bestBeforeAt has passed, or the supplier is not open before it (422). The
+     *   field tells the two apart: only the second names openingHours, so the app can offer to change them (#248).
      */
     private suspend fun derivePickupWindow(supplierId: Long, bestBeforeAt: Instant): PickupWindow {
         val openingHours = suppliers.getOpeningHours(supplierId)
@@ -196,7 +197,7 @@ class ProductService(
                 } else {
                     "The supplier is not open before bestBeforeAt"
                 },
-                field = "bestBeforeAt",
+                field = "openingHours",
             )
         }
     }

@@ -267,7 +267,7 @@ class PlaceProductRouteTest {
         // Assert
         assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
         val error = Json.decodeFromString<ErrorResponse>(response.bodyAsText())
-        assertEquals("bestBeforeAt", error.field)
+        assertEquals("openingHours", error.field)
     }
 
     @Test
