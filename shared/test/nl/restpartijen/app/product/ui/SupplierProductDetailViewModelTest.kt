@@ -18,6 +18,7 @@ import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.MemorySessionStore
+import nl.restpartijen.app.product.data.NewProduct
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
@@ -525,4 +526,7 @@ private class FakeDetailRepository(
 
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
         error("Not used by the detail screen")
+
+    // Placing a product is up to the ViewModel of Partij toevoegen (#158).
+    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> = error("Not used by the detail screen")
 }

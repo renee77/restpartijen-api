@@ -3,6 +3,10 @@ package nl.restpartijen.app.product.data
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +65,25 @@ class KtorProductRepository(private val apiClient: ApiClient, private val extern
             delete("products/$productId")
             offersBySupplier.update { offers ->
                 offers.mapValues { (_, products) -> products.filterNot { it.id == productId } }
+            }
+        }
+    }.await()
+
+    // The API answers 201 with the stored product, so My offer shows it without a new request. The supplierId comes
+    // from that answer: the API takes it from the token, so the caller does not have to know it. externalScope: for the
+    // same reason as deleteProduct, so a product the server has stored does not go missing from My offer.
+    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> = externalScope.async {
+        apiClient.call {
+            val response = post("products") {
+                contentType(ContentType.Application.Json)
+                setBody(product.toPlaceProductRequest())
+            }.body<ProductResponse>()
+            val placedProduct = response.toSupplierProduct()
+
+            offersBySupplier.update { offers ->
+                // Not fetched yet: a list with only this product would look like the whole offer.
+                val current = offers[response.supplierId] ?: return@update offers
+                offers + (response.supplierId to (current + placedProduct))
             }
         }
     }.await()

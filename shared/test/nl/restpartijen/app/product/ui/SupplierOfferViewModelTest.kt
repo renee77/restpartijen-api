@@ -24,6 +24,7 @@ import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.MemorySessionStore
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.product.data.NewProduct
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.product.data.SupplierProduct
@@ -481,6 +482,9 @@ private class FakeProductRepository(var result: ApiResult<List<SupplierProduct>>
     override suspend fun getProduct(productId: Long): ApiResult<SupplierProductDetail> = error("Not used by My offer")
 
     override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = error("Not used by My offer")
+
+    // Placing a product is up to the ViewModel of Partij toevoegen (#158).
+    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> = error("Not used by My offer")
 
     fun hold() {
         gate = CompletableDeferred()

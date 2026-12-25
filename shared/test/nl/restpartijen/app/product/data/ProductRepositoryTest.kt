@@ -10,12 +10,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
 import nl.restpartijen.core.Allergen
+import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.ProductStatus
+import nl.restpartijen.core.product.dto.PlaceProductRequest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -336,6 +340,148 @@ class ProductRepositoryTest {
 
         assertEquals(ApiResult.Failure(ApiError.Http(404, "Product not found")), result)
     }
+
+    // US-01: the supplier places a product (FTD §5.1, #158). The repository builds the request the API asks for
+    // (PlaceProductRequest in core): the price from cents back to euros, the date without a time. The API answers 201.
+    @Test
+    fun placesAProduct() = testScope.runTest {
+        api.answers(HttpStatusCode.Created, productJson(id = 2))
+
+        val result = repository.addProduct(newProduct())
+
+        assertEquals(HttpMethod.Post, api.lastRequest?.method)
+        assertEquals("${testApiConfig.baseUrl}products", api.lastRequest?.url.toString())
+        val expected = PlaceProductRequest(
+            category = ProductCategory.FRESH,
+            name = "Goudse kaas",
+            originalPrice = 4.98,
+            bestBeforeAt = LocalDate(2026, 12, 14),
+            quantity = 3,
+            barcode = "8712345678901",
+            allergens = setOf(Allergen.MILK),
+        )
+        assertEquals(expected, sentRequest())
+        assertEquals(ApiResult.Success(Unit), result)
+    }
+
+    // The app counts in cents, the API in euros (FTD §11.1). 29 cents must arrive as 0.29; dividing two whole numbers
+    // would give 0.
+    @Test
+    fun sendsThePriceInEuros() = testScope.runTest {
+        api.answers(HttpStatusCode.Created, productJson(id = 2))
+
+        repository.addProduct(newProduct(originalPriceCents = 29))
+
+        assertEquals(0.29, sentRequest()?.originalPrice)
+    }
+
+    // Criterion 3 of #158: after 201 the new product is in My offer. The API answers with the stored product, which
+    // goes into the source, so My offer changes without asking the API again. It comes last, because the API orders
+    // the offer by id and a new product has the highest one.
+    @Test
+    fun putsAPlacedProductInTheOffer() = testScope.runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.Created, productJson(id = 2, name = "Volkorenbrood"))
+
+        repository.addProduct(newProduct())
+
+        val expected = listOf(supplierProduct(id = 1), supplierProduct(id = 2, name = "Volkorenbrood"))
+        assertEquals(expected, repository.getSupplierProductsStream(7).first())
+    }
+
+    // Without a fetched offer there is no list to add to. A list with only the new product would look like the whole
+    // offer of the supplier, so the source stays as it is and My offer fetches the list itself.
+    @Test
+    fun doesNotStartAnOfferThatWasNotFetched() = testScope.runTest {
+        api.answers(HttpStatusCode.Created, productJson(id = 2))
+
+        repository.addProduct(newProduct())
+
+        // With a limit, because an offer that is not there gives nothing at all, and first() would wait without end.
+        val offer = withTimeoutOrNull(1.seconds) { repository.getSupplierProductsStream(7).first() }
+        assertEquals(null, offer)
+    }
+
+    // Criterion 2 of #158: a broken rule gives 422 with the field (FTD §11.2), such as a best-before date that has
+    // passed. The field must reach the ViewModel, so the screen can show its own text at that field.
+    @Test
+    fun givesAFailureWithTheFieldOfABrokenRule() = testScope.runTest {
+        api.answers(HttpStatusCode.UnprocessableEntity, brokenRuleJson)
+
+        val result = repository.addProduct(newProduct())
+
+        val expected = ApiError.Http(422, "bestBeforeAt must be in the future", field = "bestBeforeAt")
+        assertEquals(ApiResult.Failure(expected), result)
+    }
+
+    // The server decides: a product it refuses never enters the source.
+    @Test
+    fun keepsTheOfferWhenPlacingIsRefused() = testScope.runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.UnprocessableEntity, brokenRuleJson)
+
+        repository.addProduct(newProduct())
+
+        assertEquals(listOf(supplierProduct(id = 1)), repository.getSupplierProductsStream(7).first())
+    }
+
+    // Placing needs the token of a supplier (FTD v3 §5.1). Without a valid one the API gives 401; the repository passes
+    // it on as a Failure, and the ViewModel asks for the login through LoginRetry (criterion 4 of #158, K-A3).
+    @Test
+    fun givesAFailureWhenPlacingWithoutAValidLogin() = testScope.runTest {
+        api.answers(HttpStatusCode.Unauthorized, """{"code":"UNAUTHORIZED","message":"Missing or invalid token"}""")
+
+        val result = repository.addProduct(newProduct())
+
+        assertEquals(ApiResult.Failure(ApiError.Http(401, "Missing or invalid token")), result)
+    }
+
+    // Going back clears the ViewModel and cancels its coroutine, while the server may already have stored the product.
+    // Placing then still finishes, so the new product does not go missing from My offer. The same as a delete.
+    @Test
+    fun finishesThePlacingWhenTheCallerIsCancelled() = testScope.runTest {
+        api.answers(HttpStatusCode.OK, "[" + productJson(id = 1) + "]")
+        repository.refreshSupplierProducts(7)
+        api.answers(HttpStatusCode.Created, productJson(id = 2, name = "Volkorenbrood"))
+        val requestArrived = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+        api.beforeAnswer = {
+            requestArrived.complete(Unit)
+            answer.await()
+        }
+        val placing = launch { repository.addProduct(newProduct()) }
+        requestArrived.await()
+
+        placing.cancel()
+        answer.complete(Unit)
+        placing.join()
+        // The caller no longer waits for the placing, so the test does.
+        backgroundScope.coroutineContext.job.children.forEach { it.join() }
+
+        val expected = listOf(supplierProduct(id = 1), supplierProduct(id = 2, name = "Volkorenbrood"))
+        assertEquals(expected, repository.getSupplierProductsStream(7).first())
+    }
+
+    // A 422 of the API for a best-before date that has passed (FTD v3 §10.2), with the field it is about.
+    private val brokenRuleJson =
+        """{"code":"DOMAIN_RULE_VIOLATION","message":"bestBeforeAt must be in the future","field":"bestBeforeAt"}"""
+
+    // The product the supplier fills in on Partij toevoegen. Only the price varies in a test.
+    private fun newProduct(originalPriceCents: Long = 498) = NewProduct(
+        category = ProductCategory.FRESH,
+        name = "Goudse kaas",
+        originalPriceCents = originalPriceCents,
+        bestBeforeAt = LocalDate(2026, 12, 14),
+        quantity = 3,
+        barcode = "8712345678901",
+        allergens = setOf(Allergen.MILK),
+    )
+
+    // The body of the last request, read back as the request model of the API; null when nothing was sent.
+    private fun sentRequest(): PlaceProductRequest? =
+        api.lastRequestBody?.let { Json.decodeFromString<PlaceProductRequest>(it) }
 
     // One product as the API sends it (ProductResponse in core). Only what a test varies is a parameter; the rest
     // is fixed, and matches supplierProduct() and supplierProductDetail() below.

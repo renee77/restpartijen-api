@@ -47,4 +47,13 @@ interface ProductRepository {
      * [getSupplierProductsStream] cannot keep a product that the server has deleted.
      */
     suspend fun deleteProduct(productId: Long): ApiResult<Unit>
+
+    /**
+     * Places [product] in the offer of the supplier who is logged in (US-01, #158). Success has no content: when the
+     * offer has been fetched before, [getSupplierProductsStream] gives the new list with the placed product. Every
+     * refusal is a Failure, not an exception (A-22), such as 422 with the field when a rule is broken, and 401 without
+     * a valid login, which the ViewModel passes to LoginRetry (K-A3). Once started it always finishes, also when the
+     * caller is cancelled, so the offer cannot miss a product that the server has stored.
+     */
+    suspend fun addProduct(product: NewProduct): ApiResult<Unit>
 }
