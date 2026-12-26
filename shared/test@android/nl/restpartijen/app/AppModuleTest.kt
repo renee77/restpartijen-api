@@ -13,12 +13,18 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.runTest
+import nl.restpartijen.app.core.applicationScopeName
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.RecordingLogger
 import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.product.data.KtorProductRepository
+import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.reservation.data.KtorReservationRepository
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -67,6 +73,25 @@ class AppModuleTest {
     @Test
     fun providesTheRealReservationRepository() {
         withApiFrom(releaseModules) { assertIs<KtorReservationRepository>(get<ReservationRepository>()) }
+    }
+
+    // The real repository also needs the scope of the app, which verify() does not check: building it does.
+    @Test
+    fun providesTheRealProductRepository() {
+        withApiFrom(releaseModules) { assertIs<KtorProductRepository>(get<ProductRepository>()) }
+    }
+
+    // One failed task must not stop the scope of the app: with an ordinary Job, every later delete would be cancelled
+    // until the app restarts.
+    @Test
+    fun theScopeOfTheAppSurvivesAFailedTask() {
+        withApiFrom(releaseModules) {
+            val scope = get<CoroutineScope>(applicationScopeName)
+
+            runTest { scope.async { error("Unexpected") }.join() }
+
+            assertTrue(scope.isActive)
+        }
     }
 
     // Release: koinModules has no Logger, so the client of the ApiClient must have no Logging plugin (FTD §16.6, #96).

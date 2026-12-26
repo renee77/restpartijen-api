@@ -2,12 +2,15 @@ package nl.restpartijen.app.product.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -32,7 +35,7 @@ import shared.generated.resources.error_login_required
  */
 class SupplierOfferViewModel(private val repository: ProductRepository, private val sessionStore: SessionStore) :
     ViewModel() {
-    private val _uiState = MutableStateFlow<SupplierOfferUiState>(SupplierOfferUiState.Loading)
+    private val loadState = MutableStateFlow<LoadState>(LoadState.Loading)
 
     // Above uiState, because loadNow() uses it: properties are set from top to bottom, so it already exists even if
     // the pipeline below were ever started during construction (SharingStarted.Eagerly).
@@ -44,16 +47,30 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
     /**
      * The state of the list. Starts when the screen first collects it, not in init: Android Developers advises against
      * async work in init ("State production", Android Developers; #230). Every result, also of [load], LoginRetry and
-     * [onShown], goes to _uiState; the session only starts a load.
+     * [onShown], goes to loadState; the session only starts a load. The products come from the source in the
+     * repository, so a change there, such as a delete on the detail screen, shows without a new load (#161).
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<SupplierOfferUiState> = combine(
         sessionStore.session
             .map { session -> session?.let { it.role to it.supplierId } }
             .distinctUntilChanged()
             // Loads for each other account, as the ViewModel of a tab lives as long as the app.
             .onEach { loadNow() },
-        _uiState,
+        loadState,
     ) { _, state -> state }
+        // Each new LoadState drops the flow of the previous one, so after a switch of account the old offer is let go.
+        .flatMapLatest { state ->
+            when (state) {
+                LoadState.Loading -> flowOf(SupplierOfferUiState.Loading)
+
+                is LoadState.Loaded ->
+                    repository.getSupplierProductsStream(state.supplierId)
+                        .map { SupplierOfferUiState.ShowOffer(it) }
+
+                is LoadState.Failed -> flowOf(SupplierOfferUiState.Error(state.message, state.canRetry))
+            }
+        }
         // Lazily, not WhileSubscribed: My offer is a tab the user returns to, so the state keeps following the session
         // while the tab is hidden ("State production", Android Developers). A restart would ask for the login again
         // when coming back without logging in, and keep the old offer until the new one loaded (review, 18 Dec).
@@ -71,7 +88,7 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
     // A suspend function, so LoginRetry can run it as its action and see a second 401 inside it.
     private suspend fun loadNow() {
         // First, so a retry after an error shows Loading straight away instead of the old error.
-        _uiState.value = SupplierOfferUiState.Loading
+        loadState.value = LoadState.Loading
         val session = sessionStore.session.first()
         if (session == null) {
             // Step 1 of K-A3 (O-19): without a session there is no supplierId (K-A4). Only asks for the login: the
@@ -82,10 +99,10 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
         // An admin also sees the tab, but has no offer; logging in again does not help (decision Eva, 13 Dec).
         val supplierId = session.supplierId
         if (supplierId == null) {
-            _uiState.value = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
+            loadState.value = LoadState.Failed(ErrorMessage(Res.string.error_forbidden), canRetry = false)
             return
         }
-        val result = repository.getSupplierProducts(supplierId)
+        val result = repository.refreshSupplierProducts(supplierId)
         // Step 1 of K-A3: an expired token; after the login, load again. False means this already was the retry, so
         // the 401 shows as an error below instead of asking again. GET /suppliers/{id}/products is public today, so the
         // server does not send a 401 here (ProductRoutes); the branch stays so the screen keeps working with K-A3 as
@@ -94,10 +111,10 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
             if (loginRetry.require { loadNow() }) return
         }
         // when is an expression: each branch gives the next state, so no answer can be left without one.
-        _uiState.value = when (result) {
-            is ApiResult.Success -> SupplierOfferUiState.ShowOffer(result.data)
+        loadState.value = when (result) {
+            is ApiResult.Success -> LoadState.Loaded(supplierId)
 
-            is ApiResult.Failure -> SupplierOfferUiState.Error(
+            is ApiResult.Failure -> LoadState.Failed(
                 result.error.toErrorMessage(),
                 result.error.canRetry(),
             )
@@ -116,9 +133,21 @@ class SupplierOfferViewModel(private val repository: ProductRepository, private 
             // Only LoginRetry knows whether the login was opened, so only it can tell a way back from the login apart
             // from a first load that still reads the session (#214).
             if (loginRetry.onShown()) {
-                _uiState.value =
-                    SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
+                loadState.value =
+                    LoadState.Failed(ErrorMessage(Res.string.error_login_required), canRetry = true)
             }
         }
     }
+}
+
+/**
+ * How the last load of the offer went. It holds no products: those come from the source in [ProductRepository], so the
+ * list changes along with it (#161). Not part of [SupplierOfferUiState], because the screen cannot draw a [Loaded].
+ */
+private sealed interface LoadState {
+    data object Loading : LoadState
+
+    data class Loaded(val supplierId: Long) : LoadState
+
+    data class Failed(val message: ErrorMessage, val canRetry: Boolean) : LoadState
 }

@@ -1,6 +1,9 @@
 package nl.restpartijen.app.core
 
 import io.ktor.client.plugins.logging.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.createHttpClient
 import org.koin.dsl.module
@@ -15,5 +18,11 @@ val coreModule = module {
     single {
         val logger = getOrNull<Logger>()
         ApiClient(createHttpClient(get(), get(), get(), logger), logger)
+    }
+
+    // Lives as long as the app, so nothing cancels it. SupervisorJob: when one task throws, the scope and its other
+    // tasks go on; with an ordinary Job every later task would be cancelled too.
+    single<CoroutineScope>(applicationScopeName) {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
 }

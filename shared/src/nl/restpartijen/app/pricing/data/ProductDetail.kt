@@ -13,4 +13,6 @@ data class ProductDetail(
     val discountPercentage: Int?,
     val currentPriceCents: Long?,
     val status: ProductStatus,
+    val pickupFrom: String,
+    val pickupUntil: String,
 )

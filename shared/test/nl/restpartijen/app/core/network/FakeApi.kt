@@ -36,12 +36,16 @@ class FakeApi(session: Session? = null) {
     var lastRequestBody: String? = null
         private set
 
+    /** Runs before each answer; a test can wait in it, to look at what happens while a request is on its way. */
+    var beforeAnswer: suspend () -> Unit = {}
+
     private val clients = TestHttpClients()
 
     // The Content-Type header tells ContentNegotiation that the body is JSON; without it, nothing is read.
     private val httpClient = clients.create(session = session) { request ->
         lastRequest = request
         lastRequestBody = request.body.toByteArray().decodeToString()
+        beforeAnswer()
         respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
     }
 

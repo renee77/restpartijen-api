@@ -16,6 +16,7 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
+import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,6 +37,7 @@ class AppSavedStateConfigurationTest {
         LoginRoute,
         RegisterRoute,
         ProductDetailRoute(productId = 42),
+        SupplierProductDetailRoute(productId = 43),
     )
 
     // The serializer that rememberNavBackStack(configuration, ...) itself uses for a back stack.
