@@ -69,7 +69,7 @@ class OpeningHoursRepositoryTest {
         assertEquals(ApiResult.Success(Unit), result)
     }
 
-    // The API refuses a week without an open day (422). The field tells the form which message to show.
+    // The API refuses a week without an open day (422). The field is passed on, although this form does not use it.
     @Test
     fun givesAFailureWithTheFieldWhenTheWeekIsRefused() = runTest {
         val message = "openingHours must contain at least one open day"

@@ -26,6 +26,7 @@ import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import shared.generated.resources.opening_hours_other_account
 import shared.generated.resources.opening_hours_wrong_times
 
 /**
@@ -202,9 +203,16 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
             is ApiResult.Failure -> _uiState.value.copy(
                 sending = false,
-                error = result.error.toErrorMessage(),
+                error = toSaveError(result.error),
             )
         }
+    }
+
+    // A 403 means that someone else logged in while the form was open: the week still belongs to the loaded supplier.
+    // The general text asks for a different kind of account, and that is not what is wrong here.
+    private fun toSaveError(error: ApiError): ErrorMessage {
+        val refused = (error as? ApiError.Http)?.status == 403
+        return if (refused) ErrorMessage(Res.string.opening_hours_other_account) else error.toErrorMessage()
     }
 
     // The API leaves out a closed day, but the form needs a row for it to switch it on. So this walks along the whole
@@ -250,6 +258,9 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     // Replaces the row of one day by what [change] makes of it; the other six go along unchanged. The message of that
     // day and the one about the week go away, because they were about the old input; the next save checks again.
     private fun changeDay(day: DayOfWeek, change: (DayInput) -> DayInput) {
+        // The week is already on its way, and after saving the screen closes: a change now would be lost.
+        if (_uiState.value.sending) return
+
         val days = mutableListOf<DayInput>()
         for (input in _uiState.value.days) {
             if (input.day == day) {

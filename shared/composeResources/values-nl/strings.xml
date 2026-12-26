@@ -69,10 +69,11 @@
     <string name="product_detail_reserved_price">Jouw prijs: %1$s</string>
     <string name="product_detail_pickup_before">Ophalen vóór %1$s</string>
     <string name="product_detail_pickup_window">Ophalen tussen:\n%1$s</string>
-    <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere twee boven de knop Opslaan. -->
+    <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
     <string name="opening_hours_wrong_times">Bij minstens één dag kloppen de tijden niet.</string>
+    <string name="opening_hours_other_account">Deze openingstijden horen bij een ander account.</string>
     <!-- De titel in de bovenbalk, en de knop in Mijn aanbod die het formulier opent. -->
     <string name="opening_hours_title">Openingstijden</string>
     <!-- Staat na het opslaan een paar seconden onder in Mijn aanbod. -->

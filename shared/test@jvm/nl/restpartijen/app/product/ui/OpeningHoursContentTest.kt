@@ -1,21 +1,29 @@
 package nl.restpartijen.app.product.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
@@ -164,15 +172,35 @@ class OpeningHoursContentTest {
     }
 
     @Test
-    fun theSaveButtonIsOffWhileTheWeekIsBeingSent() = runComposeUiTest {
+    fun theWholeFormIsOffWhileTheWeekIsBeingSent() = runComposeUiTest {
         // Arrange
         val state = openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)).copy(sending = true)
 
         // Act
         showContent(state)
 
-        // Assert
+        // Assert: also the day itself, because a change would no longer be sent.
         onNodeWithText(getString(Res.string.common_save)).assertIsNotEnabled()
+        onSwitchOf(getString(Res.string.day_monday)).assertIsNotEnabled()
+        onTime(LocalTime(8, 30)).assertIsNotEnabled()
+        onTime(LocalTime(17, 15)).assertIsNotEnabled()
+    }
+
+    // Saving again is the only way to try again after a failed save.
+    @Test
+    fun theWholeFormIsOnNextToAMessage() = runComposeUiTest {
+        // Arrange
+        val state = openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15))
+            .copy(error = ErrorMessage(Res.string.error_network))
+
+        // Act
+        showContent(state)
+
+        // Assert
+        onNodeWithText(getString(Res.string.common_save)).assertIsEnabled()
+        onSwitchOf(getString(Res.string.day_monday)).assertIsEnabled()
+        onTime(LocalTime(8, 30)).assertIsEnabled()
+        onTime(LocalTime(17, 15)).assertIsEnabled()
     }
 
     @Test
@@ -189,6 +217,23 @@ class OpeningHoursContentTest {
         onNodeWithText(formatTime(LocalTime(8, 30), languageTag)).assertExists()
         onNodeWithText(formatTime(LocalTime(17, 15), languageTag)).assertExists()
         onNodeWithText(closed).assertDoesNotExist()
+    }
+
+    // TalkBack reads each button on its own; "8:30" alone does not say of which day, or whether it opens or closes.
+    @Test
+    fun aTimeTellsAScreenReaderWhichTimeItIs() = runComposeUiTest {
+        // Arrange
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val monday = getString(Res.string.day_monday)
+        val opensAt = getString(Res.string.opening_hours_opens_at, monday)
+        val closesAt = getString(Res.string.opening_hours_closes_at, monday)
+
+        // Act
+        showContent(openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)))
+
+        // Assert
+        onNodeWithContentDescription("$opensAt ${formatTime(LocalTime(8, 30), languageTag)}").assertHasClickAction()
+        onNodeWithContentDescription("$closesAt ${formatTime(LocalTime(17, 15), languageTag)}").assertHasClickAction()
     }
 
     @Test
@@ -287,6 +332,7 @@ class OpeningHoursContentTest {
         )
         val ok = getString(Res.string.common_ok)
         onTime(LocalTime(11, 30)).performClick()
+        onNodeWithText(getString(Res.string.opening_hours_opens_at, getString(Res.string.day_monday))).assertExists()
 
         // Act
         onWheel(HOURS).scrollToNext()
@@ -330,6 +376,26 @@ class OpeningHoursContentTest {
         // Act: the wheel has moved, and still nothing may be passed on.
         onWheel(HOURS).scrollToNext()
         onNodeWithText(cancel).performClick()
+
+        // Assert
+        assertEquals(emptyList(), changes)
+        onNodeWithText(cancel).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapOutsideTheDialogCountsAsCancel() = runComposeUiTest {
+        // Arrange
+        val changes = mutableListOf<LocalTime>()
+        showContent(
+            openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)),
+            onOpensAtChanges = { _, time -> changes += time },
+        )
+        val cancel = getString(Res.string.common_cancel)
+        onTime(LocalTime(8, 30)).performClick()
+        onNodeWithText(cancel).assertExists()
+
+        // Act: the first root is the form behind the dialog; its corner is outside the dialog.
+        onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(1f, 1f)) }
 
         // Assert
         assertEquals(emptyList(), changes)

@@ -3,9 +3,11 @@ package nl.restpartijen.app.product.ui
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -25,8 +27,10 @@ import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
+import shared.generated.resources.error_rule_field
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import shared.generated.resources.opening_hours_other_account
 import shared.generated.resources.opening_hours_wrong_times
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -76,9 +80,13 @@ class OpeningHoursViewModelTest {
     // and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
     private fun TestScope.viewModelFor(repository: OpeningHoursRepository): OpeningHoursViewModel {
         val viewModel = OpeningHoursViewModel(repository, sessionStore)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        watch(viewModel)
         return viewModel
     }
+
+    // Cancel the job to let the screen disappear, such as under the login screen.
+    private fun TestScope.watch(viewModel: OpeningHoursViewModel): Job =
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 
     // Fetching failed: only the message is left, without a form under it.
     private fun assertLoadFailed(expected: ErrorMessage, canRetry: Boolean, actual: OpeningHoursUiState) {
@@ -226,13 +234,13 @@ class OpeningHoursViewModelTest {
     fun changesOnlyTheOpeningTimeOfTheChosenDay() = runTest {
         logInAsSupplier()
         val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
-        val before = viewModel.uiState.value.days
+        val before = viewModel.uiState.value
 
         viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
 
-        val after = viewModel.uiState.value.days
-        assertEquals(before.first().copy(opensAt = LocalTime(10, 0)), after.first())
-        assertEquals(before.drop(1), after.drop(1))
+        // The whole state, so it also shows when a change brings back the loading indicator.
+        val changedMonday = before.days.first().copy(opensAt = LocalTime(10, 0))
+        assertEquals(before.copy(days = listOf(changedMonday) + before.days.drop(1)), viewModel.uiState.value)
     }
 
     @Test
@@ -248,7 +256,7 @@ class OpeningHoursViewModelTest {
         assertEquals(before.drop(1), after.drop(1))
     }
 
-    // The server refuses this week too, but its answer does not say which day is wrong; the app can point at it.
+    // The server refuses this week too, but only its message names the day, and the app never shows that message.
     @Test
     fun showsAMessageAtADayThatClosesBeforeItOpens() = runTest {
         logInAsSupplier()
@@ -275,6 +283,19 @@ class OpeningHoursViewModelTest {
 
         assertEquals(Res.string.opening_hours_closes_too_early, viewModel.uiState.value.days.first().error)
         assertEquals(emptyList(), repository.saved)
+    }
+
+    // One minute is enough: only equal or earlier is wrong, also within the same hour.
+    @Test
+    fun savesADayThatClosesOneMinuteAfterItOpens() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setClosesAt(DayOfWeek.MONDAY, LocalTime(9, 1))
+
+        viewModel.save()
+
+        assertEquals(listOf(listOf(monday.copy(closesAt = LocalTime(9, 1)))), repository.saved)
     }
 
     // The message at the day can be out of view, so the one at the save button says that something is wrong.
@@ -310,11 +331,13 @@ class OpeningHoursViewModelTest {
         val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
         val viewModel = viewModelFor(repository)
         viewModel.setOpen(DayOfWeek.MONDAY, open = false)
+        val before = viewModel.uiState.value
 
         viewModel.save()
 
         val error = assertNotNull(viewModel.uiState.value.error)
         assertErrorMessage(ErrorMessage(Res.string.opening_hours_no_open_day), error)
+        assertEquals(before, viewModel.uiState.value.copy(error = null))
         assertEquals(emptyList(), repository.saved)
     }
 
@@ -374,6 +397,24 @@ class OpeningHoursViewModelTest {
         assertFalse(viewModel.uiState.value.saved)
     }
 
+    // The week on its way does not have the change any more, and after saving the screen closes: the change would be
+    // lost without a message.
+    @Test
+    fun ignoresChangesWhileTheWeekIsBeingSent() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.hold()
+        viewModel.save()
+        val sending = viewModel.uiState.value
+
+        viewModel.setOpen(DayOfWeek.TUESDAY, open = true)
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
+        viewModel.setClosesAt(DayOfWeek.MONDAY, LocalTime(21, 0))
+
+        assertEquals(sending, viewModel.uiState.value)
+    }
+
     // The screen goes back to My offer on saved.
     @Test
     fun marksTheWeekAsSavedOnceTheApiStoredIt() = runTest {
@@ -394,14 +435,30 @@ class OpeningHoursViewModelTest {
         val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
         val viewModel = viewModelFor(repository)
         repository.saveResult = ApiResult.Failure(ApiError.Network)
-        val before = viewModel.uiState.value.days
+        val before = viewModel.uiState.value
 
         viewModel.save()
 
         assertErrorMessage(ErrorMessage(Res.string.error_network), assertNotNull(viewModel.uiState.value.error))
-        assertEquals(before, viewModel.uiState.value.days)
-        assertFalse(viewModel.uiState.value.sending)
-        assertFalse(viewModel.uiState.value.saved)
+        // Besides the message nothing is different: the same days, not loading, not sending and not saved.
+        assertEquals(before, viewModel.uiState.value.copy(error = null))
+    }
+
+    // Only a 401 asks for the login and sends again. Another refusal gives the same answer the second time.
+    @Test
+    fun sendsTheWeekOnceWhenTheServerRefusesIt() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.saveResult = ApiResult.Failure(ApiError.Http(422, "Refused", field = "closesAt"))
+        val before = viewModel.uiState.value
+
+        viewModel.save()
+
+        assertEquals(1, repository.saved.size)
+        assertFalse(viewModel.loginRequired.value)
+        assertEquals(Res.string.error_rule_field, viewModel.uiState.value.error?.text)
+        assertEquals(before, viewModel.uiState.value.copy(error = null))
     }
 
     // The message of the failed try must not stop the next one.
@@ -499,6 +556,25 @@ class OpeningHoursViewModelTest {
         assertTrue(viewModel.uiState.value.saved)
     }
 
+    // Lazily, not WhileSubscribed: with WhileSubscribed(5_000) a login of over 5 seconds would fetch the week again,
+    // and that overwrites what the supplier has changed.
+    @Test
+    fun keepsTheChangesWhenTheLoginTakesLong() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = OpeningHoursViewModel(repository, sessionStore)
+        val screen = watch(viewModel)
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
+        val before = viewModel.uiState.value
+
+        screen.cancel()
+        advanceTimeBy(60_000)
+        watch(viewModel)
+
+        assertEquals(listOf(7L), repository.requested)
+        assertEquals(before, viewModel.uiState.value)
+    }
+
     // Decision Eva, 26 Dec: a message, so the supplier knows that the week was not saved.
     @Test
     fun keepsTheFormWhenComingBackFromTheLoginWithoutLogin() = runTest {
@@ -536,7 +612,7 @@ class OpeningHoursViewModelTest {
     }
 
     // The week on the screen is the one of supplier 7. With the id of the new session it would replace the week of
-    // supplier 8; now the server refuses it.
+    // supplier 8; now the server refuses it, and the message says why.
     @Test
     fun savesForTheLoadedSupplierAfterALoginAsAnotherOne() = runTest {
         logInAsSupplier()
@@ -546,9 +622,14 @@ class OpeningHoursViewModelTest {
         viewModel.save()
         viewModel.loginHandled()
 
+        repository.beforeSaveAnswer = {}
+        repository.saveResult = ApiResult.Failure(ApiError.Http(403, "Not your opening hours"))
         sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 8))
 
         assertEquals(listOf(7L, 7L), repository.savedFor)
+        val error = assertNotNull(viewModel.uiState.value.error)
+        assertErrorMessage(ErrorMessage(Res.string.opening_hours_other_account), error)
+        assertFalse(viewModel.uiState.value.sending)
     }
 
     // The screen calls onShown() each time it is shown, so also when nobody has been to the login.

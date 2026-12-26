@@ -69,10 +69,11 @@
     <string name="product_detail_reserved">Reserved</string>
     <string name="product_detail_reserved_price">Your price: %1$s</string>
     <string name="product_detail_pickup_before">Collect before %1$s</string>
-    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other two above the save button. -->
+    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>
     <string name="opening_hours_wrong_times">The times of at least one day are not right.</string>
+    <string name="opening_hours_other_account">These opening hours belong to a different account.</string>
     <!-- The title in the top bar, and the button in My offer that opens the form. -->
     <string name="opening_hours_title">Opening hours</string>
     <!-- Shown for a few seconds at the bottom of My offer, after saving. -->

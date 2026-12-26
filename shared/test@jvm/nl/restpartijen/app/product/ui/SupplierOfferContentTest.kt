@@ -2,6 +2,7 @@ package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +25,7 @@ import shared.generated.resources.supplier_offer_status_reserved
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * UI tests of [SupplierOfferContent] (US-03, FTD §5.2), drawn headless on the JVM (#186). The content is stateless,
@@ -186,12 +188,16 @@ class SupplierOfferContentTest {
         var opened = 0
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
         showContent(offer, onOpeningHoursClick = { opened++ })
+        val button = onNodeWithText(getString(Res.string.opening_hours_title))
 
         // Act
-        onNodeWithText(getString(Res.string.opening_hours_title)).performClick()
+        button.performClick()
 
-        // Assert
+        // Assert: above the first card, so the supplier does not have to scroll past the whole offer.
         assertEquals(1, opened)
+        val buttonBottom = button.getUnclippedBoundsInRoot().bottom
+        val cardTop = onNodeWithText(supplierProduct().name).getUnclippedBoundsInRoot().top
+        assertTrue(buttonBottom <= cardTop, "the button ends at $buttonBottom, the first card starts at $cardTop")
     }
 
     // A new supplier has no batches yet, and fills in the opening hours before placing the first one.

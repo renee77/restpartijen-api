@@ -47,7 +47,6 @@ import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.RegisterScreen
-import nl.restpartijen.core.Role
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource

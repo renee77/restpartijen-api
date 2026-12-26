@@ -29,6 +29,27 @@ class SavedEffectTest {
         assertEquals(1, leaves)
     }
 
+    // Compose can draw the screen again before it is gone. That must not go back twice.
+    @Test
+    fun leavesTheScreenOnceWhenItIsDrawnAgain() = runComposeUiTest {
+        // Arrange
+        var leaves = 0
+        var amount by mutableStateOf(1)
+        setContent {
+            // Read here and not in the lambda, so a new amount draws SavedEffect again.
+            val currentAmount = amount
+            SavedEffect(saved = true, onSaved = { leaves += currentAmount })
+        }
+        waitForIdle()
+
+        // Act
+        amount = 10
+        waitForIdle()
+
+        // Assert
+        assertEquals(1, leaves)
+    }
+
     // The save can finish under the login screen: this screen then comes back while the week is already saved.
     @Test
     fun leavesTheScreenWhenTheWeekWasAlreadySavedWhenShown() = runComposeUiTest {

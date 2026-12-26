@@ -11,9 +11,10 @@ import androidx.compose.ui.text.style.TextAlign
 import nl.restpartijen.app.core.theme.Spacing
 
 /**
- * A short message at the bottom of the screen, such as after saving: dark green instead of the almost black default of
- * Material 3, with the text in the middle (decision Eva, 26 Dec). Only [AppNavigation] calls it, in the one `Scaffold`
- * that all screens share. It has no button, because no message needs one yet.
+ * A short message at the bottom of the screen, such as after saving: green instead of the almost black default of
+ * Material 3, with the text in the middle (decision Eva, 26 Dec). The green is `secondary`: dark in the light theme and
+ * light in the dark theme. Only [AppNavigation] calls it, in the one `Scaffold` that all screens share. It has no
+ * button, because no message needs one yet.
  */
 @Composable
 fun AppSnackbar(message: String) {

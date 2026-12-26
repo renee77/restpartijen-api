@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -157,6 +158,8 @@ fun OpeningHoursContent(
                         DayRow(
                             input = input,
                             languageTag = languageTag,
+                            // A change while the week is being sent would not be saved.
+                            enabled = !uiState.sending,
                             onOpenChanges = { open -> onOpenChanges(input.day, open) },
                             onOpensAtChanges = { time -> onOpensAtChanges(input.day, time) },
                             onClosesAtChanges = { time -> onClosesAtChanges(input.day, time) },
@@ -197,6 +200,7 @@ fun OpeningHoursContent(
  * stands at the bottom.
  *
  * @param languageTag the language of the device, for the notation of the times
+ * @param enabled false turns the switch and the times grey and makes them ignore taps
  * @param onOpenChanges called with the new position of the switch: true for open
  * @param onOpensAtChanges called with the new opening time
  * @param onClosesAtChanges called with the new closing time
@@ -205,6 +209,7 @@ fun OpeningHoursContent(
 private fun DayRow(
     input: DayInput,
     languageTag: String,
+    enabled: Boolean,
     onOpenChanges: (Boolean) -> Unit,
     onOpensAtChanges: (LocalTime) -> Unit,
     onClosesAtChanges: (LocalTime) -> Unit,
@@ -219,6 +224,7 @@ private fun DayRow(
                 .fillMaxWidth()
                 .toggleable(
                     value = input.open,
+                    enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onOpenChanges,
                 )
@@ -228,7 +234,7 @@ private fun DayRow(
             // Takes the width that the switch leaves over, so the switch stands at the end of the row.
             Text(text = dayName, modifier = Modifier.weight(1f))
 
-            Switch(checked = input.open, onCheckedChange = null)
+            Switch(checked = input.open, onCheckedChange = null, enabled = enabled)
         }
 
         // Below the name and not next to it, so the times still fit with a large font.
@@ -241,6 +247,7 @@ private fun DayRow(
                     title = stringResource(Res.string.opening_hours_opens_at, dayName),
                     time = input.opensAt,
                     languageTag = languageTag,
+                    enabled = enabled,
                     onTimeChanges = onOpensAtChanges,
                 )
                 Text(text = "–")
@@ -248,6 +255,7 @@ private fun DayRow(
                     title = stringResource(Res.string.opening_hours_closes_at, dayName),
                     time = input.closesAt,
                     languageTag = languageTag,
+                    enabled = enabled,
                     onTimeChanges = onClosesAtChanges,
                 )
             } else {
@@ -269,17 +277,28 @@ private fun DayRow(
  * One time in the row of a day; a tap opens the dialog to change it. Each button remembers for itself whether its
  * dialog is open, so the row does not have to know which of its two times is being changed.
  *
- * @param title the title of the dialog
+ * @param title the title of the dialog. A screen reader also reads it with the button, because a time alone does not
+ * say of which day it is, or whether the day opens or closes then
  * @param onTimeChanges called with the new time after OK; not called after cancel
  */
 @Composable
-private fun TimeButton(title: String, time: LocalTime, languageTag: String, onTimeChanges: (LocalTime) -> Unit) {
+private fun TimeButton(
+    title: String,
+    time: LocalTime,
+    languageTag: String,
+    enabled: Boolean,
+    onTimeChanges: (LocalTime) -> Unit,
+) {
     // Saveable, so the dialog stays open when the phone is turned.
     var choosing by rememberSaveable { mutableStateOf(false) }
 
+    val timeText = formatTime(time, languageTag)
+
     SecondaryButton(
-        text = formatTime(time, languageTag),
+        text = timeText,
         onClick = { choosing = true },
+        modifier = Modifier.semantics { contentDescription = "$title $timeText" },
+        enabled = enabled,
         trailingIcon = Res.drawable.arrow_drop_down,
     )
 

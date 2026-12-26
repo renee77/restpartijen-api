@@ -16,7 +16,8 @@ private val DEFAULT_CLOSES_AT = LocalTime(18, 0)
  *
  * @property days the seven days of the form, from Monday to Sunday; empty as long as the week has not been fetched
  * @property loading true while the week is being fetched. True from the start, so the screen never opens empty
- * @property sending true while the week is being sent, so the button is off and no second request goes out
+ * @property sending true while the week is being sent, so the whole form is off: no second request goes out, and the
+ *   supplier cannot make a change that is not sent
  * @property error a message that is not about one day; null when there is none. Without [days] fetching the week failed
  *   and there is only this message; with [days] it stands above the save button, such as no network or no open day
  * @property canRetry whether fetching the week again can help after it failed. Not for a failed save: there the save
