@@ -70,6 +70,8 @@
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the second above the week. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>
+    <!-- In the row of a day of the week, so it is about every Tuesday and not only today. -->
+    <string name="opening_hours_closed">Closed</string>
     <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>

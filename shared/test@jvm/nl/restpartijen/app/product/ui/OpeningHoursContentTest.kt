@@ -2,13 +2,19 @@ package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.ui.formatTime
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
 import shared.generated.resources.common_retry
@@ -21,7 +27,10 @@ import shared.generated.resources.day_tuesday
 import shared.generated.resources.day_wednesday
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_network
+import shared.generated.resources.opening_hours_closed
+import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -127,6 +136,91 @@ class OpeningHoursContentTest {
         assertTrue(messageBottom <= mondayTop, "message ends at $messageBottom, Monday starts at $mondayTop")
     }
 
+    @Test
+    fun anOpenDayShowsItsTimes() = runComposeUiTest {
+        // Arrange: how a time is written is tested in TimeFormatTest. Each time is a text of its own.
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val closed = getString(Res.string.opening_hours_closed)
+        val monday = DayInput(DayOfWeek.MONDAY, open = true, opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15))
+
+        // Act
+        showContent(OpeningHoursUiState(days = listOf(monday), loading = false))
+
+        // Assert
+        onNodeWithText(formatTime(LocalTime(8, 30), languageTag)).assertExists()
+        onNodeWithText(formatTime(LocalTime(17, 15), languageTag)).assertExists()
+        onNodeWithText(closed).assertDoesNotExist()
+    }
+
+    @Test
+    fun aClosedDayShowsClosedAndNoTimes() = runComposeUiTest {
+        // Arrange: a closed day keeps its times in the state, but the screen must not show them.
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val closed = getString(Res.string.opening_hours_closed)
+        val monday = DayInput(DayOfWeek.MONDAY, open = false, opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15))
+
+        // Act
+        showContent(OpeningHoursUiState(days = listOf(monday), loading = false))
+
+        // Assert
+        onNodeWithText(closed).assertExists()
+        onNodeWithText(formatTime(LocalTime(8, 30), languageTag)).assertDoesNotExist()
+        onNodeWithText(formatTime(LocalTime(17, 15), languageTag)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSwitchShowsWhetherADayIsOpen() = runComposeUiTest {
+        // Arrange
+        val monday = getString(Res.string.day_monday)
+        val tuesday = getString(Res.string.day_tuesday)
+        val days = listOf(DayInput(DayOfWeek.MONDAY, open = true), DayInput(DayOfWeek.TUESDAY, open = false))
+
+        // Act
+        showContent(OpeningHoursUiState(days = days, loading = false))
+
+        // Assert
+        onSwitchOf(monday).assertIsOn()
+        onSwitchOf(tuesday).assertIsOff()
+    }
+
+    @Test
+    fun tappingTheSwitchPassesOnTheDayAndTheNewValue() = runComposeUiTest {
+        // Arrange: Monday is open, Tuesday is closed.
+        val changes = mutableListOf<Pair<DayOfWeek, Boolean>>()
+        val days = listOf(DayInput(DayOfWeek.MONDAY, open = true), DayInput(DayOfWeek.TUESDAY, open = false))
+        showContent(
+            OpeningHoursUiState(days = days, loading = false),
+            onOpenChanges = { day, open -> changes += day to open },
+        )
+
+        // Act
+        onSwitchOf(getString(Res.string.day_monday)).performClick()
+        onSwitchOf(getString(Res.string.day_tuesday)).performClick()
+
+        // Assert
+        assertEquals(listOf(DayOfWeek.MONDAY to false, DayOfWeek.TUESDAY to true), changes)
+    }
+
+    @Test
+    fun aMessageAboutADayStandsBelowThatDay() = runComposeUiTest {
+        // Arrange
+        val message = getString(Res.string.opening_hours_closes_too_early)
+        val days = listOf(
+            DayInput(DayOfWeek.MONDAY, open = true, error = Res.string.opening_hours_closes_too_early),
+            DayInput(DayOfWeek.TUESDAY),
+        )
+
+        // Act
+        showContent(OpeningHoursUiState(days = days, loading = false))
+
+        // Assert: between Monday and Tuesday, so it is clear which day it is about.
+        val messageBounds = onNodeWithText(message).getUnclippedBoundsInRoot()
+        val mondayBottom = onNodeWithText(getString(Res.string.day_monday)).getUnclippedBoundsInRoot().bottom
+        val tuesdayTop = onNodeWithText(getString(Res.string.day_tuesday)).getUnclippedBoundsInRoot().top
+        assertTrue(mondayBottom <= messageBounds.top, "Monday ends at $mondayBottom, message is at $messageBounds")
+        assertTrue(messageBounds.bottom <= tuesdayTop, "message is at $messageBounds, Tuesday starts at $tuesdayTop")
+    }
+
     /** Fetching the week failed: there are no days, only a message, and trying again can help. */
     private fun failedFetch() = OpeningHoursUiState(
         loading = false,
@@ -136,7 +230,14 @@ class OpeningHoursContentTest {
 
     private fun closedWeek() = DayOfWeek.entries.map { DayInput(day = it) }
 
-    private fun ComposeUiTest.showContent(uiState: OpeningHoursUiState, onRetry: () -> Unit = {}) = setContent {
-        OpeningHoursContent(uiState = uiState, onRetry = onRetry)
+    /** The switch of [day]. The name belongs to the switch, so TalkBack reads "Monday" with it, not just "on". */
+    private fun ComposeUiTest.onSwitchOf(day: String) = onNode(isToggleable() and hasText(day))
+
+    private fun ComposeUiTest.showContent(
+        uiState: OpeningHoursUiState,
+        onRetry: () -> Unit = {},
+        onOpenChanges: (DayOfWeek, Boolean) -> Unit = { _, _ -> },
+    ) = setContent {
+        OpeningHoursContent(uiState = uiState, onRetry = onRetry, onOpenChanges = onOpenChanges)
     }
 }
