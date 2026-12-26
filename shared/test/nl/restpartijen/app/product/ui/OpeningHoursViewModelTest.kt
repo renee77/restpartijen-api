@@ -457,7 +457,8 @@ class OpeningHoursViewModelTest {
 
         assertEquals(1, repository.saved.size)
         assertFalse(viewModel.loginRequired.value)
-        assertEquals(Res.string.error_rule_field, viewModel.uiState.value.error?.text)
+        val error = assertNotNull(viewModel.uiState.value.error)
+        assertErrorMessage(ErrorMessage(Res.string.error_rule_field, field = "closesAt"), error)
         assertEquals(before, viewModel.uiState.value.copy(error = null))
     }
 
@@ -612,7 +613,7 @@ class OpeningHoursViewModelTest {
     }
 
     // The week on the screen is the one of supplier 7. With the id of the new session it would replace the week of
-    // supplier 8; now the server refuses it, and the message says why.
+    // supplier 8; now the server refuses it.
     @Test
     fun savesForTheLoadedSupplierAfterALoginAsAnotherOne() = runTest {
         logInAsSupplier()
@@ -622,11 +623,21 @@ class OpeningHoursViewModelTest {
         viewModel.save()
         viewModel.loginHandled()
 
-        repository.beforeSaveAnswer = {}
-        repository.saveResult = ApiResult.Failure(ApiError.Http(403, "Not your opening hours"))
         sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 8))
 
         assertEquals(listOf(7L, 7L), repository.savedFor)
+    }
+
+    // The general text of a 403 asks for a different kind of account, but here only the account is another one.
+    @Test
+    fun saysThatTheWeekBelongsToAnotherAccountAfterA403() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.saveResult = ApiResult.Failure(ApiError.Http(403, "Not your opening hours"))
+
+        viewModel.save()
+
         val error = assertNotNull(viewModel.uiState.value.error)
         assertErrorMessage(ErrorMessage(Res.string.opening_hours_other_account), error)
         assertFalse(viewModel.uiState.value.sending)

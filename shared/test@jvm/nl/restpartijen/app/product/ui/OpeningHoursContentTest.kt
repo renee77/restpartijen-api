@@ -14,12 +14,12 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -231,9 +231,11 @@ class OpeningHoursContentTest {
         // Act
         showContent(openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)))
 
-        // Assert
-        onNodeWithContentDescription("$opensAt ${formatTime(LocalTime(8, 30), languageTag)}").assertHasClickAction()
-        onNodeWithContentDescription("$closesAt ${formatTime(LocalTime(17, 15), languageTag)}").assertHasClickAction()
+        // Assert: the time is not in the description too, because TalkBack reads the text of the button after it.
+        val opensAtTime = hasText(formatTime(LocalTime(8, 30), languageTag))
+        val closesAtTime = hasText(formatTime(LocalTime(17, 15), languageTag))
+        onNode(hasContentDescription(opensAt) and opensAtTime).assertHasClickAction()
+        onNode(hasContentDescription(closesAt) and closesAtTime).assertHasClickAction()
     }
 
     @Test

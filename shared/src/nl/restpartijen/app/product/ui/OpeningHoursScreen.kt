@@ -292,12 +292,11 @@ private fun TimeButton(
     // Saveable, so the dialog stays open when the phone is turned.
     var choosing by rememberSaveable { mutableStateOf(false) }
 
-    val timeText = formatTime(time, languageTag)
-
     SecondaryButton(
-        text = timeText,
+        text = formatTime(time, languageTag),
         onClick = { choosing = true },
-        modifier = Modifier.semantics { contentDescription = "$title $timeText" },
+        // Without the time: TalkBack reads the text of the button after this.
+        modifier = Modifier.semantics { contentDescription = title },
         enabled = enabled,
         trailingIcon = Res.drawable.arrow_drop_down,
     )

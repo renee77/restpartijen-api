@@ -245,14 +245,21 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
     /**
      * Switches [day] to open or closed in the form. Only the form changes: the API gets the week in one go once the
-     * supplier saves. The times of the day stay, so switching off by accident costs nothing.
+     * supplier saves. The times of the day stay, so switching off by accident costs nothing. Does
+     * nothing while the week is being sent.
      */
     fun setOpen(day: DayOfWeek, open: Boolean) = changeDay(day) { it.copy(open = open) }
 
-    /** Changes the opening time of [day] in the form; the API gets it once the supplier saves. */
+    /**
+     * Changes the opening time of [day] in the form; the API gets it once the supplier saves. Does nothing while the
+     * week is being sent.
+     */
     fun setOpensAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(opensAt = time) }
 
-    /** Changes the closing time of [day] in the form; the API gets it once the supplier saves. */
+    /**
+     * Changes the closing time of [day] in the form; the API gets it once the supplier saves. Does nothing while the
+     * week is being sent.
+     */
     fun setClosesAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(closesAt = time) }
 
     // Replaces the row of one day by what [change] makes of it; the other six go along unchanged. The message of that
