@@ -1,7 +1,11 @@
 package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -10,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
@@ -17,6 +22,8 @@ import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.ui.formatTime
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
+import shared.generated.resources.common_cancel
+import shared.generated.resources.common_ok
 import shared.generated.resources.common_retry
 import shared.generated.resources.day_friday
 import shared.generated.resources.day_monday
@@ -28,8 +35,10 @@ import shared.generated.resources.day_wednesday
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_network
 import shared.generated.resources.opening_hours_closed
+import shared.generated.resources.opening_hours_closes_at
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import shared.generated.resources.opening_hours_opens_at
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -221,6 +230,82 @@ class OpeningHoursContentTest {
         assertTrue(messageBounds.bottom <= tuesdayTop, "message is at $messageBounds, Tuesday starts at $tuesdayTop")
     }
 
+    @Test
+    fun tappingATimeOpensTheDialogOfThatTime() = runComposeUiTest {
+        // Arrange
+        val monday = getString(Res.string.day_monday)
+        val opensAtTitle = getString(Res.string.opening_hours_opens_at, monday)
+        val closesAtTitle = getString(Res.string.opening_hours_closes_at, monday)
+        showContent(openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)))
+        onNodeWithText(closesAtTitle).assertDoesNotExist()
+
+        // Act
+        onTime(LocalTime(17, 15)).performClick()
+
+        // Assert: the title is the only thing that says which of the two times this is about.
+        onNodeWithText(closesAtTitle).assertExists()
+        onNodeWithText(opensAtTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun okPassesOnTheDayAndTheNewOpeningTime() = runComposeUiTest {
+        // Arrange: from 11 to 12, because a wheel with AM and PM would make that midnight.
+        val changes = mutableListOf<Pair<DayOfWeek, LocalTime>>()
+        showContent(
+            openMonday(opensAt = LocalTime(11, 30), closesAt = LocalTime(17, 15)),
+            onOpensAtChanges = { day, time -> changes += day to time },
+        )
+        val ok = getString(Res.string.common_ok)
+        onTime(LocalTime(11, 30)).performClick()
+
+        // Act
+        onWheel(HOURS).scrollToNext()
+        onWheel(MINUTES).scrollToNext()
+        onNodeWithText(ok).performClick()
+
+        // Assert: passed on once, and the dialog is gone.
+        assertEquals(listOf(DayOfWeek.MONDAY to LocalTime(12, 31)), changes)
+        onNodeWithText(ok).assertDoesNotExist()
+    }
+
+    @Test
+    fun okWithoutScrollingPassesOnTheClosingTimeAsItWas() = runComposeUiTest {
+        // Arrange
+        val changes = mutableListOf<Pair<DayOfWeek, LocalTime>>()
+        showContent(
+            openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)),
+            onClosesAtChanges = { day, time -> changes += day to time },
+        )
+        onTime(LocalTime(17, 15)).performClick()
+
+        // Act
+        onNodeWithText(getString(Res.string.common_ok)).performClick()
+
+        // Assert: the wheel started on the closing time, not on the opening time or the time of the phone.
+        assertEquals(listOf(DayOfWeek.MONDAY to LocalTime(17, 15)), changes)
+    }
+
+    @Test
+    fun cancelClosesTheDialogAndPassesOnNothing() = runComposeUiTest {
+        // Arrange
+        val changes = mutableListOf<LocalTime>()
+        showContent(
+            openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)),
+            onOpensAtChanges = { _, time -> changes += time },
+            onClosesAtChanges = { _, time -> changes += time },
+        )
+        val cancel = getString(Res.string.common_cancel)
+        onTime(LocalTime(8, 30)).performClick()
+
+        // Act: the wheel has moved, and still nothing may be passed on.
+        onWheel(HOURS).scrollToNext()
+        onNodeWithText(cancel).performClick()
+
+        // Assert
+        assertEquals(emptyList(), changes)
+        onNodeWithText(cancel).assertDoesNotExist()
+    }
+
     /** Fetching the week failed: there are no days, only a message, and trying again can help. */
     private fun failedFetch() = OpeningHoursUiState(
         loading = false,
@@ -230,6 +315,25 @@ class OpeningHoursContentTest {
 
     private fun closedWeek() = DayOfWeek.entries.map { DayInput(day = it) }
 
+    private fun openMonday(opensAt: LocalTime, closesAt: LocalTime) = OpeningHoursUiState(
+        days = listOf(DayInput(DayOfWeek.MONDAY, open = true, opensAt = opensAt, closesAt = closesAt)),
+        loading = false,
+    )
+
+    /** The button with [time], written the way the screen writes it. */
+    private fun ComposeUiTest.onTime(time: LocalTime) =
+        onNodeWithText(formatTime(time, Locale.getDefault().toLanguageTag()))
+
+    /** A wheel reports its position as a progress value; the hours come first and then the minutes. */
+    private fun ComposeUiTest.onWheel(index: Int) =
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))[index]
+
+    /** Moves the wheel one position on, in the way TalkBack does it. */
+    private fun SemanticsNodeInteraction.scrollToNext() {
+        val current = fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+        performSemanticsAction(SemanticsActions.SetProgress) { setProgress -> assertTrue(setProgress(current + 1)) }
+    }
+
     /** The switch of [day]. The name belongs to the switch, so TalkBack reads "Monday" with it, not just "on". */
     private fun ComposeUiTest.onSwitchOf(day: String) = onNode(isToggleable() and hasText(day))
 
@@ -237,7 +341,20 @@ class OpeningHoursContentTest {
         uiState: OpeningHoursUiState,
         onRetry: () -> Unit = {},
         onOpenChanges: (DayOfWeek, Boolean) -> Unit = { _, _ -> },
+        onOpensAtChanges: (DayOfWeek, LocalTime) -> Unit = { _, _ -> },
+        onClosesAtChanges: (DayOfWeek, LocalTime) -> Unit = { _, _ -> },
     ) = setContent {
-        OpeningHoursContent(uiState = uiState, onRetry = onRetry, onOpenChanges = onOpenChanges)
+        OpeningHoursContent(
+            uiState = uiState,
+            onRetry = onRetry,
+            onOpenChanges = onOpenChanges,
+            onOpensAtChanges = onOpensAtChanges,
+            onClosesAtChanges = onClosesAtChanges,
+        )
+    }
+
+    private companion object {
+        const val HOURS = 0
+        const val MINUTES = 1
     }
 }

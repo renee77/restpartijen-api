@@ -4,6 +4,7 @@
     <string name="common_retry">Opnieuw</string>
     <string name="common_back">Terug</string>
     <string name="common_cancel">Annuleren</string>
+    <string name="common_ok">OK</string>
     <string name="common_error">Er ging iets mis.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -72,6 +73,11 @@
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
     <!-- In de rij van een dag van de week, dus het gaat over elke dinsdag en niet alleen over vandaag. -->
     <string name="opening_hours_closed">Gesloten</string>
+    <!-- Boven de week. -->
+    <string name="opening_hours_instruction">Tik op een tijd om die aan te passen.</string>
+    <!-- De titel van de popup waarin je één tijd kiest; %1$s is de dag, zoals Maandag. -->
+    <string name="opening_hours_opens_at">%1$s open vanaf</string>
+    <string name="opening_hours_closes_at">%1$s open tot</string>
     <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
     <string name="day_monday">Maandag</string>
     <string name="day_tuesday">Dinsdag</string>

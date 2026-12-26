@@ -4,6 +4,7 @@
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
     <string name="common_error">Something went wrong.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -72,6 +73,11 @@
     <string name="opening_hours_no_open_day">Open at least one day.</string>
     <!-- In the row of a day of the week, so it is about every Tuesday and not only today. -->
     <string name="opening_hours_closed">Closed</string>
+    <!-- Above the week. -->
+    <string name="opening_hours_instruction">Tap a time to change it.</string>
+    <!-- The title of the dialog for one time; %1$s is the day, such as Monday. -->
+    <string name="opening_hours_opens_at">%1$s open from</string>
+    <string name="opening_hours_closes_at">%1$s open until</string>
     <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
