@@ -47,6 +47,34 @@ class RestpartijenColorsTest {
         assertBorderContrast(DarkColors)
     }
 
+    @Test
+    fun lightSchemeTextOnTheBarsAndScreensReachesTheContrastForNormalText() {
+        assertBarAndScreenTextContrast(LightColors)
+    }
+
+    @Test
+    fun darkSchemeTextOnTheBarsAndScreensReachesTheContrastForNormalText() {
+        assertBarAndScreenTextContrast(DarkColors)
+    }
+
+    // The default container of a filled Card. Only dark: the light scheme has 4.26:1 for this pair. That was already so
+    // before #205, and no screen draws it: the cards in the app use surface.
+    @Test
+    fun darkSchemePrimaryOnAFilledCardReachesTheContrastForNormalText() {
+        val ratio = contrast(DarkColors.primary, DarkColors.surfaceContainerHighest)
+        assertTrue(ratio >= 4.5, "primary on surfaceContainerHighest has contrast $ratio, needs at least 4.5")
+    }
+
+    @Test
+    fun lightSchemeKeepsColoursApartThatCarryAMeaning() {
+        assertDistinctColours(LightColors)
+    }
+
+    @Test
+    fun darkSchemeKeepsColoursApartThatCarryAMeaning() {
+        assertDistinctColours(DarkColors)
+    }
+
     // Roles that Material 3 components read besides the 12 from Lonneke's input, for example the selected
     // filter chip and the navigation indicator (secondaryContainer), the navigation bar (surfaceContainer),
     // cards (surfaceContainerLow and surfaceContainerHighest), text field borders and labels (outline,
@@ -108,6 +136,33 @@ class RestpartijenColorsTest {
     private fun assertBorderContrast(scheme: ColorScheme) {
         val ratio = contrast(scheme.outline, scheme.surface)
         assertTrue(ratio >= 3.0, "outline on surface has contrast $ratio, needs at least 3.0")
+    }
+
+    // Pairs that the app draws besides the ones above: the tab bar and the theme menu (surfaceContainer), and coloured
+    // text on a field or straight on the screen (#205). Material 3 draws the label of the selected tab in secondary.
+    private fun assertBarAndScreenTextContrast(scheme: ColorScheme) {
+        val pairs =
+            mapOf(
+                "onSurfaceVariant on surfaceContainer" to (scheme.onSurfaceVariant to scheme.surfaceContainer),
+                "onSurface on surfaceContainer" to (scheme.onSurface to scheme.surfaceContainer),
+                "secondary on surfaceContainer" to (scheme.secondary to scheme.surfaceContainer),
+                "onSelectedTab on selectedTab" to (scheme.onSelectedTab to scheme.selectedTab),
+                "primary on surface" to (scheme.primary to scheme.surface),
+                "primary on background" to (scheme.primary to scheme.background),
+                "error on surface" to (scheme.error to scheme.surface),
+                "error on background" to (scheme.error to scheme.background),
+            )
+        pairs.forEach { (name, pair) ->
+            val ratio = contrast(pair.first, pair.second)
+            assertTrue(ratio >= 4.5, "$name has contrast $ratio, needs at least 4.5")
+        }
+    }
+
+    // The selected tab must stand out from the bar, and StatusLabel shows Available in secondaryContainer and Reserved
+    // in primary, so those two must not become the same colour.
+    private fun assertDistinctColours(scheme: ColorScheme) {
+        assertNotEquals(scheme.surfaceContainer, scheme.selectedTab, "The selected tab has the colour of the tab bar")
+        assertNotEquals(scheme.primary, scheme.secondaryContainer, "Available and Reserved have the same colour")
     }
 
     // The WCAG contrast ratio; luminance() is the relative luminance that WCAG uses.

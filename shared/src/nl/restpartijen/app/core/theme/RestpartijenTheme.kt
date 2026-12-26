@@ -2,6 +2,7 @@ package nl.restpartijen.app.core.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -9,6 +10,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,7 +21,7 @@ import shared.generated.resources.inter_regular
 import shared.generated.resources.montserrat_bold
 import shared.generated.resources.montserrat_regular
 
-// Colours from Lonneke's theme input (14 Nov); every pair reaches at least 4.5:1 contrast (WCAG 1.4.3).
+// The light scheme. Colours from Lonneke's theme input (14 Nov); every pair reaches at least 4.5:1 contrast (WCAG 1.4.3).
 // The other roles come from the Material Color Utilities (the algorithm behind the Material Theme Builder),
 // with Lonneke's primary, secondary and tertiary as source colours. Without them those roles keep the purple
 // Material 3 default, which components such as chips, the navigation bar and cards use. RestpartijenColorsTest
@@ -64,21 +66,24 @@ internal val LightColors =
         surfaceContainerHighest = Color(0xFFE1E4DA),
     )
 
-// Dark variants from the same input; every pair reaches at least 6.8:1.
+// The dark scheme the group chose from the mockups for US-15 ("C Grey green"): neutral grey surfaces, with the leaf
+// green of the logo for the main actions and a dark green tab bar. Text reaches at least 4.5:1, borders 3:1.
 internal val DarkColors =
     darkColorScheme(
-        primary = Color(0xFF8FC47A),
-        onPrimary = Color(0xFF172316),
-        secondary = Color(0xFFA7C98F),
-        onSecondary = Color(0xFF172316),
+        primary = Color(0xFF9BBE78),
+        onPrimary = Color(0xFF17200F),
+        secondary = Color(0xFFE3E3DD),
+        onSecondary = Color(0xFF17200F),
         tertiary = Color(0xFFF2A65A),
         onTertiary = Color(0xFF172316),
-        background = Color(0xFF121A14),
-        onBackground = Color(0xFFE8F3D3),
-        surface = Color(0xFF1D2A20),
-        onSurface = Color(0xFFE8F3D3),
-        error = Color(0xFFF28B82),
-        onError = Color(0xFF172316),
+        background = Color(0xFF2B2C2A),
+        onBackground = Color(0xFFE3E3DD),
+        surface = Color(0xFF3B3C39),
+        onSurface = Color(0xFFE3E3DD),
+        error = Color(0xFFF2B8B5),
+        onError = Color(0xFF17200F),
+        errorContainer = Color(0xFF5A2420),
+        onErrorContainer = Color(0xFFF9DEDC),
         // Generated from Lonneke's colours, like the light scheme.
         primaryContainer = Color(0xFF1A5207),
         onPrimaryContainer = Color(0xFFB4F498),
@@ -87,22 +92,34 @@ internal val DarkColors =
         onSecondaryContainer = Color(0xFFC4EDC3),
         tertiaryContainer = Color(0xFF713700),
         onTertiaryContainer = Color(0xFFFFDCC6),
-        errorContainer = Color(0xFF93000A),
-        onErrorContainer = Color(0xFFFFDAD6),
-        surfaceVariant = Color(0xFF43483F),
-        onSurfaceVariant = Color(0xFFC3C8BB),
-        inverseSurface = Color(0xFFE1E4DA),
-        inverseOnSurface = Color(0xFF2E312B),
-        outline = Color(0xFF8D9387),
-        outlineVariant = Color(0xFF43483F),
-        surfaceDim = Color(0xFF11140F),
-        surfaceBright = Color(0xFF373A33),
-        surfaceContainerLowest = Color(0xFF0C0F0A),
-        surfaceContainerLow = Color(0xFF191D17),
-        surfaceContainer = Color(0xFF1D211A),
-        surfaceContainerHigh = Color(0xFF272B25),
-        surfaceContainerHighest = Color(0xFF32362F),
+        // The tab bar and menus.
+        surfaceContainer = Color(0xFF34452A),
+        onSurfaceVariant = Color(0xFFC9D6BD),
+        outline = Color(0xFF9A9B95),
+        // Not in the mockup: greys around the background and the surface.
+        surfaceVariant = Color(0xFF4A4B47),
+        outlineVariant = Color(0xFF565752),
+        inverseSurface = Color(0xFFE3E3DD),
+        inverseOnSurface = Color(0xFF2B2C2A),
+        surfaceDim = Color(0xFF232422),
+        surfaceBright = Color(0xFF50514D),
+        surfaceContainerLowest = Color(0xFF1F201E),
+        surfaceContainerLow = Color(0xFF333432),
+        surfaceContainerHigh = Color(0xFF40413E),
+        surfaceContainerHighest = Color(0xFF444541),
     )
+
+// The selected tab in the tab bar. In dark it has the leaf green of the primary colour. Not by giving
+// secondaryContainer that colour: StatusLabel uses secondaryContainer next to primary, and both would look the same.
+internal val ColorScheme.selectedTab: Color
+    get() = if (isDarkScheme) primary else secondaryContainer
+
+/** The icon on [selectedTab]. */
+internal val ColorScheme.onSelectedTab: Color
+    get() = if (isDarkScheme) onPrimary else onSecondaryContainer
+
+private val ColorScheme.isDarkScheme: Boolean
+    get() = background.luminance() < 0.5f
 
 // 8 dp corners from Lonneke's input. Text fields use extraSmall, chips and menus small, cards medium.
 // Buttons ignore these (Material 3 makes them fully round), so PrimaryButton and SecondaryButton in core.ui set it.
@@ -150,7 +167,7 @@ private fun restpartijenTypography(): Typography {
 
 /**
  * The app's look: every screen takes its colours, fonts and shapes from here, never its own.
- * Follows the device's dark mode unless [darkTheme] is given, for example in a preview.
+ * Follows the dark mode of the device unless [darkTheme] is given: App() gives the choice of the user (US-15).
  */
 @Composable
 fun RestpartijenTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
