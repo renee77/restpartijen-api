@@ -164,8 +164,10 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
         val weekError = when {
             !isOpen -> ErrorMessage(Res.string.opening_hours_no_open_day)
+
             // The message at the day itself can be out of view, so the screen also says something at the save button.
             days.any { it.error != null } -> ErrorMessage(Res.string.opening_hours_wrong_times)
+
             else -> null
         }
         _uiState.value = _uiState.value.copy(days = days, error = weekError)
@@ -262,7 +264,6 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
     // The message for one day, or null when it is right. The times of a closed day do not go to the API, so they do not
     // count. Equal times are wrong too: the API wants closing after opening.
-    private fun checkTimes(input: DayInput): StringResource? {
-        return if (input.open && input.opensAt >= input.closesAt) Res.string.opening_hours_closes_too_early else null
-    }
+    private fun checkTimes(input: DayInput): StringResource? =
+        if (input.open && input.opensAt >= input.closesAt) Res.string.opening_hours_closes_too_early else null
 }

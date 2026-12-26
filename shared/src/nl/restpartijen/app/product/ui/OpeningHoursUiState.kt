@@ -18,7 +18,7 @@ private val DEFAULT_CLOSES_AT = LocalTime(18, 0)
  * @property loading true while the week is being fetched. True from the start, so the screen never opens empty
  * @property sending true while the week is being sent, so the button is off and no second request goes out
  * @property error a message that is not about one day; null when there is none. Without [days] fetching the week failed
- *   and there is only this message; with [days] it stands above the form, such as no network or no open day
+ *   and there is only this message; with [days] it stands above the save button, such as no network or no open day
  * @property canRetry whether fetching the week again can help after it failed. Not for a failed save: there the save
  *   button is the way to try again
  * @property saved true once the API has stored the week; the screen reacts by going back to My offer

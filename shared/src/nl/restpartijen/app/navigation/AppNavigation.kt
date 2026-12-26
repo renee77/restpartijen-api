@@ -7,12 +7,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,17 +27,20 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
+import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
+import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
@@ -42,10 +48,13 @@ import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.RegisterScreen
 import nl.restpartijen.core.Role
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import shared.generated.resources.Res
+import shared.generated.resources.opening_hours_saved
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -89,6 +98,11 @@ fun AppNavigation() {
     // session has been read there is nothing to hide yet.
     LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
 
+    // Here and not in a screen, so a short message stays when the screen that caused it closes. The scope is that of
+    // AppNavigation for the same reason: the scope of the screen stops with the screen.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
             TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
@@ -126,6 +140,18 @@ fun AppNavigation() {
             SupplierOfferScreen(
                 onLoginRequired = { navigator.navigate(LoginRoute) },
                 onProductClick = { navigator.navigate(SupplierProductDetailRoute(it)) },
+                onOpeningHoursClick = { navigator.navigate(OpeningHoursRoute) },
+            )
+        }
+
+        entry<OpeningHoursRoute> {
+            OpeningHoursScreen(
+                onSaved = {
+                    navigator.goBackFrom(OpeningHoursRoute)
+                    // In a coroutine, because showSnackbar waits until the message has gone.
+                    snackbarScope.launch { snackbarHostState.showSnackbar(getString(Res.string.opening_hours_saved)) }
+                },
+                onLoginRequired = { navigator.navigate(LoginRoute) },
             )
         }
 
@@ -171,6 +197,7 @@ fun AppNavigation() {
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         NavDisplay(
             // Discover below the current tab: back on the root of another tab ends on Discover.

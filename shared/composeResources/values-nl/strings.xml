@@ -73,6 +73,10 @@
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
     <string name="opening_hours_wrong_times">Bij minstens één dag kloppen de tijden niet.</string>
+    <!-- De titel in de bovenbalk, en de knop in Mijn aanbod die het formulier opent. -->
+    <string name="opening_hours_title">Openingstijden</string>
+    <!-- Staat na het opslaan een paar seconden onder in Mijn aanbod. -->
+    <string name="opening_hours_saved">De openingstijden zijn opgeslagen.</string>
     <!-- In de rij van een dag van de week, dus het gaat over elke dinsdag en niet alleen over vandaag. -->
     <string name="opening_hours_closed">Gesloten</string>
     <!-- Boven de week. -->

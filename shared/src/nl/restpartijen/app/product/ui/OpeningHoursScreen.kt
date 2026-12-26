@@ -20,8 +20,10 @@ import androidx.compose.material3.TimeScroll
 import androidx.compose.material3.Typography
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,8 +36,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
+import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
@@ -43,6 +47,7 @@ import nl.restpartijen.app.core.ui.PrimaryButton
 import nl.restpartijen.app.core.ui.SecondaryButton
 import nl.restpartijen.app.core.ui.formatTime
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
 import shared.generated.resources.arrow_drop_down
 import shared.generated.resources.common_cancel
@@ -53,6 +58,56 @@ import shared.generated.resources.opening_hours_closes_at
 import shared.generated.resources.opening_hours_instruction
 import shared.generated.resources.opening_hours_new_batches_only
 import shared.generated.resources.opening_hours_opens_at
+
+/**
+ * The form Openingstijden (US-10, #162): the supplier sees and changes the opening hours of the week. It knows no
+ * navigation; the caller decides where it goes after saving and where the login is. The title and the way back are in
+ * the top bar (#206).
+ *
+ * @param onSaved called once the API has stored the week; leaves this screen
+ * @param onLoginRequired opens the login screen
+ */
+@Composable
+fun OpeningHoursScreen(onSaved: () -> Unit, onLoginRequired: () -> Unit) {
+    val viewModel = koinViewModel<OpeningHoursViewModel>()
+
+    // Collects only while the screen is visible. The first collector of uiState also starts the fetch (Lazily).
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
+
+    // Steps 2 and 4 of K-A3 (#214): saving with an expired token opens the login, and coming back without a login
+    // turns the save button on again.
+    LoginRequiredEffect(
+        loginRequired = loginRequired,
+        onLoginRequired = onLoginRequired,
+        loginHandled = viewModel::loginHandled,
+        onShown = viewModel::onShown,
+    )
+
+    SavedEffect(saved = uiState.saved, onSaved = onSaved)
+
+    OpeningHoursContent(
+        uiState = uiState,
+        onRetry = viewModel::load,
+        onOpenChanges = viewModel::setOpen,
+        onOpensAtChanges = viewModel::setOpensAt,
+        onClosesAtChanges = viewModel::setClosesAt,
+        onSave = viewModel::save,
+    )
+}
+
+/**
+ * Calls [onSaved] once the week is saved. An effect and not a plain if, so a recomposition cannot leave the screen
+ * twice. A composable of its own, so a test can check it without the ViewModel.
+ */
+@Composable
+internal fun SavedEffect(saved: Boolean, onSaved: () -> Unit) {
+    // The effect keeps the lambda it started with; rememberUpdatedState gives it the newest onSaved.
+    val currentOnSaved by rememberUpdatedState(onSaved)
+    LaunchedEffect(saved) {
+        if (saved) currentOnSaved()
+    }
+}
 
 /**
  * Draws [uiState]; remembers nothing itself, so a test or preview can pass in any state (state hoisting).
@@ -250,12 +305,7 @@ private fun TimeButton(title: String, time: LocalTime, languageTag: String, onTi
  * @param onConfirm called with the chosen time
  */
 @Composable
-private fun ChangeTimeDialog(
-    title: String,
-    time: LocalTime,
-    onConfirm: (LocalTime) -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun ChangeTimeDialog(title: String, time: LocalTime, onConfirm: (LocalTime) -> Unit, onDismiss: () -> Unit) {
     val state = rememberTimePickerState(
         initialHour = time.hour,
         initialMinute = time.minute,

@@ -1,6 +1,7 @@
 package nl.restpartijen.app.product.ui
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,6 +15,7 @@ import shared.generated.resources.Res
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
+import shared.generated.resources.opening_hours_title
 import shared.generated.resources.supplier_offer_empty
 import shared.generated.resources.supplier_offer_pickup_window
 import shared.generated.resources.supplier_offer_quantity_price
@@ -37,7 +39,7 @@ class SupplierOfferContentTest {
     @Test
     fun loadingShowsAProgressIndicator() = runComposeUiTest {
         // Act
-        setContent { SupplierOfferContent(uiState = SupplierOfferUiState.Loading, onRetry = {}, onProductClick = {}) }
+        showContent(SupplierOfferUiState.Loading)
 
         // Assert: CircularProgressIndicator without a progress value reports itself as indeterminate.
         onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
@@ -49,13 +51,7 @@ class SupplierOfferContentTest {
         val emptyText = getString(Res.string.supplier_offer_empty)
 
         // Act
-        setContent {
-            SupplierOfferContent(
-                uiState = SupplierOfferUiState.ShowOffer(emptyList()),
-                onRetry = {},
-                onProductClick = {},
-            )
-        }
+        showContent(SupplierOfferUiState.ShowOffer(emptyList()))
 
         // Assert
         onNodeWithText(emptyText).assertExists()
@@ -75,7 +71,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
+        showContent(offer)
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -90,7 +86,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.LISTED)))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
+        showContent(offer)
 
         // Assert
         onNodeWithText(available).assertExists()
@@ -103,7 +99,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct(status = ProductStatus.RESERVED)))
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
+        showContent(offer)
 
         // Assert
         onNodeWithText(reserved).assertExists()
@@ -117,7 +113,7 @@ class SupplierOfferContentTest {
         )
 
         // Act
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = {}) }
+        showContent(offer)
 
         // Assert
         onNodeWithText("Goudse kaas").assertExists()
@@ -131,7 +127,7 @@ class SupplierOfferContentTest {
         val offer = SupplierOfferUiState.ShowOffer(
             listOf(supplierProduct(id = 1, name = "Goudse kaas"), supplierProduct(id = 2, name = "Brood")),
         )
-        setContent { SupplierOfferContent(uiState = offer, onRetry = {}, onProductClick = { opened = it }) }
+        showContent(offer, onProductClick = { opened = it })
 
         // Act
         onNodeWithText("Brood").performClick()
@@ -148,7 +144,7 @@ class SupplierOfferContentTest {
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
 
         // Act
-        setContent { SupplierOfferContent(uiState = error, onRetry = {}, onProductClick = {}) }
+        showContent(error)
 
         // Assert
         onNodeWithText(message).assertExists()
@@ -160,7 +156,7 @@ class SupplierOfferContentTest {
         // Arrange
         var retries = 0
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
-        setContent { SupplierOfferContent(uiState = error, onRetry = { retries++ }, onProductClick = {}) }
+        showContent(error, onRetry = { retries++ })
 
         // Act
         onNodeWithText(getString(Res.string.common_retry)).performClick()
@@ -177,10 +173,52 @@ class SupplierOfferContentTest {
         val error = SupplierOfferUiState.Error(ErrorMessage(Res.string.error_forbidden), canRetry = false)
 
         // Act
-        setContent { SupplierOfferContent(uiState = error, onRetry = {}, onProductClick = {}) }
+        showContent(error)
 
         // Assert
         onNodeWithText(message).assertExists()
         onNodeWithText(retry).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingOpeningHoursAboveTheOfferOpensThem() = runComposeUiTest {
+        // Arrange
+        var opened = 0
+        val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
+        showContent(offer, onOpeningHoursClick = { opened++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.opening_hours_title)).performClick()
+
+        // Assert
+        assertEquals(1, opened)
+    }
+
+    // A new supplier has no batches yet, and fills in the opening hours before placing the first one.
+    @Test
+    fun anEmptyOfferAlsoOpensTheOpeningHours() = runComposeUiTest {
+        // Arrange
+        var opened = 0
+        showContent(SupplierOfferUiState.ShowOffer(emptyList()), onOpeningHoursClick = { opened++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.opening_hours_title)).performClick()
+
+        // Assert
+        assertEquals(1, opened)
+    }
+
+    private fun ComposeUiTest.showContent(
+        uiState: SupplierOfferUiState,
+        onRetry: () -> Unit = {},
+        onProductClick: (Long) -> Unit = {},
+        onOpeningHoursClick: () -> Unit = {},
+    ) = setContent {
+        SupplierOfferContent(
+            uiState = uiState,
+            onRetry = onRetry,
+            onProductClick = onProductClick,
+            onOpeningHoursClick = onOpeningHoursClick,
+        )
     }
 }

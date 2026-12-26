@@ -23,12 +23,14 @@ import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
+import nl.restpartijen.app.core.ui.SecondaryButton
 import nl.restpartijen.app.core.ui.formatPickupWindow
 import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.app.product.data.SupplierProduct
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
+import shared.generated.resources.opening_hours_title
 import shared.generated.resources.supplier_offer_empty
 import shared.generated.resources.supplier_offer_pickup_window
 import shared.generated.resources.supplier_offer_quantity_price
@@ -39,14 +41,15 @@ import shared.generated.resources.supplier_offer_quantity_price
  * (A-33); without a session the screen asks for a login and loads the offer after it (O-19, K-A3). The ViewModel
  * loads the offer as soon as the screen opens.
  *
- * Adding a product (#158) and the opening hours (US-10) get their own buttons once those screens exist; editing and
- * deleting go to the detail screen.
+ * The opening hours (US-10) have their own button here. Adding a product (#158) gets one once that screen exists;
+ * editing and deleting go to the detail screen.
  *
  * @param onLoginRequired opens the login screen; the navigation decides where that is
  * @param onProductClick opens the detail screen of the product with this id
+ * @param onOpeningHoursClick opens the form with the opening hours
  */
 @Composable
-fun SupplierOfferScreen(onLoginRequired: () -> Unit, onProductClick: (Long) -> Unit) {
+fun SupplierOfferScreen(onLoginRequired: () -> Unit, onProductClick: (Long) -> Unit, onOpeningHoursClick: () -> Unit) {
     val viewModel = koinViewModel<SupplierOfferViewModel>()
     // Collects only while the screen is visible, so a hidden screen does not redraw. The ViewModel's state keeps
     // following the session meanwhile (SharingStarted.Lazily), so the offer belongs to the current account when the
@@ -67,6 +70,7 @@ fun SupplierOfferScreen(onLoginRequired: () -> Unit, onProductClick: (Long) -> U
         uiState = uiState,
         onRetry = viewModel::load,
         onProductClick = onProductClick,
+        onOpeningHoursClick = onOpeningHoursClick,
     )
 }
 
@@ -75,9 +79,15 @@ fun SupplierOfferScreen(onLoginRequired: () -> Unit, onProductClick: (Long) -> U
  *
  * @param onRetry loads the offer again; only offered when the error allows it ([SupplierOfferUiState.Error.canRetry])
  * @param onProductClick called with the id of the product whose card is tapped
+ * @param onOpeningHoursClick called when the button above the offer is tapped
  */
 @Composable
-fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit, onProductClick: (Long) -> Unit) {
+fun SupplierOfferContent(
+    uiState: SupplierOfferUiState,
+    onRetry: () -> Unit,
+    onProductClick: (Long) -> Unit,
+    onOpeningHoursClick: () -> Unit,
+) {
     // Price and pickup window follow the language of the device, like the texts from strings.xml. LocalLocale is
     // state, so a change of language while the screen is open redraws them (Locale.current is deprecated for not
     // noticing that since Compose 1.13).
@@ -95,17 +105,24 @@ fun SupplierOfferContent(uiState: SupplierOfferUiState, onRetry: () -> Unit, onP
                     modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
                 )
 
-                // An empty offer is a normal answer of the API, not an error, so it gets its own text.
-                is SupplierOfferUiState.ShowOffer -> if (uiState.products.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.supplier_offer_empty),
-                        modifier = Modifier.padding(Spacing.medium),
-                    )
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(Spacing.medium),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
+                is SupplierOfferUiState.ShowOffer -> LazyColumn(
+                    contentPadding = PaddingValues(Spacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                ) {
+                    // Also above an empty offer, because the opening hours come before the first batch. In the list, so
+                    // it scrolls along and leaves the whole screen to the offer.
+                    item {
+                        SecondaryButton(
+                            text = stringResource(Res.string.opening_hours_title),
+                            onClick = onOpeningHoursClick,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    // An empty offer is a normal answer of the API, not an error, so it gets its own text.
+                    if (uiState.products.isEmpty()) {
+                        item { Text(text = stringResource(Res.string.supplier_offer_empty)) }
+                    } else {
                         // The id as key, so each card keeps its own state when a batch is added or deleted later.
                         items(uiState.products, key = { it.id }) { product ->
                             SupplierProductCard(
