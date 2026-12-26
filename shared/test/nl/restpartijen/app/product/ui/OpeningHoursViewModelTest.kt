@@ -22,6 +22,7 @@ import nl.restpartijen.app.product.data.OpeningHoursRepository
 import nl.restpartijen.core.Role
 import shared.generated.resources.Res
 import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import shared.generated.resources.opening_hours_closes_too_early
@@ -58,6 +59,17 @@ class OpeningHoursViewModelTest {
 
     // A logged-in supplier with id 7 (K-A4: the ViewModel reads the supplierId from the session).
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
+
+    // The plugin clears the session before the 401 reaches the ViewModel (A-30).
+    private fun FakeOpeningHoursRepository.expireTheTokenOnSave() {
+        saveResult = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        beforeSaveAnswer = { sessionStore.clear() }
+    }
+
+    private fun FakeOpeningHoursRepository.saveNormally() {
+        saveResult = ApiResult.Success(Unit)
+        beforeSaveAnswer = {}
+    }
 
     // uiState only starts with a collector, as on the screen; an empty one in backgroundScope stands in for the screen
     // and stops when the test ends ("Testing Kotlin flows on Android", Android Developers).
@@ -407,6 +419,134 @@ class OpeningHoursViewModelTest {
 
         assertEquals(1, repository.saved.size)
     }
+
+    // Route A: the screen opens without a session. There is no supplierId then (K-A4), so the login comes first (K-A3).
+    @Test
+    fun asksForLoginWithoutASession() = runTest {
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+
+        val viewModel = viewModelFor(repository)
+        assertTrue(viewModel.loginRequired.value)
+        assertEquals(emptyList(), repository.requested)
+
+        // Otherwise the screen would open the login again every time it sees the state (§8.5).
+        viewModel.loginHandled()
+        assertFalse(viewModel.loginRequired.value)
+    }
+
+    @Test
+    fun loadsTheWeekAfterLogin() = runTest {
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.loginHandled()
+
+        logInAsSupplier()
+
+        assertEquals(listOf(7L), repository.requested)
+        assertEquals(DayOfWeek.entries, viewModel.uiState.value.days.map { it.day })
+    }
+
+    // "Opnieuw" is the way back to the login.
+    @Test
+    fun showsTheLoginTextWithRetryWhenComingBackWithoutLogin() = runTest {
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+
+        val state = viewModel.uiState.value
+        assertLoadFailed(ErrorMessage(Res.string.error_login_required), canRetry = true, actual = state)
+        viewModel.load()
+        assertTrue(viewModel.loginRequired.value)
+    }
+
+    // Route B: the token expired while the supplier filled in the form. After the login the same week goes out again;
+    // loading it again would overwrite the form.
+    @Test
+    fun savesTheSameWeekAfterLogin() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
+        repository.expireTheTokenOnSave()
+
+        viewModel.save()
+        assertTrue(viewModel.loginRequired.value)
+        // The save is not finished yet, so the button stays off.
+        assertTrue(viewModel.uiState.value.sending)
+
+        viewModel.loginHandled()
+        repository.saveNormally()
+        logInAsSupplier()
+
+        val changed = listOf(monday.copy(opensAt = LocalTime(10, 0)))
+        assertEquals(listOf(changed, changed), repository.saved)
+        assertEquals(listOf(7L), repository.requested)
+        assertTrue(viewModel.uiState.value.saved)
+    }
+
+    // Decision Eva, 26 Dec: a message, so the supplier knows that the week was not saved.
+    @Test
+    fun keepsTheFormWhenComingBackFromTheLoginWithoutLogin() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
+        val before = viewModel.uiState.value.days
+        repository.expireTheTokenOnSave()
+        viewModel.save()
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+
+        assertErrorMessage(ErrorMessage(Res.string.error_login_required), assertNotNull(viewModel.uiState.value.error))
+        assertEquals(before, viewModel.uiState.value.days)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // The session stays, so the 401 belonged to an older token. LoginRetry tries once more by itself; a second 401
+    // shows the message instead of trying forever.
+    @Test
+    fun showsTheLoginTextAfterASecond401() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.saveResult = ApiResult.Failure(ApiError.Http(401, "Token refused"))
+
+        viewModel.save()
+
+        assertEquals(2, repository.saved.size)
+        assertFalse(viewModel.loginRequired.value)
+        assertErrorMessage(ErrorMessage(Res.string.error_login_required), assertNotNull(viewModel.uiState.value.error))
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // The week on the screen is the one of supplier 7. With the id of the new session it would replace the week of
+    // supplier 8; now the server refuses it.
+    @Test
+    fun savesForTheLoadedSupplierAfterALoginAsAnotherOne() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.expireTheTokenOnSave()
+        viewModel.save()
+        viewModel.loginHandled()
+
+        sessionStore.save(Session("other-token", Role.SUPPLIER, supplierId = 8))
+
+        assertEquals(listOf(7L, 7L), repository.savedFor)
+    }
+
+    // The screen calls onShown() each time it is shown, so also when nobody has been to the login.
+    @Test
+    fun showsNoMessageWhenTheScreenIsShownWithoutALogin() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+
+        viewModel.onShown()
+
+        assertNull(viewModel.uiState.value.error)
+    }
 }
 
 // Gives [result] for a fetched week and [saveResult] for a saved one, and remembers what was asked and for whom. After
@@ -416,6 +556,9 @@ private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours
     val saved = mutableListOf<List<OpeningHours>>()
     val savedFor = mutableListOf<Long>()
     var saveResult: ApiResult<Unit> = ApiResult.Success(Unit)
+
+    // Runs just before the answer to a save, such as clearing the session the way the plugin does on a 401 (A-30).
+    var beforeSaveAnswer: suspend () -> Unit = {}
     private var gate: CompletableDeferred<Unit>? = null
 
     fun hold() {
@@ -436,6 +579,7 @@ private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours
         saved.add(week)
         savedFor.add(supplierId)
         gate?.await()
+        beforeSaveAnswer()
         return saveResult
     }
 }

@@ -14,13 +14,16 @@ import kotlinx.datetime.LocalTime
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.product.data.OpeningHours
 import nl.restpartijen.app.product.data.OpeningHoursRepository
 import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
 import shared.generated.resources.error_forbidden
+import shared.generated.resources.error_login_required
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
 
@@ -39,6 +42,16 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     // supplier it was fetched for.
     private var loadedSupplierId: Long? = null
 
+    // Handles a missing session and a 401 (K-A3, FTD §8.5). Above loginRequired, because properties are created from
+    // top to bottom and loginRequired reads it.
+    private val loginRetry = LoginRetry(sessionStore, viewModelScope)
+
+    /**
+     * True while the screen has to open the login (step 2 of K-A3, FTD §8.5). A StateFlow of its own, not a field of
+     * the UiState: LoginRetry owns the value.
+     */
+    val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
+
     /**
      * The state of the form. Starts when the screen first collects it, not in init: Android Developers advises against
      * async work in init ("State production", Android Developers).
@@ -55,39 +68,74 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
     /**
      * Fetches the week and moves [uiState] from loading to the seven days, or to a message. Called once when the screen
-     * starts watching, and by the screen for "Opnieuw". An error of the API or the network becomes a message, never an
-     * exception (A-22).
+     * starts watching, and by the screen for "Opnieuw". Without a session it asks for the login and loads after it. An
+     * error of the API or the network becomes a message, never an exception (A-22).
      */
     fun load() {
         // viewModelScope stops the fetch when the ViewModel is cleared, so a closed screen gets no late answer.
+        viewModelScope.launch { loadNow() }
+    }
+
+    // A suspend function, because LoginRetry runs it as its action after the login.
+    private suspend fun loadNow() {
+        // First, so a retry shows loading straight away instead of the old message.
+        _uiState.value = OpeningHoursUiState()
+
+        val session = sessionStore.session.first()
+        if (session == null) {
+            // Step 1 of K-A3: without a session there is no supplierId (K-A4), so log in first and then load.
+            loginRetry.require { loadNow() }
+            return
+        }
+
+        // An admin has a session but no opening hours; logging in again does not help, so no "Opnieuw".
+        val supplierId = session.supplierId
+        if (supplierId == null) {
+            _uiState.value = OpeningHoursUiState(
+                loading = false,
+                error = ErrorMessage(Res.string.error_forbidden),
+            )
+            return
+        }
+
+        loadedSupplierId = supplierId
+
+        // GET /suppliers/{id}/opening-hours is public, so fetching gives no 401 and needs no LoginRetry.
+        val result = repository.getOpeningHours(supplierId)
+        // when is an expression: each branch gives the next state, so no answer can be left without one.
+        _uiState.value = when (result) {
+            is ApiResult.Success -> OpeningHoursUiState(
+                loading = false,
+                days = toDays(result.data),
+            )
+
+            is ApiResult.Failure -> OpeningHoursUiState(
+                loading = false,
+                error = result.error.toErrorMessage(),
+                canRetry = result.error.canRetry(),
+            )
+        }
+    }
+
+    /** Called by the screen once it has opened the login, so [loginRequired] is false again (step 2 of K-A3, §8.5). */
+    fun loginHandled() = loginRetry.loginHandled()
+
+    /**
+     * Called by the screen each time it is shown (step 4 of K-A3, FTD §8.5). Back from the login without logging in,
+     * the waiting fetch or save is dropped and a message says that a login is needed (decision Eva, 26 Dec). The form
+     * stays, so the supplier can tap save again.
+     */
+    fun onShown() {
         viewModelScope.launch {
-            // First, so a retry shows loading straight away instead of the old message.
-            _uiState.value = OpeningHoursUiState()
-
-            val supplierId = sessionStore.session.first()?.supplierId
-            // An admin has a session but no opening hours; logging in again does not help, so no "Opnieuw".
-            if (supplierId == null) {
-                _uiState.value = OpeningHoursUiState(
+            // Only LoginRetry knows whether the login was opened, so only it can tell a way back from a normal opening.
+            if (loginRetry.onShown()) {
+                _uiState.value = _uiState.value.copy(
+                    // One of the two was on: loading for a fetch, sending for a save.
                     loading = false,
-                    error = ErrorMessage(Res.string.error_forbidden),
-                )
-                return@launch
-            }
-
-            loadedSupplierId = supplierId
-
-            val result = repository.getOpeningHours(supplierId)
-            // when is an expression: each branch gives the next state, so no answer can be left without one.
-            _uiState.value = when (result) {
-                is ApiResult.Success -> OpeningHoursUiState(
-                    loading = false,
-                    days = toDays(result.data),
-                )
-
-                is ApiResult.Failure -> OpeningHoursUiState(
-                    loading = false,
-                    error = result.error.toErrorMessage(),
-                    canRetry = result.error.canRetry(),
+                    sending = false,
+                    error = ErrorMessage(Res.string.error_login_required),
+                    // No days means that the fetch was waiting. After a save the save button is the way to try again.
+                    canRetry = _uiState.value.days.isEmpty(),
                 )
             }
         }
@@ -96,7 +144,7 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     /**
      * Checks the week and sends the open days to the API. A wrong day gets a message, and so does a week without an
      * open day; then nothing is sent. The form stays as it is until the API has stored the week, also after an error,
-     * so the supplier can tap save again.
+     * so the supplier can tap save again. A 401 asks for the login and sends the same week after it (K-A3).
      */
     fun save() {
         // A second tap can come before the screen has switched the button off.
@@ -122,20 +170,32 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
         // Before the launch, so a second tap always sees it.
         _uiState.value = _uiState.value.copy(sending = true)
 
-        viewModelScope.launch {
-            val result = repository.saveOpeningHours(supplierId, toOpeningHours(days))
-            // copy and not a new state as in load(): what the supplier filled in has to stay.
-            _uiState.value = when (result) {
-                is ApiResult.Success -> _uiState.value.copy(
-                    sending = false,
-                    saved = true,
-                )
+        viewModelScope.launch { saveNow(supplierId, toOpeningHours(days)) }
+    }
 
-                is ApiResult.Failure -> _uiState.value.copy(
-                    sending = false,
-                    error = result.error.toErrorMessage(),
-                )
-            }
+    // Only the sending, so LoginRetry can run it again after a login: save() would stop there, because sending is still
+    // true. The week and the supplier are parameters, so the same week goes out again for the same supplier, also when
+    // someone else logs in.
+    private suspend fun saveNow(supplierId: Long, week: List<OpeningHours>) {
+        val result = repository.saveOpeningHours(supplierId, week)
+
+        // An expired token: LoginRetry asks for the login and sends the week again afterwards (K-A3, FTD §8.5). False
+        // means this already was the retry, so the 401 shows as an error below instead of asking again.
+        if (result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401) {
+            if (loginRetry.require { saveNow(supplierId, week) }) return
+        }
+
+        // copy and not a new state as in load(): what the supplier filled in has to stay.
+        _uiState.value = when (result) {
+            is ApiResult.Success -> _uiState.value.copy(
+                sending = false,
+                saved = true,
+            )
+
+            is ApiResult.Failure -> _uiState.value.copy(
+                sending = false,
+                error = result.error.toErrorMessage(),
+            )
         }
     }
 
