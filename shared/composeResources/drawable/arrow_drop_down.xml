@@ -1,0 +1,11 @@
+<!-- Material Symbols "arrow_drop_down" (outlined, 24 px), Apache License 2.0, from github.com/google/material-design-icons.
+     Android theme attributes and colours replaced: they do not work in multiplatform resources. Icon() applies the tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <path
+      android:fillColor="#000000"
+      android:pathData="M480,600L280,400L680,400L480,600Z"/>
+</vector>
