@@ -178,6 +178,60 @@ class OpeningHoursViewModelTest {
         assertEquals(emptyList(), repository.requested)
         assertLoadFailed(ErrorMessage(Res.string.error_forbidden), canRetry = false, actual = viewModel.uiState.value)
     }
+
+    // The other six rows stay as they were: the form only replaces the row that changed.
+    @Test
+    fun opensOnlyTheChosenDay() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        val before = viewModel.uiState.value.days
+
+        viewModel.setOpen(DayOfWeek.TUESDAY, open = true)
+
+        val after = viewModel.uiState.value.days
+        assertEquals(DayInput(DayOfWeek.TUESDAY, open = true), after[1])
+        assertEquals(before.filter { it.day != DayOfWeek.TUESDAY }, after.filter { it.day != DayOfWeek.TUESDAY })
+    }
+
+    // Switching a day off by accident does not cost the supplier the times.
+    @Test
+    fun keepsTheTimesOfADaySwitchedOffAndOn() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        val before = viewModel.uiState.value.days
+
+        viewModel.setOpen(DayOfWeek.MONDAY, open = false)
+        assertFalse(viewModel.uiState.value.days.first().open)
+
+        viewModel.setOpen(DayOfWeek.MONDAY, open = true)
+        assertEquals(before, viewModel.uiState.value.days)
+    }
+
+    @Test
+    fun changesOnlyTheOpeningTimeOfTheChosenDay() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        val before = viewModel.uiState.value.days
+
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(10, 0))
+
+        val after = viewModel.uiState.value.days
+        assertEquals(before.first().copy(opensAt = LocalTime(10, 0)), after.first())
+        assertEquals(before.drop(1), after.drop(1))
+    }
+
+    @Test
+    fun changesOnlyTheClosingTimeOfTheChosenDay() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        val before = viewModel.uiState.value.days
+
+        viewModel.setClosesAt(DayOfWeek.MONDAY, LocalTime(21, 0))
+
+        val after = viewModel.uiState.value.days
+        assertEquals(before.first().copy(closesAt = LocalTime(21, 0)), after.first())
+        assertEquals(before.drop(1), after.drop(1))
+    }
 }
 
 // Gives [result] for every request and remembers whose week was asked for. After hold() a request waits for release(),

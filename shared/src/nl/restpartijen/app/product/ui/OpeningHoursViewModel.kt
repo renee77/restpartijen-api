@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
@@ -97,5 +98,31 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
             }
         }
         return days
+    }
+
+    /**
+     * Switches [day] to open or closed in the form. Only the form changes: the API gets the week in one go once the
+     * supplier saves. The times of the day stay, so switching off by accident costs nothing.
+     */
+    fun setOpen(day: DayOfWeek, open: Boolean) = changeDay(day) { it.copy(open = open) }
+
+    /** Changes the opening time of [day] in the form; the API gets it once the supplier saves. */
+    fun setOpensAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(opensAt = time) }
+
+    /** Changes the closing time of [day] in the form; the API gets it once the supplier saves. */
+    fun setClosesAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(closesAt = time) }
+
+    // Replaces the row of one day by what [change] makes of it; the other six go along unchanged.
+    private fun changeDay(day: DayOfWeek, change: (DayInput) -> DayInput) {
+        val days = mutableListOf<DayInput>()
+        for (input in _uiState.value.days) {
+            if (input.day == day) {
+                days.add(change(input))
+            } else {
+                days.add(input)
+            }
+        }
+        // copy, so only the days change; a new OpeningHoursUiState would show loading again.
+        _uiState.value = _uiState.value.copy(days = days)
     }
 }
