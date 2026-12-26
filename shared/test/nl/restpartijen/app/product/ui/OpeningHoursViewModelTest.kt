@@ -27,6 +27,7 @@ import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import shared.generated.resources.opening_hours_wrong_times
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -276,6 +277,19 @@ class OpeningHoursViewModelTest {
         assertEquals(emptyList(), repository.saved)
     }
 
+    // The message at the day can be out of view, so the one at the save button says that something is wrong.
+    @Test
+    fun showsAMessageAboutTheWeekWhenADayIsWrong() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        viewModel.setClosesAt(DayOfWeek.MONDAY, monday.opensAt)
+
+        viewModel.save()
+
+        val error = assertNotNull(viewModel.uiState.value.error)
+        assertErrorMessage(ErrorMessage(Res.string.opening_hours_wrong_times), error)
+    }
+
     // The times of a closed day do not go to the server, so they cannot be wrong.
     @Test
     fun ignoresTheTimesOfAClosedDay() = runTest {
@@ -289,7 +303,7 @@ class OpeningHoursViewModelTest {
         assertNull(viewModel.uiState.value.days[1].error)
     }
 
-    // An empty week gives a 422 on the server; here the message stands above the week, because no single day is wrong.
+    // An empty week gives a 422 on the server; here the message is about the week, because no single day is wrong.
     @Test
     fun showsAMessageWhenNoDayIsOpen() = runTest {
         logInAsSupplier()
@@ -319,7 +333,7 @@ class OpeningHoursViewModelTest {
     }
 
     @Test
-    fun removesTheMessageAboveTheWeekOnceADayOpens() = runTest {
+    fun removesTheMessageAboutTheWeekOnceADayOpens() = runTest {
         logInAsSupplier()
         val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
         viewModel.setOpen(DayOfWeek.MONDAY, open = false)

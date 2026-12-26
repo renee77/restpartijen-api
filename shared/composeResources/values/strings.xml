@@ -5,6 +5,7 @@
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
+    <string name="common_save">Save</string>
     <string name="common_error">Something went wrong.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -68,13 +69,16 @@
     <string name="product_detail_reserved">Reserved</string>
     <string name="product_detail_reserved_price">Your price: %1$s</string>
     <string name="product_detail_pickup_before">Collect before %1$s</string>
-    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the second above the week. -->
+    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other two above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>
+    <string name="opening_hours_wrong_times">The times of at least one day are not right.</string>
     <!-- In the row of a day of the week, so it is about every Tuesday and not only today. -->
     <string name="opening_hours_closed">Closed</string>
     <!-- Above the week. -->
     <string name="opening_hours_instruction">Tap a time to change it.</string>
+    <!-- The server only works out the pickup time when a batch is placed or changed (web API B-61). -->
+    <string name="opening_hours_new_batches_only">The new times are for new batches. Batches that are already online keep their pickup time until you change them.</string>
     <!-- The title of the dialog for one time; %1$s is the day, such as Monday. -->
     <string name="opening_hours_opens_at">%1$s open from</string>
     <string name="opening_hours_closes_at">%1$s open until</string>

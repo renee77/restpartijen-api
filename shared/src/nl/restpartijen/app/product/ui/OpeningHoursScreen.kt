@@ -27,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,9 +47,11 @@ import shared.generated.resources.Res
 import shared.generated.resources.arrow_drop_down
 import shared.generated.resources.common_cancel
 import shared.generated.resources.common_ok
+import shared.generated.resources.common_save
 import shared.generated.resources.opening_hours_closed
 import shared.generated.resources.opening_hours_closes_at
 import shared.generated.resources.opening_hours_instruction
+import shared.generated.resources.opening_hours_new_batches_only
 import shared.generated.resources.opening_hours_opens_at
 
 /**
@@ -57,6 +61,7 @@ import shared.generated.resources.opening_hours_opens_at
  * @param onOpenChanges called with the day and the new position of its switch: true for open
  * @param onOpensAtChanges called with the day and its new opening time
  * @param onClosesAtChanges called with the day and its new closing time
+ * @param onSave checks the week and sends it to the API
  */
 @Composable
 fun OpeningHoursContent(
@@ -65,6 +70,7 @@ fun OpeningHoursContent(
     onOpenChanges: (DayOfWeek, Boolean) -> Unit,
     onOpensAtChanges: (DayOfWeek, LocalTime) -> Unit,
     onClosesAtChanges: (DayOfWeek, LocalTime) -> Unit,
+    onSave: () -> Unit,
 ) {
     // LocalLocale is state, so a change of language while the screen is open redraws the times.
     val languageTag = LocalLocale.current.toLanguageTag()
@@ -88,17 +94,8 @@ fun OpeningHoursContent(
                         .padding(Spacing.medium),
                     verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
-                    // About the week as a whole; a message about one day stands at that day. No retry button: saving
-                    // again is the way to try again.
-                    if (uiState.error != null) {
-                        ErrorNotice(
-                            message = stringResource(uiState.error.text),
-                            onRetry = null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-
                     Text(text = stringResource(Res.string.opening_hours_instruction))
+                    Text(text = stringResource(Res.string.opening_hours_new_batches_only))
 
                     for (input in uiState.days) {
                         // The row only knows its new value; here the day is added to it.
@@ -110,6 +107,30 @@ fun OpeningHoursContent(
                             onClosesAtChanges = { time -> onClosesAtChanges(input.day, time) },
                         )
                     }
+
+                    // About the week as a whole; a message about one day stands at that day. Right above the button,
+                    // so it is in view after a tap on save (decision Eva, 26 Dec). No retry button: saving again is
+                    // the way to try again.
+                    if (uiState.error != null) {
+                        Text(
+                            text = stringResource(uiState.error.text),
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            // TalkBack reads the message when it appears.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+
+                    // Only off while the week is being sent. It stays on when nothing has changed or something is not
+                    // right, because a grey button does not say why it is grey (decision Eva, 26 Dec).
+                    PrimaryButton(
+                        text = stringResource(Res.string.common_save),
+                        onClick = onSave,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !uiState.sending,
+                    )
                 }
             }
         }

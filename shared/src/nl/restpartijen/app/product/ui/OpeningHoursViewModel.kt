@@ -26,6 +26,7 @@ import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
 import shared.generated.resources.opening_hours_closes_too_early
 import shared.generated.resources.opening_hours_no_open_day
+import shared.generated.resources.opening_hours_wrong_times
 
 /**
  * Holds the state of the form Openingstijden (US-10, #162, FTD §5.2): fetches the week of the logged-in supplier once
@@ -161,10 +162,15 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
             }
         }
 
-        val weekError = if (isOpen) null else ErrorMessage(Res.string.opening_hours_no_open_day)
+        val weekError = when {
+            !isOpen -> ErrorMessage(Res.string.opening_hours_no_open_day)
+            // The message at the day itself can be out of view, so the screen also says something at the save button.
+            days.any { it.error != null } -> ErrorMessage(Res.string.opening_hours_wrong_times)
+            else -> null
+        }
         _uiState.value = _uiState.value.copy(days = days, error = weekError)
 
-        if (weekError != null || days.any { it.error != null }) return
+        if (weekError != null) return
 
         val supplierId = loadedSupplierId ?: return
         // Before the launch, so a second tap always sees it.
@@ -240,7 +246,7 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     fun setClosesAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(closesAt = time) }
 
     // Replaces the row of one day by what [change] makes of it; the other six go along unchanged. The message of that
-    // day and the one above the week go away, because they were about the old input; the next save checks again.
+    // day and the one about the week go away, because they were about the old input; the next save checks again.
     private fun changeDay(day: DayOfWeek, change: (DayInput) -> DayInput) {
         val days = mutableListOf<DayInput>()
         for (input in _uiState.value.days) {

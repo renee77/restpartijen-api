@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,6 +26,7 @@ import shared.generated.resources.Res
 import shared.generated.resources.common_cancel
 import shared.generated.resources.common_ok
 import shared.generated.resources.common_retry
+import shared.generated.resources.common_save
 import shared.generated.resources.day_friday
 import shared.generated.resources.day_monday
 import shared.generated.resources.day_saturday
@@ -126,10 +128,11 @@ class OpeningHoursContentTest {
     }
 
     @Test
-    fun aMessageAboutTheWeekStandsAboveTheDays() = runComposeUiTest {
+    fun aMessageAboutTheWeekStandsRightAboveTheSaveButton() = runComposeUiTest {
         // Arrange: a save that was stopped because every day is closed. The form has to stay visible.
         val message = getString(Res.string.opening_hours_no_open_day)
-        val monday = getString(Res.string.day_monday)
+        val sunday = getString(Res.string.day_sunday)
+        val save = getString(Res.string.common_save)
         val state = OpeningHoursUiState(
             days = closedWeek(),
             loading = false,
@@ -139,10 +142,37 @@ class OpeningHoursContentTest {
         // Act
         showContent(state)
 
+        // Assert: below the last day, so it is in view after a tap on save.
+        val messageBounds = onNodeWithText(message).getUnclippedBoundsInRoot()
+        val sundayBottom = onNodeWithText(sunday).getUnclippedBoundsInRoot().bottom
+        val saveTop = onNodeWithText(save).getUnclippedBoundsInRoot().top
+        assertTrue(sundayBottom <= messageBounds.top, "Sunday ends at $sundayBottom, message is at $messageBounds")
+        assertTrue(messageBounds.bottom <= saveTop, "message is at $messageBounds, save starts at $saveTop")
+    }
+
+    @Test
+    fun tappingSaveCallsOnSave() = runComposeUiTest {
+        // Arrange
+        var saves = 0
+        showContent(openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)), onSave = { saves++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.common_save)).performClick()
+
         // Assert
-        val messageBottom = onNodeWithText(message).getUnclippedBoundsInRoot().bottom
-        val mondayTop = onNodeWithText(monday).getUnclippedBoundsInRoot().top
-        assertTrue(messageBottom <= mondayTop, "message ends at $messageBottom, Monday starts at $mondayTop")
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun theSaveButtonIsOffWhileTheWeekIsBeingSent() = runComposeUiTest {
+        // Arrange
+        val state = openMonday(opensAt = LocalTime(8, 30), closesAt = LocalTime(17, 15)).copy(sending = true)
+
+        // Act
+        showContent(state)
+
+        // Assert
+        onNodeWithText(getString(Res.string.common_save)).assertIsNotEnabled()
     }
 
     @Test
@@ -343,6 +373,7 @@ class OpeningHoursContentTest {
         onOpenChanges: (DayOfWeek, Boolean) -> Unit = { _, _ -> },
         onOpensAtChanges: (DayOfWeek, LocalTime) -> Unit = { _, _ -> },
         onClosesAtChanges: (DayOfWeek, LocalTime) -> Unit = { _, _ -> },
+        onSave: () -> Unit = {},
     ) = setContent {
         OpeningHoursContent(
             uiState = uiState,
@@ -350,6 +381,7 @@ class OpeningHoursContentTest {
             onOpenChanges = onOpenChanges,
             onOpensAtChanges = onOpensAtChanges,
             onClosesAtChanges = onClosesAtChanges,
+            onSave = onSave,
         )
     }
 
