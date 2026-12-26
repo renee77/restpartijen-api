@@ -59,6 +59,9 @@
     <string name="product_detail_discount">Discount</string>
     <string name="product_detail_current_price">Current price</string>
     <string name="product_detail_expired">This product is no longer available.</string>
+    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the second above the week. -->
+    <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
+    <string name="opening_hours_no_open_day">Open at least one day.</string>
     <!-- My offer screen (product, US-03). -->
     <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch (Web API FTD
          W-17; decision Eva, 13 Dec), but the card does not say so: the line stays short, as in the design, and the

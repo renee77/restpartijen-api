@@ -24,6 +24,8 @@ import shared.generated.resources.Res
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_network
 import shared.generated.resources.error_not_found
+import shared.generated.resources.opening_hours_closes_too_early
+import shared.generated.resources.opening_hours_no_open_day
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -232,12 +234,97 @@ class OpeningHoursViewModelTest {
         assertEquals(before.first().copy(closesAt = LocalTime(21, 0)), after.first())
         assertEquals(before.drop(1), after.drop(1))
     }
+
+    // The server refuses this week too, but its answer does not say which day is wrong; the app can point at it.
+    @Test
+    fun showsAMessageAtADayThatClosesBeforeItOpens() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setOpensAt(DayOfWeek.MONDAY, LocalTime(18, 0))
+        viewModel.setClosesAt(DayOfWeek.MONDAY, LocalTime(9, 0))
+
+        viewModel.save()
+
+        assertEquals(Res.string.opening_hours_closes_too_early, viewModel.uiState.value.days.first().error)
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    // Equal is not after: such a day is open for zero minutes.
+    @Test
+    fun showsAMessageAtADayThatClosesWhenItOpens() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setClosesAt(DayOfWeek.MONDAY, monday.opensAt)
+
+        viewModel.save()
+
+        assertEquals(Res.string.opening_hours_closes_too_early, viewModel.uiState.value.days.first().error)
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    // The times of a closed day do not go to the server, so they cannot be wrong.
+    @Test
+    fun ignoresTheTimesOfAClosedDay() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        viewModel.setOpensAt(DayOfWeek.TUESDAY, LocalTime(18, 0))
+        viewModel.setClosesAt(DayOfWeek.TUESDAY, LocalTime(9, 0))
+
+        viewModel.save()
+
+        assertNull(viewModel.uiState.value.days[1].error)
+    }
+
+    // An empty week gives a 422 on the server; here the message stands above the week, because no single day is wrong.
+    @Test
+    fun showsAMessageWhenNoDayIsOpen() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setOpen(DayOfWeek.MONDAY, open = false)
+
+        viewModel.save()
+
+        val error = assertNotNull(viewModel.uiState.value.error)
+        assertErrorMessage(ErrorMessage(Res.string.opening_hours_no_open_day), error)
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    // The message was about the old times, so it does not stay next to the new ones.
+    @Test
+    fun removesTheMessageOfADayOnceThatDayChanges() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        viewModel.setClosesAt(DayOfWeek.MONDAY, monday.opensAt)
+        viewModel.save()
+        assertNotNull(viewModel.uiState.value.days.first().error)
+
+        viewModel.setClosesAt(DayOfWeek.MONDAY, monday.closesAt)
+
+        assertNull(viewModel.uiState.value.days.first().error)
+    }
+
+    @Test
+    fun removesTheMessageAboveTheWeekOnceADayOpens() = runTest {
+        logInAsSupplier()
+        val viewModel = viewModelFor(FakeOpeningHoursRepository(ApiResult.Success(listOf(monday))))
+        viewModel.setOpen(DayOfWeek.MONDAY, open = false)
+        viewModel.save()
+        assertNotNull(viewModel.uiState.value.error)
+
+        viewModel.setOpen(DayOfWeek.TUESDAY, open = true)
+
+        assertNull(viewModel.uiState.value.error)
+    }
 }
 
-// Gives [result] for every request and remembers whose week was asked for. After hold() a request waits for release(),
-// so a test can look at the state in between.
+// Gives [result] for every request and remembers whose week was asked for and which weeks were saved. After hold() a
+// request waits for release(), so a test can look at the state in between.
 private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours>>) : OpeningHoursRepository {
     val requested = mutableListOf<Long>()
+    val saved = mutableListOf<List<OpeningHours>>()
     private var gate: CompletableDeferred<Unit>? = null
 
     fun hold() {
@@ -254,6 +341,8 @@ private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours
         return result
     }
 
-    override suspend fun saveOpeningHours(supplierId: Long, week: List<OpeningHours>): ApiResult<Unit> =
-        error("Not used while loading")
+    override suspend fun saveOpeningHours(supplierId: Long, week: List<OpeningHours>): ApiResult<Unit> {
+        saved.add(week)
+        return ApiResult.Success(Unit)
+    }
 }

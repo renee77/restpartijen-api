@@ -18,8 +18,11 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.product.data.OpeningHours
 import nl.restpartijen.app.product.data.OpeningHoursRepository
+import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
 import shared.generated.resources.error_forbidden
+import shared.generated.resources.opening_hours_closes_too_early
+import shared.generated.resources.opening_hours_no_open_day
 
 /**
  * Holds the state of the form Openingstijden (US-10, #162, FTD §5.2): fetches the week of the logged-in supplier once
@@ -112,17 +115,41 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     /** Changes the closing time of [day] in the form; the API gets it once the supplier saves. */
     fun setClosesAt(day: DayOfWeek, time: LocalTime) = changeDay(day) { it.copy(closesAt = time) }
 
-    // Replaces the row of one day by what [change] makes of it; the other six go along unchanged.
+    // Replaces the row of one day by what [change] makes of it; the other six go along unchanged. The message of that
+    // day and the one above the week go away, because they were about the old input; the next save checks again.
     private fun changeDay(day: DayOfWeek, change: (DayInput) -> DayInput) {
         val days = mutableListOf<DayInput>()
         for (input in _uiState.value.days) {
             if (input.day == day) {
-                days.add(change(input))
+                days.add(change(input).copy(error = null))
             } else {
                 days.add(input)
             }
         }
-        // copy, so only the days change; a new OpeningHoursUiState would show loading again.
-        _uiState.value = _uiState.value.copy(days = days)
+        // copy, so the other fields stay; a new OpeningHoursUiState would show loading again.
+        _uiState.value = _uiState.value.copy(days = days, error = null)
+    }
+
+    /** Checks the week and shows a message at each wrong day, or above the week when no day is open. */
+    fun save() {
+        val days = mutableListOf<DayInput>()
+        var isOpen = false
+
+        for (input in _uiState.value.days) {
+            // Every day gets the result of the check, so a message of the previous save goes away too.
+            days.add(input.copy(error = checkTimes(input)))
+            if (input.open) {
+                isOpen = true
+            }
+        }
+
+        val weekError = if (isOpen) null else ErrorMessage(Res.string.opening_hours_no_open_day)
+        _uiState.value = _uiState.value.copy(days = days, error = weekError)
+    }
+
+    // The message for one day, or null when it is right. The times of a closed day do not go to the API, so they do not
+    // count. Equal times are wrong too: the API wants closing after opening.
+    private fun checkTimes(input: DayInput): StringResource? {
+        return if (input.open && input.opensAt >= input.closesAt) Res.string.opening_hours_closes_too_early else null
     }
 }
