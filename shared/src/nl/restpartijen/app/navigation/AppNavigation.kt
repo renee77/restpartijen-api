@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,6 +41,10 @@ import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.core.theme.ThemeMenu
+import nl.restpartijen.app.core.theme.ThemeMode
+import nl.restpartijen.app.core.theme.onSelectedTab
+import nl.restpartijen.app.core.theme.selectedTab
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
@@ -58,9 +64,12 @@ import shared.generated.resources.opening_hours_saved
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
  * (FTD §8.4); [TabNavigator] decides what selecting a tab and going back do.
+ *
+ * @param themeMode the current theme choice, for the menu in the top app bar (US-15)
+ * @param onThemeModeChange called when the user chooses another theme
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
     val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
@@ -180,6 +189,7 @@ fun AppNavigation() {
             AppTopBar(
                 title = navigator.currentRoute.title?.let { stringResource(it) },
                 onBack = if (navigator.canGoBack) navigator::goBack else null,
+                actions = { ThemeMenu(themeMode, onThemeModeChange) },
             )
         },
         bottomBar = {
@@ -192,6 +202,10 @@ fun AppNavigation() {
                         // The label says what the tab is, so the icon needs no description of its own.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.selectedTab,
+                            selectedIconColor = MaterialTheme.colorScheme.onSelectedTab,
+                        ),
                     )
                 }
             }

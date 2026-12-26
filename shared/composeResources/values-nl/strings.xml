@@ -9,6 +9,11 @@
     <string name="common_error">Er ging iets mis.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
+    <!-- Theme choice in the top app bar (core/theme, US-15). -->
+    <string name="theme_choose">Thema kiezen</string>
+    <string name="theme_system">Systeem</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
     <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
     <!-- The server's message is never shown. An unknown status uses common_error. -->
     <string name="error_invalid_field">Controleer dit veld.</string>

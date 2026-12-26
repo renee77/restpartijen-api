@@ -37,7 +37,8 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * A second choice next to the main action, such as "Niet nu": a dark green border and text, as in the design.
+ * A second choice next to the main action, such as "Niet nu": border and text in the secondary colour, which is dark
+ * green in the light theme and off-white in the dark one.
  *
  * @param enabled false turns the button grey and makes it ignore taps; the screen itself says why it is off
  * @param trailingIcon drawn after the text, such as an arrow for a button that opens a choice; decoration only, so a
