@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -73,6 +74,27 @@ class RestpartijenColorsTest {
     @Test
     fun darkSchemeKeepsColoursApartThatCarryAMeaning() {
         assertDistinctColours(DarkColors)
+    }
+
+    @Test
+    fun lightSchemeSnackbarIsDarkGreen() {
+        assertEquals(LightColors.secondary, LightColors.snackbar)
+    }
+
+    // Leaf green, because secondary is off-white in the dark scheme.
+    @Test
+    fun darkSchemeSnackbarIsLeafGreen() {
+        assertEquals(DarkColors.primary, DarkColors.snackbar)
+    }
+
+    @Test
+    fun lightSchemeSnackbarStandsOut() {
+        assertSnackbarStandsOut(LightColors)
+    }
+
+    @Test
+    fun darkSchemeSnackbarStandsOut() {
+        assertSnackbarStandsOut(DarkColors)
     }
 
     // Roles that Material 3 components read besides the 12 from Lonneke's input, for example the selected
@@ -147,6 +169,7 @@ class RestpartijenColorsTest {
                 "onSurface on surfaceContainer" to (scheme.onSurface to scheme.surfaceContainer),
                 "secondary on surfaceContainer" to (scheme.secondary to scheme.surfaceContainer),
                 "onSelectedTab on selectedTab" to (scheme.onSelectedTab to scheme.selectedTab),
+                "onSnackbar on snackbar" to (scheme.onSnackbar to scheme.snackbar),
                 "primary on surface" to (scheme.primary to scheme.surface),
                 "primary on background" to (scheme.primary to scheme.background),
                 "error on surface" to (scheme.error to scheme.surface),
@@ -163,6 +186,21 @@ class RestpartijenColorsTest {
     private fun assertDistinctColours(scheme: ColorScheme) {
         assertNotEquals(scheme.surfaceContainer, scheme.selectedTab, "The selected tab has the colour of the tab bar")
         assertNotEquals(scheme.primary, scheme.secondaryContainer, "Available and Reserved have the same colour")
+    }
+
+    // The snackbar is on the screen for a few seconds only, so it has to stand out from the screen, a card and the tab
+    // bar. WCAG 1.4.11 asks 3:1 for parts of the UI; for a message it is our own choice.
+    private fun assertSnackbarStandsOut(scheme: ColorScheme) {
+        val around =
+            mapOf(
+                "background" to scheme.background,
+                "surface" to scheme.surface,
+                "surfaceContainer" to scheme.surfaceContainer,
+            )
+        around.forEach { (name, colour) ->
+            val ratio = contrast(scheme.snackbar, colour)
+            assertTrue(ratio >= 3.0, "snackbar on $name has contrast $ratio, needs at least 3.0")
+        }
     }
 
     // The WCAG contrast ratio; luminance() is the relative luminance that WCAG uses.
