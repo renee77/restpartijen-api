@@ -10,7 +10,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -119,7 +118,7 @@ internal val ColorScheme.onSelectedTab: Color
     get() = if (isDarkScheme) onPrimary else onSecondaryContainer
 
 private val ColorScheme.isDarkScheme: Boolean
-    get() = background.luminance() < 0.5f
+    get() = background == DarkColors.background
 
 // 8 dp corners from Lonneke's input. Text fields use extraSmall, chips and menus small, cards medium.
 // Buttons ignore these (Material 3 makes them fully round), so PrimaryButton and SecondaryButton in core.ui set it.
