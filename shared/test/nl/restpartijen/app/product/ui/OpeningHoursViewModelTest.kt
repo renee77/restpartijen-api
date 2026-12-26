@@ -318,13 +318,104 @@ class OpeningHoursViewModelTest {
 
         assertNull(viewModel.uiState.value.error)
     }
+
+    // A closed day is left out: the API takes a missing day as closed.
+    @Test
+    fun savesOnlyTheOpenDaysOfTheSupplier() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        viewModel.setOpen(DayOfWeek.TUESDAY, open = true)
+
+        viewModel.save()
+
+        val tuesday = OpeningHours(DayOfWeek.TUESDAY, opensAt = LocalTime(8, 0), closesAt = LocalTime(18, 0))
+        assertEquals(listOf(listOf(monday, tuesday)), repository.saved)
+        assertEquals(listOf(7L), repository.savedFor)
+    }
+
+    // While the answer is not there yet the button is off, and the form stays.
+    @Test
+    fun showsSendingUntilTheApiAnswers() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.hold()
+
+        viewModel.save()
+
+        assertTrue(viewModel.uiState.value.sending)
+        assertFalse(viewModel.uiState.value.saved)
+    }
+
+    // The screen goes back to My offer on saved.
+    @Test
+    fun marksTheWeekAsSavedOnceTheApiStoredIt() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+
+        viewModel.save()
+
+        assertTrue(viewModel.uiState.value.saved)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // Nothing the supplier filled in is lost, and the button is on again to try once more.
+    @Test
+    fun keepsTheFormWhenSavingFails() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.saveResult = ApiResult.Failure(ApiError.Network)
+        val before = viewModel.uiState.value.days
+
+        viewModel.save()
+
+        assertErrorMessage(ErrorMessage(Res.string.error_network), assertNotNull(viewModel.uiState.value.error))
+        assertEquals(before, viewModel.uiState.value.days)
+        assertFalse(viewModel.uiState.value.sending)
+        assertFalse(viewModel.uiState.value.saved)
+    }
+
+    // The message of the failed try must not stop the next one.
+    @Test
+    fun savesAgainAfterAFailure() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.saveResult = ApiResult.Failure(ApiError.Network)
+        viewModel.save()
+
+        repository.saveResult = ApiResult.Success(Unit)
+        viewModel.save()
+
+        assertTrue(viewModel.uiState.value.saved)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    // Two quick taps: the second one can come before the screen has switched the button off.
+    @Test
+    fun sendsTheWeekOnceForTwoQuickTaps() = runTest {
+        logInAsSupplier()
+        val repository = FakeOpeningHoursRepository(ApiResult.Success(listOf(monday)))
+        val viewModel = viewModelFor(repository)
+        repository.hold()
+
+        viewModel.save()
+        viewModel.save()
+
+        assertEquals(1, repository.saved.size)
+    }
 }
 
-// Gives [result] for every request and remembers whose week was asked for and which weeks were saved. After hold() a
-// request waits for release(), so a test can look at the state in between.
+// Gives [result] for a fetched week and [saveResult] for a saved one, and remembers what was asked and for whom. After
+// hold() a request waits for release(), so a test can look at the state in between.
 private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours>>) : OpeningHoursRepository {
     val requested = mutableListOf<Long>()
     val saved = mutableListOf<List<OpeningHours>>()
+    val savedFor = mutableListOf<Long>()
+    var saveResult: ApiResult<Unit> = ApiResult.Success(Unit)
     private var gate: CompletableDeferred<Unit>? = null
 
     fun hold() {
@@ -343,6 +434,8 @@ private class FakeOpeningHoursRepository(var result: ApiResult<List<OpeningHours
 
     override suspend fun saveOpeningHours(supplierId: Long, week: List<OpeningHours>): ApiResult<Unit> {
         saved.add(week)
-        return ApiResult.Success(Unit)
+        savedFor.add(supplierId)
+        gate?.await()
+        return saveResult
     }
 }

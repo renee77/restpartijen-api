@@ -35,6 +35,10 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
     // read-only view of it.
     private val _uiState = MutableStateFlow(OpeningHoursUiState())
 
+    // Whose week is in the form; null until load() knows. Saving uses this one, so a week always goes back to the
+    // supplier it was fetched for.
+    private var loadedSupplierId: Long? = null
+
     /**
      * The state of the form. Starts when the screen first collects it, not in init: Android Developers advises against
      * async work in init ("State production", Android Developers).
@@ -70,6 +74,8 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
                 return@launch
             }
 
+            loadedSupplierId = supplierId
+
             val result = repository.getOpeningHours(supplierId)
             // when is an expression: each branch gives the next state, so no answer can be left without one.
             _uiState.value = when (result) {
@@ -87,6 +93,52 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
         }
     }
 
+    /**
+     * Checks the week and sends the open days to the API. A wrong day gets a message, and so does a week without an
+     * open day; then nothing is sent. The form stays as it is until the API has stored the week, also after an error,
+     * so the supplier can tap save again.
+     */
+    fun save() {
+        // A second tap can come before the screen has switched the button off.
+        if (_uiState.value.sending) return
+
+        val days = mutableListOf<DayInput>()
+        var isOpen = false
+
+        for (input in _uiState.value.days) {
+            // Every day gets the result of the check, so a message of the previous save goes away too.
+            days.add(input.copy(error = checkTimes(input)))
+            if (input.open) {
+                isOpen = true
+            }
+        }
+
+        val weekError = if (isOpen) null else ErrorMessage(Res.string.opening_hours_no_open_day)
+        _uiState.value = _uiState.value.copy(days = days, error = weekError)
+
+        if (weekError != null || days.any { it.error != null }) return
+
+        val supplierId = loadedSupplierId ?: return
+        // Before the launch, so a second tap always sees it.
+        _uiState.value = _uiState.value.copy(sending = true)
+
+        viewModelScope.launch {
+            val result = repository.saveOpeningHours(supplierId, toOpeningHours(days))
+            // copy and not a new state as in load(): what the supplier filled in has to stay.
+            _uiState.value = when (result) {
+                is ApiResult.Success -> _uiState.value.copy(
+                    sending = false,
+                    saved = true,
+                )
+
+                is ApiResult.Failure -> _uiState.value.copy(
+                    sending = false,
+                    error = result.error.toErrorMessage(),
+                )
+            }
+        }
+    }
+
     // The API leaves out a closed day, but the form needs a row for it to switch it on. So this walks along the whole
     // week, from Monday to Sunday, and not along the answer of the API.
     private fun toDays(week: List<OpeningHours>): List<DayInput> {
@@ -98,6 +150,18 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
                 days.add(DayInput(day))
             } else {
                 days.add(DayInput(day = day, open = true, opensAt = hours.opensAt, closesAt = hours.closesAt))
+            }
+        }
+        return days
+    }
+
+    // The way back from [toDays]: a closed day is left out, because the API takes a missing day as closed.
+    private fun toOpeningHours(week: List<DayInput>): List<OpeningHours> {
+        val days = mutableListOf<OpeningHours>()
+        for (weekDay in week) {
+            if (weekDay.open) {
+                val openDay = OpeningHours(day = weekDay.day, opensAt = weekDay.opensAt, closesAt = weekDay.closesAt)
+                days.add(openDay)
             }
         }
         return days
@@ -128,23 +192,6 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
         }
         // copy, so the other fields stay; a new OpeningHoursUiState would show loading again.
         _uiState.value = _uiState.value.copy(days = days, error = null)
-    }
-
-    /** Checks the week and shows a message at each wrong day, or above the week when no day is open. */
-    fun save() {
-        val days = mutableListOf<DayInput>()
-        var isOpen = false
-
-        for (input in _uiState.value.days) {
-            // Every day gets the result of the check, so a message of the previous save goes away too.
-            days.add(input.copy(error = checkTimes(input)))
-            if (input.open) {
-                isOpen = true
-            }
-        }
-
-        val weekError = if (isOpen) null else ErrorMessage(Res.string.opening_hours_no_open_day)
-        _uiState.value = _uiState.value.copy(days = days, error = weekError)
     }
 
     // The message for one day, or null when it is right. The times of a closed day do not go to the API, so they do not
