@@ -70,6 +70,14 @@
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de tweede boven de week. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
+    <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
+    <string name="day_monday">Maandag</string>
+    <string name="day_tuesday">Dinsdag</string>
+    <string name="day_wednesday">Woensdag</string>
+    <string name="day_thursday">Donderdag</string>
+    <string name="day_friday">Vrijdag</string>
+    <string name="day_saturday">Zaterdag</string>
+    <string name="day_sunday">Zondag</string>
     <!-- Mijn aanbod (product, US-03). -->
     <!-- %1$s is het aantal, %2$s de actuele prijs uit formatPrice. De prijs geldt voor de hele partij (Web-API-FTD
          W-17; besluit Eva, 13 dec), maar op de kaart staat dat niet: de regel blijft kort, zoals in het ontwerp, en

@@ -70,6 +70,14 @@
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the second above the week. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>
+    <!-- The days of the week, as a row label in the opening hours form. -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
     <!-- My offer screen (product, US-03). -->
     <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch (Web API FTD
          W-17; decision Eva, 13 Dec), but the card does not say so: the line stays short, as in the design, and the
