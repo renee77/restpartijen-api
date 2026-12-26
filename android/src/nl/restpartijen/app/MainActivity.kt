@@ -45,8 +45,8 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
-    // Android shows its start screen with the app icon until the first draw. App() is empty while the theme choice is
-    // read (US-15), so without this the start screen would make way for a blank one.
+    // On Android 12+ the start screen with the app icon stays until the first draw; before that the window background
+    // does. App() is empty while the theme choice is read (US-15), so without this a blank screen would show.
     private fun keepStartScreenUntilThemeIsKnown() {
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only for the start screen and the window behind the app; RestpartijenTheme colours the screens themselves.
+         values-night has the dark version. Android picks one by the setting of the device, before the app can read
+         the theme choice (US-15). -->
+    <style name="Theme.Restpartijen" parent="android:Theme.Material.Light.NoActionBar"/>
+</resources>
