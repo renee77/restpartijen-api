@@ -197,7 +197,7 @@ fun AppNavigation() {
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) { AppSnackbar(it.visuals.message) } },
     ) { innerPadding ->
         NavDisplay(
             // Discover below the current tab: back on the root of another tab ends on Discover.
