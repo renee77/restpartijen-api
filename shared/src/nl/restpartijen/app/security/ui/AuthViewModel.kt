@@ -150,6 +150,8 @@ class AuthViewModel(
      */
     fun logout() {
         pendingSession = null
+        // A new value first, so a failure is always a change, also when the state already was Error.
+        uiState.value = AuthUiState.Saving
 
         viewModelScope.launch {
             // Both are tried: listOf evaluates both calls before all() looks at the answers.

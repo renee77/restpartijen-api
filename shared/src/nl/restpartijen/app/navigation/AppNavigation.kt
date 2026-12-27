@@ -85,13 +85,13 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
 
-    // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
-    // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     val snackbarHostState = remember { SnackbarHostState() }
     val errorText = stringResource(Res.string.common_error)
     // So that only an error after a tap on logout is shown here.
     var logoutRequested by remember { mutableStateOf(false) }
 
+    // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
+    // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
         if (restoreState == AuthUiState.LoginRequired) {
             restoreViewModel.loginScreenOpened()
