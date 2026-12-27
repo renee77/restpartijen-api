@@ -288,4 +288,18 @@ class TabNavigatorTest {
         assertEquals(ProductDetailRoute(42), navigator.currentRoute)
         assertTrue(navigator.canGoBack)
     }
+
+    // A double tap: the second one comes before the new screen covers the button.
+    @Test
+    fun opensTheSameScreenOnlyOnceOnADoubleTap() {
+        navigator.selectTab(TopLevelTab.MY_OFFERS)
+
+        navigator.navigate(SupplierProductDetailRoute(42))
+        navigator.navigate(SupplierProductDetailRoute(42))
+
+        assertEquals(
+            listOf<NavKey>(MyOffersRoute, SupplierProductDetailRoute(42)),
+            backStacks.getValue(TopLevelTab.MY_OFFERS),
+        )
+    }
 }

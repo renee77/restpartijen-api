@@ -52,9 +52,12 @@ class TabNavigator(
     /**
      * Opens [route] on top of the current tab. It takes an [AppRoute], not any NavKey: a NavKey outside AppRoute would
      * compile, but crash the app as soon as it saves the back stack (appSavedStateConfiguration does not know it).
+     * Does nothing when that screen is already on top.
      */
     fun navigate(route: AppRoute) {
-        backStacks.getValue(currentTab).add(route)
+        val stack = backStacks.getValue(currentTab)
+        // Prevents a double tap from opening the same screen twice.
+        if (stack.last() != route) stack.add(route)
     }
 
     /** Removes the top screen of the current tab; on the root of a tab other than Discover, goes to Discover. */
