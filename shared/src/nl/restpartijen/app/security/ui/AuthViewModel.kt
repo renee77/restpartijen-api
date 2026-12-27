@@ -164,6 +164,11 @@ class AuthViewModel(
         uiState.compareAndSet(AuthUiState.LoginRequired, AuthUiState.Waiting)
     }
 
+    /** The error has been shown, so the state returns to Waiting and the same error can be shown again. */
+    fun errorShown() {
+        uiState.compareAndSet(AuthUiState.Error, AuthUiState.Waiting)
+    }
+
     /**
      * Removes saved session copies when the session in use ends, such as after a 401 or logout.
      * The initial empty state is ignored so a saved session can still be restored at startup.

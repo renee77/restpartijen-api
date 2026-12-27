@@ -12,6 +12,8 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <!-- The logout button in the top app bar (security, US-14). -->
+    <string name="logout">Log out</string>
     <!-- API errors (core/error, FTD §11.2): the text per status; samenwerken/android/fouttekst-tabel.md has the table. -->
     <!-- The server's message is never shown. An unknown status uses common_error. -->
     <string name="error_invalid_field">Check this field.</string>

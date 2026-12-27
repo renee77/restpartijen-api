@@ -257,6 +257,22 @@ class AuthViewModelTest {
         assertEquals(AuthUiState.RegisteredNotLoggedIn, viewModel.uiState.value)
         assertNull(store.session.first())
     }
+
+    @Test
+    fun returnsToWaitingAfterTheErrorIsShown() = runTest {
+        val session = Session("test-token", Role.COLLECTOR, null)
+        val viewModel = AuthViewModel(
+            FakeAuthRepository(ApiResult.Failure(ApiError.Network)),
+            StoreThatCannotClear(session),
+            FakeBiometricUnlock(),
+            FakeSessionStore(),
+        )
+        viewModel.logout()
+
+        viewModel.errorShown()
+
+        assertEquals(AuthUiState.Waiting, viewModel.uiState.value)
+    }
 }
 
 /**

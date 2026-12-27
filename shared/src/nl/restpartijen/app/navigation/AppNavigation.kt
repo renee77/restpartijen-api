@@ -9,6 +9,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,12 +48,15 @@ import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
+import nl.restpartijen.app.security.ui.LogoutButton
 import nl.restpartijen.app.security.ui.RegisterScreen
-import nl.restpartijen.core.Role
+import androidx.compose.runtime.setValue
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import shared.generated.resources.Res
+import shared.generated.resources.common_error
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -82,10 +87,21 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
 
     // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
     // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorText = stringResource(Res.string.common_error)
+    // So that only an error after a tap on logout is shown here.
+    var logoutRequested by remember { mutableStateOf(false) }
+
     LaunchedEffect(restoreState) {
         if (restoreState == AuthUiState.LoginRequired) {
             restoreViewModel.loginScreenOpened()
             navigator.navigate(LoginRoute)
+        }
+        if (restoreState == AuthUiState.Error && logoutRequested) {
+            // Waits until the snackbar is gone. Resetting first would restart this effect and remove it.
+            snackbarHostState.showSnackbar(errorText)
+            logoutRequested = false
+            restoreViewModel.errorShown()
         }
     }
 
@@ -97,6 +113,9 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
     // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose. Before the
     // session has been read there is nothing to hide yet.
     LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
+
+    val sessionActive by remember(sessionStore) { sessionStore.session.map { it != null } }
+        .collectAsStateWithLifecycle(initialValue = false)
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
@@ -164,9 +183,19 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
             AppTopBar(
                 title = navigator.currentRoute.title?.let { stringResource(it) },
                 onBack = if (navigator.canGoBack) navigator::goBack else null,
-                actions = { ThemeMenu(themeMode, onThemeModeChange) },
+                actions = {
+                    ThemeMenu(themeMode, onThemeModeChange)
+                    LogoutButton(
+                        sessionActive = sessionActive,
+                        onLogout = {
+                            logoutRequested = true
+                            restoreViewModel.logout()
+                        },
+                    )
+                },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar {
                 // Empty but full height while the session is read, so the screen above does not move.
