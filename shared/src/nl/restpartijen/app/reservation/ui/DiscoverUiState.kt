@@ -1,0 +1,29 @@
+package nl.restpartijen.app.reservation.ui
+
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.reservation.data.FoundProduct
+import nl.restpartijen.app.reservation.data.SearchFilter
+
+/**
+ * What Discover shows (US-04, FTD §5.3): the filters and, below them, the results. The filters are always there, also
+ * while loading or after an error, so the user can always change them.
+ */
+data class DiscoverUiState(
+    val filter: SearchFilter = SearchFilter(),
+    val results: SearchResults = SearchResults.Loading,
+)
+
+/** The part below the filters: always exactly one of these, so a list and an error never show together. */
+sealed interface SearchResults {
+    /** The products are being fetched, and there is no list yet that fits the filters. */
+    data object Loading : SearchResults
+
+    /** The products that match the filters, in the order of the API. An empty list is no error: nothing matches. */
+    data class Found(val products: List<FoundProduct>) : SearchResults
+
+    /**
+     * The products could not be fetched. [message] comes from toErrorMessage(), never from the server (FTD §11.2).
+     * [canRetry] is true when trying again can help: after a network error or a 5xx.
+     */
+    data class Error(val message: ErrorMessage, val canRetry: Boolean) : SearchResults
+}

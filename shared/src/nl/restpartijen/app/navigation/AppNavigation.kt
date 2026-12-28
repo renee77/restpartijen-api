@@ -29,7 +29,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
-import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -46,6 +45,7 @@ import nl.restpartijen.app.core.theme.selectedTab
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
+import nl.restpartijen.app.reservation.ui.DiscoverScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -119,7 +119,7 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
-            TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+            DiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
         }
 
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After

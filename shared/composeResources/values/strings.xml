@@ -74,6 +74,36 @@
     <string name="product_detail_reserved">Reserved</string>
     <string name="product_detail_reserved_price">Your price: %1$s</string>
     <string name="product_detail_pickup_before">Collect before %1$s</string>
+    <!-- The names of the product categories (core/ui), for every screen that shows one. -->
+    <string name="category_fresh">Fresh</string>
+    <string name="category_frozen">Frozen</string>
+    <string name="category_ambient">Shelf-stable</string>
+    <!-- Discover screen (reservation, US-04): the filters and the list. -->
+    <string name="discover_category_all">All</string>
+    <!-- The menu of a filter that is off, and "any", the choice in the menu that turns it off. -->
+    <string name="discover_max_price">Max. price</string>
+    <string name="discover_min_shelf_life">Min. shelf life</string>
+    <string name="discover_filter_any">Any</string>
+    <!-- %1$s is the chosen price from formatPrice. -->
+    <string name="discover_max_price_value">Up to %1$s</string>
+    <plurals name="discover_min_days">
+        <item quantity="one">At least %1$d day</item>
+        <item quantity="other">At least %1$d days</item>
+    </plurals>
+    <!-- On a card: how long the product still keeps, in hours below two days and in days from there. -->
+    <plurals name="discover_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <plurals name="discover_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="discover_discount">-%1$d%</string>
+    <!-- Only read out by a screen reader, which cannot see that the old price is crossed out. -->
+    <string name="discover_original_price">Was %1$s</string>
+    <!-- The API gave an empty list: nothing matches the filters, or there is no offer at all. -->
+    <string name="discover_empty">No products found.</string>
     <!-- My offer screen (product, US-03). -->
     <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch (Web API FTD
          W-17; decision Eva, 13 Dec), but the card does not say so: the line stays short, as in the design, and the

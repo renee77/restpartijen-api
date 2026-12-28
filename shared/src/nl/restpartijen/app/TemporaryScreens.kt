@@ -14,20 +14,6 @@ import androidx.compose.ui.unit.dp
 // They are replaced by the real screens of each feature.
 
 @Composable
-fun TemporaryDiscoverScreen(onProductClick: (Long) -> Unit) {
-    Column(
-        modifier = Modifier
-            .safeDrawingPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Button(onClick = { onProductClick(2) }) {
-            Text("Product 2")
-        }
-    }
-}
-
-@Composable
 fun TemporaryReservationsScreen(onProductClick: (Long) -> Unit) {
     Column(
         modifier = Modifier

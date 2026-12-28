@@ -74,6 +74,36 @@
     <string name="product_detail_reserved_price">Jouw prijs: %1$s</string>
     <string name="product_detail_pickup_before">Ophalen vóór %1$s</string>
     <string name="product_detail_pickup_window">Ophalen tussen:\n%1$s</string>
+    <!-- The names of the product categories (core/ui), for every screen that shows one. -->
+    <string name="category_fresh">Vers</string>
+    <string name="category_frozen">Diepvries</string>
+    <string name="category_ambient">Houdbaar</string>
+    <!-- Discover screen (reservation, US-04): the filters and the list. -->
+    <string name="discover_category_all">Alles</string>
+    <!-- The menu of a filter that is off, and "any", the choice in the menu that turns it off. -->
+    <string name="discover_max_price">Max. prijs</string>
+    <string name="discover_min_shelf_life">Min. houdbaarheid</string>
+    <string name="discover_filter_any">Maakt niet uit</string>
+    <!-- %1$s is the chosen price from formatPrice. -->
+    <string name="discover_max_price_value">Tot %1$s</string>
+    <plurals name="discover_min_days">
+        <item quantity="one">Minstens %1$d dag</item>
+        <item quantity="other">Minstens %1$d dagen</item>
+    </plurals>
+    <!-- On a card: how long the product still keeps, in hours below two days and in days from there. -->
+    <plurals name="discover_hours_left">
+        <item quantity="one">Nog %1$d uur</item>
+        <item quantity="other">Nog %1$d uur</item>
+    </plurals>
+    <plurals name="discover_days_left">
+        <item quantity="one">Nog %1$d dag</item>
+        <item quantity="other">Nog %1$d dagen</item>
+    </plurals>
+    <string name="discover_discount">-%1$d%</string>
+    <!-- Only read out by a screen reader, which cannot see that the old price is crossed out. -->
+    <string name="discover_original_price">Was %1$s</string>
+    <!-- The API gave an empty list: nothing matches the filters, or there is no offer at all. -->
+    <string name="discover_empty">Geen partijen gevonden.</string>
     <!-- Mijn aanbod (product, US-03). -->
     <!-- %1$s is het aantal, %2$s de actuele prijs uit formatPrice. De prijs geldt voor de hele partij (Web-API-FTD
          W-17; besluit Eva, 13 dec), maar op de kaart staat dat niet: de regel blijft kort, zoals in het ontwerp, en

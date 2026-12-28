@@ -1,0 +1,70 @@
+package nl.restpartijen.app.reservation.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import nl.restpartijen.app.core.error.canRetry
+import nl.restpartijen.app.core.error.toErrorMessage
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.reservation.data.SearchFilter
+import nl.restpartijen.app.reservation.data.SearchRepository
+
+/**
+ * Holds the filters and the results of Discover (US-04, FTD §5.3). Every search goes to the server, which does the
+ * filtering. Nothing is loaded until the screen calls [onShown] (#230: no loading in init).
+ */
+class DiscoverViewModel(private val repository: SearchRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(DiscoverUiState())
+    val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
+
+    // The search that is running, so a new one can stop it.
+    private var searchJob: Job? = null
+
+    /**
+     * Called by the screen each time it is shown. Searches again, because the offer may have changed: a product that
+     * the user just reserved on Product detail must disappear. A rotation comes here too.
+     */
+    fun onShown() = load()
+
+    /**
+     * Searches with [filter] from now on. The old list goes away at once, because it does not fit the new filter.
+     * Does nothing when [filter] is already on: a tap on the current choice must not lose the list.
+     */
+    fun changeFilter(filter: SearchFilter) {
+        if (filter == _uiState.value.filter) return
+
+        _uiState.value = DiscoverUiState(filter, SearchResults.Loading)
+        load()
+    }
+
+    /**
+     * Searches with the current filters; also for "Opnieuw". A list that is on the screen fits those filters, so it
+     * stays until the new one is there, and also when the search fails: a rotation without network must not lose the
+     * loaded list (FTD §5.8). Without a list the screen shows Loading, and the error if it fails.
+     */
+    fun load() {
+        // Stops the previous search, so a late answer to an old filter cannot replace the newer list.
+        searchJob?.cancel()
+        _uiState.update { if (it.results is SearchResults.Found) it else it.copy(results = SearchResults.Loading) }
+        searchJob = viewModelScope.launch {
+            when (val result = repository.search(_uiState.value.filter)) {
+                is ApiResult.Success -> _uiState.update { it.copy(results = SearchResults.Found(result.data)) }
+
+                is ApiResult.Failure -> _uiState.update {
+                    if (it.results is SearchResults.Found) {
+                        it
+                    } else {
+                        it.copy(
+                            results = SearchResults.Error(result.error.toErrorMessage(), result.error.canRetry()),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
