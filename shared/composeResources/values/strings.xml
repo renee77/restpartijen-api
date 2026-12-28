@@ -65,6 +65,7 @@
     <string name="permission_ask_again">Ask again</string>
     <string name="permission_not_now">Not now</string>
     <!-- Product detail screen (pricing, US-07). -->
+    <string name="product_detail_title">Product</string>
     <string name="product_detail_original_price">Original price</string>
     <string name="product_detail_discount">Discount</string>
     <string name="product_detail_current_price">Current price</string>

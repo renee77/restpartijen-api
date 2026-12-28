@@ -58,7 +58,7 @@ import shared.generated.resources.product_detail_reserved_price
  * @param onLoginRequired opens the login screen (K-A3)
  */
 @Composable
-fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: () -> Unit) {
+fun ProductDetailScreen(productId: Long, onLoginRequired: () -> Unit) {
     val viewModel = koinViewModel<ProductDetailViewModel> { parametersOf(productId) }
     // Collects only while the screen is visible, so a screen in the background does no work.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,7 +71,7 @@ fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: ()
         onShown = viewModel::onShown,
     )
 
-    ProductDetailContent(uiState = uiState, onRetry = viewModel::load, onBack = onBack, onReserve = viewModel::reserve)
+    ProductDetailContent(uiState = uiState, onRetry = viewModel::load, onReserve = viewModel::reserve)
 }
 
 /**
@@ -80,23 +80,9 @@ fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: ()
  * @param onReserve called when the user taps the reserve button
  */
 @Composable
-fun ProductDetailContent(
-    uiState: ProductDetailUiState,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-    onReserve: () -> Unit = {},
-) {
+fun ProductDetailContent(uiState: ProductDetailUiState, onRetry: () -> Unit, onReserve: () -> Unit = {}) {
     Scaffold { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
-            // As in the design: a green, underlined "‹ Terug". A TextButton keeps the touch target at 48 dp (NFR-A7).
-            TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = Spacing.small)) {
-                Text(
-                    text = "‹ ${stringResource(Res.string.common_back)}",
-                    color = MaterialTheme.colorScheme.primary,
-                    textDecoration = TextDecoration.Underline,
-                )
-            }
-
+        Column(modifier = Modifier.padding(innerPadding).padding(top = Spacing.medium)) {
             when (uiState) {
                 ProductDetailUiState.Loading -> LoadingIndicator()
 

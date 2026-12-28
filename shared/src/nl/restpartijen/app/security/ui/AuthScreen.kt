@@ -41,7 +41,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
-import nl.restpartijen.app.core.ui.AppLogo
 import nl.restpartijen.app.core.ui.PrimaryButton
 import nl.restpartijen.app.core.ui.SecondaryButton
 import org.jetbrains.compose.resources.StringResource
@@ -58,12 +57,11 @@ import shared.generated.resources.login_invalid_credentials
 import shared.generated.resources.login_password
 import shared.generated.resources.login_submit
 import shared.generated.resources.login_to_register
-import shared.generated.resources.login_welcome
 
 /**
- * The login screen (US-12), as in the design "Welkom terug": the logo, a heading, email and password, and one message
- * for a wrong email or password (FTD §5.6). There is no back button in the design; the back gesture of the system goes
- * through the navigation, which removes this screen (K-A3).
+ * The login screen (US-12): email and password, and one message for a wrong email or password (FTD §5.6). The logo,
+ * the title and the back arrow are in the top app bar (#243). The arrow and the back gesture of the system go through
+ * the navigation, which removes this screen (K-A3).
  *
  * Navigation (S5) removes the screen after a successful login: [onLoggedIn] is called whenever the state becomes
  * [AuthUiState.Done]. After the login the user is asked whether to use the fingerprint next time (US-14); the screen
@@ -128,15 +126,6 @@ fun AuthContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            AppLogo()
-
-            // A heading, so a screen reader user can jump to it.
-            Text(
-                text = stringResource(Res.string.login_welcome),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-
             if (message != null) MessageBanner(text = stringResource(message))
 
             LabeledField(
