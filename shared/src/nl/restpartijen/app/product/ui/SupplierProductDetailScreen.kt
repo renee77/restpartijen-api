@@ -328,10 +328,19 @@ private fun DeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = {
             Text(
                 text = stringResource(Res.string.supplier_detail_delete_title),
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() },
+                textAlign = TextAlign.Center,
             )
         },
-        text = { Text(text = stringResource(Res.string.supplier_detail_delete_text)) },
+        text = {
+            Text(
+                text = stringResource(Res.string.supplier_detail_delete_text),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        },
         // AlertDialog puts its buttons at the end and has no setting for that. One row as wide as the dialog puts them
         // in the middle. A FlowRow, so with a large font the second button goes below the first.
         confirmButton = {

@@ -8,6 +8,8 @@ import nl.restpartijen.app.core.session.SessionLogger
 import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.core.session.encryptedSessionStore
 import nl.restpartijen.app.core.session.persistedSessionStoreName
+import nl.restpartijen.app.core.theme.ThemeStore
+import nl.restpartijen.app.core.theme.themeStore
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -32,4 +34,7 @@ val corePlatformModule = module {
     single<SessionStore>(persistedSessionStoreName) {
         encryptedSessionStore(androidContext(), getOrNull<SessionLogger>())
     }
+
+    // The theme choice (US-15). The one place that creates its DataStore: there may be only one per file.
+    single<ThemeStore> { themeStore(androidContext()) }
 }

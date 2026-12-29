@@ -1,18 +1,25 @@
 package nl.restpartijen.app.navigation
 
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -23,35 +30,49 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
+import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.core.theme.ThemeMenu
+import nl.restpartijen.app.core.theme.ThemeMode
+import nl.restpartijen.app.core.theme.onSelectedTab
+import nl.restpartijen.app.core.theme.selectedTab
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
+import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
+import nl.restpartijen.app.security.ui.LogoutButton
 import nl.restpartijen.app.security.ui.RegisterScreen
-import nl.restpartijen.core.Role
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import shared.generated.resources.Res
+import shared.generated.resources.common_error
+import shared.generated.resources.opening_hours_saved
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
  * (FTD §8.4); [TabNavigator] decides what selecting a tab and going back do.
+ *
+ * @param themeMode the current theme choice, for the menu in the top app bar (US-15)
+ * @param onThemeModeChange called when the user chooses another theme
  */
 @Composable
-fun AppNavigation() {
+fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
     val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
@@ -70,12 +91,27 @@ fun AppNavigation() {
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
 
+    // Here and not in a screen, so a short message stays when the screen that caused it closes. The scope is that of
+    // AppNavigation for the same reason: the scope of the screen stops with the screen.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+
+    val errorText = stringResource(Res.string.common_error)
+    // So that only an error after a tap on logout is shown here.
+    var logoutRequested by remember { mutableStateOf(false) }
+
     // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
     // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
         if (restoreState == AuthUiState.LoginRequired) {
             restoreViewModel.loginScreenOpened()
             navigator.navigate(LoginRoute)
+        }
+        if (restoreState == AuthUiState.Error && logoutRequested) {
+            // Waits until the snackbar is gone. Resetting first would restart this effect and remove it.
+            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(errorText))
+            logoutRequested = false
+            restoreViewModel.errorShown()
         }
     }
 
@@ -87,6 +123,9 @@ fun AppNavigation() {
     // After drawing, and only when the tabs change: changing state while drawing is not allowed in Compose. Before the
     // session has been read there is nothing to hide yet.
     LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
+
+    val sessionActive by remember(sessionStore) { sessionStore.session.map { it != null } }
+        .collectAsStateWithLifecycle(initialValue = false)
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
@@ -110,7 +149,11 @@ fun AppNavigation() {
         }
 
         entry<ProductDetailRoute> { route ->
-            ProductDetailScreen(productId = route.productId, onBack = navigator::goBack)
+            ProductDetailScreen(
+                productId = route.productId,
+                onBack = navigator::goBack,
+                onLoginRequired = { navigator.navigate(LoginRoute) },
+            )
         }
 
         entry<ReservationsRoute> {
@@ -121,6 +164,18 @@ fun AppNavigation() {
             SupplierOfferScreen(
                 onLoginRequired = { navigator.navigate(LoginRoute) },
                 onProductClick = { navigator.navigate(SupplierProductDetailRoute(it)) },
+                onOpeningHoursClick = { navigator.navigate(OpeningHoursRoute) },
+            )
+        }
+
+        entry<OpeningHoursRoute> {
+            OpeningHoursScreen(
+                onSaved = {
+                    navigator.goBackFrom(OpeningHoursRoute)
+                    // In a coroutine, because showSnackbar waits until the message has gone.
+                    snackbarScope.launch { snackbarHostState.showSnackbar(getString(Res.string.opening_hours_saved)) }
+                },
+                onLoginRequired = { navigator.navigate(LoginRoute) },
             )
         }
 
@@ -146,6 +201,22 @@ fun AppNavigation() {
     }
 
     Scaffold(
+        topBar = {
+            AppTopBar(
+                title = navigator.currentRoute.title?.let { stringResource(it) },
+                onBack = if (navigator.canGoBack) navigator::goBack else null,
+                actions = {
+                    ThemeMenu(themeMode, onThemeModeChange)
+                    LogoutButton(
+                        sessionActive = sessionActive,
+                        onLogout = {
+                            logoutRequested = true
+                            restoreViewModel.logout()
+                        },
+                    )
+                },
+            )
+        },
         bottomBar = {
             NavigationBar {
                 // Empty but full height while the session is read, so the screen above does not move.
@@ -156,17 +227,23 @@ fun AppNavigation() {
                         // The label says what the tab is, so the icon needs no description of its own.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.selectedTab,
+                            selectedIconColor = MaterialTheme.colorScheme.onSelectedTab,
+                        ),
                     )
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) { AppSnackbar(it.visuals) } },
     ) { innerPadding ->
         NavDisplay(
             // Discover below the current tab: back on the root of another tab ends on Discover.
             entries = navigator.tabsInUse.flatMap { entriesPerTab.getValue(it) },
             onBack = navigator::goBack,
-            // The bar takes the bottom inset, so the screens must not add it again.
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            // The bars take the top and bottom insets, so the screens must not add them again.
+            // imePadding ends the screens above the keyboard, so a form can scroll to what is behind it.
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding(),
         )
     }
 }

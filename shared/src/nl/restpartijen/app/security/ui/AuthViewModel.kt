@@ -150,6 +150,8 @@ class AuthViewModel(
      */
     fun logout() {
         pendingSession = null
+        // A new value first, so a failure is always a change, also when the state already was Error.
+        uiState.value = AuthUiState.Saving
 
         viewModelScope.launch {
             // Both are tried: listOf evaluates both calls before all() looks at the answers.
@@ -162,6 +164,11 @@ class AuthViewModel(
     /** The login screen has opened for LoginRequired, so the state returns to Waiting and does not open it again. */
     fun loginScreenOpened() {
         uiState.compareAndSet(AuthUiState.LoginRequired, AuthUiState.Waiting)
+    }
+
+    /** The error has been shown, so the state returns to Waiting and the same error can be shown again. */
+    fun errorShown() {
+        uiState.compareAndSet(AuthUiState.Error, AuthUiState.Waiting)
     }
 
     /**

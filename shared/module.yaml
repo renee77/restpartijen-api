@@ -44,6 +44,8 @@ dependencies:
   - $libs.navigation3.ui
   # DataStore with Tink: the encrypted session file (GB-3, L1, A-13).
   - $libs.datastore.tink
+  # Preferences DataStore: the theme choice of the user, in its own file and not encrypted (US-15).
+  - $libs.datastore.preferences
   # Navigation 3: adds the decorator that gives each screen on the back stack its own ViewModel
   - $libs.lifecycle.viewmodel.navigation3
   # The Ktor Client and its JSON support, for the one HttpClient in core/network (#94).

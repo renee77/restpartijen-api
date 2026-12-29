@@ -20,12 +20,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.model.Reservation
+import nl.restpartijen.app.core.route.LoginRequiredEffect
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.core.ui.LoadingIndicator
+import nl.restpartijen.app.core.ui.PrimaryButton
+import nl.restpartijen.app.core.ui.formatDeadline
+import nl.restpartijen.app.core.ui.formatPickupWindow
 import nl.restpartijen.app.core.ui.formatPrice
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -36,23 +44,48 @@ import shared.generated.resources.product_detail_current_price
 import shared.generated.resources.product_detail_discount
 import shared.generated.resources.product_detail_expired
 import shared.generated.resources.product_detail_original_price
+import shared.generated.resources.product_detail_pickup_before
+import shared.generated.resources.product_detail_pickup_window
+import shared.generated.resources.product_detail_reserve
+import shared.generated.resources.product_detail_reserved
+import shared.generated.resources.product_detail_reserved_price
 
 /**
- * The product detail screen (US-07): the original price, the discount and the current price, as the API gives them
- * (FTD §5.4). The route only has the id of the product, so the ViewModel loads it itself and the price is the current
- * one (K-A1). The ViewModel gets the id as a Koin parameter.
+ * The product detail screen (US-07, US-05): the original price, the discount and the current price, as the API gives
+ * them, and the button to reserve (FTD §5.4). The route only has the id of the product, so the ViewModel loads it
+ * itself and the price is the current one (K-A1). The ViewModel gets the id as a Koin parameter.
+ *
+ * @param onLoginRequired opens the login screen (K-A3)
  */
 @Composable
-fun ProductDetailScreen(productId: Long, onBack: () -> Unit) {
+fun ProductDetailScreen(productId: Long, onBack: () -> Unit, onLoginRequired: () -> Unit) {
     val viewModel = koinViewModel<ProductDetailViewModel> { parametersOf(productId) }
     // Collects only while the screen is visible, so a screen in the background does no work.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ProductDetailContent(uiState = uiState, onRetry = viewModel::load, onBack = onBack)
+    val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
+
+    LoginRequiredEffect(
+        loginRequired = loginRequired,
+        onLoginRequired = onLoginRequired,
+        loginHandled = viewModel::loginHandled,
+        onShown = viewModel::onShown,
+    )
+
+    ProductDetailContent(uiState = uiState, onRetry = viewModel::load, onBack = onBack, onReserve = viewModel::reserve)
 }
 
-/** Draws [uiState]; remembers nothing itself, so a test or preview can pass in any state (state hoisting). */
+/**
+ * Draws [uiState]; remembers nothing itself, so a test or preview can pass in any state (state hoisting).
+ *
+ * @param onReserve called when the user taps the reserve button
+ */
 @Composable
-fun ProductDetailContent(uiState: ProductDetailUiState, onRetry: () -> Unit, onBack: () -> Unit) {
+fun ProductDetailContent(
+    uiState: ProductDetailUiState,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+    onReserve: () -> Unit = {},
+) {
     Scaffold { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             // As in the design: a green, underlined "‹ Terug". A TextButton keeps the touch target at 48 dp (NFR-A7).
@@ -77,7 +110,7 @@ fun ProductDetailContent(uiState: ProductDetailUiState, onRetry: () -> Unit, onB
 
                 is ProductDetailUiState.Expired -> ExpiredProduct(uiState)
 
-                is ProductDetailUiState.Available -> AvailableProduct(uiState)
+                is ProductDetailUiState.Available -> AvailableProduct(uiState, onReserve)
             }
         }
     }
@@ -92,11 +125,23 @@ private fun ExpiredProduct(product: ProductDetailUiState.Expired) {
         Text(text = product.name, style = MaterialTheme.typography.headlineMedium)
         // No prices: the API sends none for an expired product (FTD v3 B-18).
         Text(text = stringResource(Res.string.product_detail_expired))
+        // After a 409 the product can turn out to be expired; the message stays visible (US-05).
+        product.reserveError?.let { ReserveErrorText(it) }
     }
 }
 
 @Composable
-private fun AvailableProduct(product: ProductDetailUiState.Available) {
+private fun ReserveErrorText(error: ErrorMessage) {
+    Text(
+        text = stringResource(error.text),
+        color = MaterialTheme.colorScheme.error,
+        // TalkBack reads the message when it appears (NFR-A7).
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun AvailableProduct(product: ProductDetailUiState.Available, onReserve: () -> Unit) {
     // LocalLocale is the recommended way to access the locale since Compose 1.13.
     val languageTag = LocalLocale.current.toLanguageTag()
 
@@ -148,6 +193,56 @@ private fun AvailableProduct(product: ProductDetailUiState.Available) {
                 }
             }
         }
+
+        val reservation = product.reservation
+        if (reservation != null) {
+            ReservationResult(product, reservation, languageTag)
+        } else if (product.canReserve) {
+            // Only a LISTED product can be reserved; for any other the button could only give a 409 (US-05).
+            PrimaryButton(
+                text = stringResource(Res.string.product_detail_reserve),
+                onClick = onReserve,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !product.isReserving,
+            )
+        }
+
+        if (product.isReserving) {
+            LoadingIndicator()
+        }
+
+        product.reserveError?.let { ReserveErrorText(it) }
+    }
+}
+
+@Composable
+private fun ReservationResult(product: ProductDetailUiState.Available, reservation: Reservation, languageTag: String) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        Text(
+            text = stringResource(Res.string.product_detail_reserved),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(
+                Res.string.product_detail_reserved_price,
+                formatPrice(reservation.reservedPriceInCents, languageTag),
+            ),
+        )
+        Text(
+            text = stringResource(
+                Res.string.product_detail_pickup_window,
+                formatPickupWindow(product.pickupFrom, product.pickupUntil, languageTag),
+            ),
+        )
+        Text(
+            text = stringResource(
+                Res.string.product_detail_pickup_before,
+                formatDeadline(reservation.expiresAt, languageTag),
+            ),
+        )
     }
 }
 

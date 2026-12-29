@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nl.restpartijen.app.core.network.ApiClient
 import nl.restpartijen.app.core.network.createHttpClient
+import nl.restpartijen.app.core.theme.ThemeViewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /** Koin definitions of the shared core that every feature uses; Android parts are in corePlatformModule (A-29). */
@@ -25,4 +27,7 @@ val coreModule = module {
     single<CoroutineScope>(applicationScopeName) {
         CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
+
+    // The theme choice, for App() and the menu in the top app bar (US-15). The ThemeStore is in corePlatformModule.
+    viewModel { ThemeViewModel(get()) }
 }

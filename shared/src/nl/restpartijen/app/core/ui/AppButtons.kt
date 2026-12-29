@@ -4,12 +4,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 // Material 3 makes buttons fully round and 40 dp high, and the theme cannot change that. Lonneke's design has
 // 8 dp corners and higher buttons, so every screen uses these two instead of Button and OutlinedButton.
@@ -34,12 +37,21 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 /**
- * A second choice next to the main action, such as "Niet nu": a dark green border and text, as in the design.
+ * A second choice next to the main action, such as "Niet nu": border and text in the secondary colour, which is dark
+ * green in the light theme and off-white in the dark one.
  *
  * @param enabled false turns the button grey and makes it ignore taps; the screen itself says why it is off
+ * @param trailingIcon drawn after the text, such as an arrow for a button that opens a choice; decoration only, so a
+ * screen reader skips it
  */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailingIcon: DrawableResource? = null,
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = ButtonMinHeight),
@@ -54,5 +66,9 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
     ) {
         Text(text = text)
+
+        if (trailingIcon != null) {
+            Icon(painter = painterResource(trailingIcon), contentDescription = null)
+        }
     }
 }
