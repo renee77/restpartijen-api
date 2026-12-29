@@ -2,11 +2,13 @@ package nl.restpartijen.app.navigation
 
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
+import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import shared.generated.resources.Res
 import shared.generated.resources.login_welcome
+import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
 import shared.generated.resources.register_welcome
 import shared.generated.resources.tab_discover
@@ -42,5 +44,11 @@ class RouteTitleTest {
     @Test
     fun givesProductDetailAFixedName() {
         assertEquals(Res.string.product_detail_title, ProductDetailRoute(1).title)
+    }
+
+    // Without a title this screen would have no way back: the arrow is next to the title.
+    @Test
+    fun givesOpeningHoursItsOwnTitle() {
+        assertEquals(Res.string.opening_hours_title, OpeningHoursRoute.title)
     }
 }
