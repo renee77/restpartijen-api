@@ -97,6 +97,7 @@
     <!-- Formulier voor een nieuwe partij (product, US-01, #158). Een melding staat bij het eigen veld; %1$d is de grootste lengte. -->
     <string name="add_product_name_required">Vul een productnaam in.</string>
     <string name="add_product_name_too_long">Maximaal %1$d tekens.</string>
+    <string name="add_product_quantity_invalid">Vul een heel getal in, minstens 1.</string>
     <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
     <string name="day_monday">Maandag</string>
     <string name="day_tuesday">Dinsdag</string>

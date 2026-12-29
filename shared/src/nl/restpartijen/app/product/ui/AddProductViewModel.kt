@@ -12,6 +12,7 @@ import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
+import shared.generated.resources.add_product_quantity_invalid
 
 /**
  * Holds the state of the form Partij toevoegen (US-01, #158, FTD §5.1). The input is kept here and not in the screen,
@@ -27,48 +28,40 @@ class AddProductViewModel : ViewModel() {
     val uiState: StateFlow<AddProductUiState> = _uiState.asStateFlow()
 
     /** Keeps the chosen product kind. */
-    fun setCategory(category: ProductCategory) {
-        val newInput = _uiState.value.input.copy(category = category)
-        _uiState.value = _uiState.value.copy(input = newInput)
-    }
+    fun setCategory(category: ProductCategory) =
+        changeField(ProductField.CATEGORY, _uiState.value.input.copy(category = category))
 
-    /** Keeps the product name as typed, and takes away its message: that was about the old name. */
-    fun setName(name: String) {
-        val newInput = _uiState.value.input.copy(name = name)
-        val newErrors = _uiState.value.fieldErrors - ProductField.NAME
-        _uiState.value = _uiState.value.copy(input = newInput, fieldErrors = newErrors)
-    }
+    /** Keeps the product name as typed. */
+    fun setName(name: String) = changeField(ProductField.NAME, _uiState.value.input.copy(name = name))
 
     /** Keeps the price in euros as typed, such as "12,50". */
-    fun setOriginalPrice(originalPrice: String) {
-        val newInput = _uiState.value.input.copy(originalPrice = originalPrice)
-        _uiState.value = _uiState.value.copy(input = newInput)
-    }
+    fun setOriginalPrice(originalPrice: String) =
+        changeField(ProductField.ORIGINAL_PRICE, _uiState.value.input.copy(originalPrice = originalPrice))
 
     /** Keeps the chosen best-before date. */
-    fun setBestBeforeAt(bestBeforeAt: LocalDate) {
-        val newInput = _uiState.value.input.copy(bestBeforeAt = bestBeforeAt)
-        _uiState.value = _uiState.value.copy(input = newInput)
-    }
+    fun setBestBeforeAt(bestBeforeAt: LocalDate) =
+        changeField(ProductField.BEST_BEFORE_AT, _uiState.value.input.copy(bestBeforeAt = bestBeforeAt))
 
     /** Keeps the number of units as typed. */
-    fun setQuantity(quantity: String) {
-        val newInput = _uiState.value.input.copy(quantity = quantity)
-        _uiState.value = _uiState.value.copy(input = newInput)
-    }
+    fun setQuantity(quantity: String) =
+        changeField(ProductField.QUANTITY, _uiState.value.input.copy(quantity = quantity))
 
     /** Keeps the barcode as typed; empty for a product without one. */
-    fun setBarcode(barcode: String) {
-        val newInput = _uiState.value.input.copy(barcode = barcode)
-        _uiState.value = _uiState.value.copy(input = newInput)
-    }
+    fun setBarcode(barcode: String) = changeField(ProductField.BARCODE, _uiState.value.input.copy(barcode = barcode))
 
     /** Adds [allergen] to the chosen allergens when [chosen] is true, and takes it out when it is false. */
     fun setAllergen(allergen: Allergen, chosen: Boolean) {
         val current = _uiState.value.input.allergens
         val newAllergens = if (chosen) current + allergen else current - allergen
-        val newInput = _uiState.value.input.copy(allergens = newAllergens)
-        _uiState.value = _uiState.value.copy(input = newInput)
+        changeField(field = null, newInput = _uiState.value.input.copy(allergens = newAllergens))
+    }
+
+    // Keeps [newInput] and takes away the message of [field], because that was about the old input. The messages of the
+    // other fields stay. [field] is null for the allergens, which cannot be wrong and so have no message.
+    private fun changeField(field: ProductField?, newInput: ProductInput) {
+        val oldErrors = _uiState.value.fieldErrors
+        val newErrors = if (field == null) oldErrors else oldErrors - field
+        _uiState.value = _uiState.value.copy(input = newInput, fieldErrors = newErrors)
     }
 
     /**
@@ -82,6 +75,9 @@ class AddProductViewModel : ViewModel() {
         val nameError = checkName(_uiState.value.input.name)
         if (nameError != null) errors[ProductField.NAME] = nameError
 
+        val quantityError = checkQuantity(_uiState.value.input.quantity)
+        if (quantityError != null) errors[ProductField.QUANTITY] = quantityError
+
         _uiState.value = _uiState.value.copy(fieldErrors = errors)
     }
 
@@ -90,5 +86,11 @@ class AddProductViewModel : ViewModel() {
         name.isBlank() -> Res.string.add_product_name_required
         name.length > MAX_TEXT_LENGTH -> Res.string.add_product_name_too_long
         else -> null
+    }
+
+    // The message for the number of units, or null when it is right. The server refuses less than 1 too (422).
+    private fun checkQuantity(quantity: String): StringResource? {
+        val number = quantity.toIntOrNull()
+        return if (number == null || number < 1) Res.string.add_product_quantity_invalid else null
     }
 }

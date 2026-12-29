@@ -7,6 +7,7 @@ import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import shared.generated.resources.Res
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
+import shared.generated.resources.add_product_quantity_invalid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -114,5 +115,44 @@ class AddProductViewModelTest {
         viewModel.setQuantity("10")
 
         assertEquals(Res.string.add_product_name_required, nameError())
+    }
+
+    private fun quantityError() = viewModel.uiState.value.fieldErrors[ProductField.QUANTITY]
+
+    @Test
+    fun refusesAQuantityThatIsNotAWholeNumberOfAtLeastOne() {
+        for (quantity in listOf("", "abc", "1,5", "0", "-1")) {
+            viewModel.setQuantity(quantity)
+            viewModel.place()
+
+            assertEquals(Res.string.add_product_quantity_invalid, quantityError(), "quantity \"$quantity\"")
+        }
+    }
+
+    @Test
+    fun acceptsAQuantityOfOne() {
+        viewModel.setQuantity("1")
+        viewModel.place()
+
+        assertNull(quantityError())
+    }
+
+    @Test
+    fun removesTheMessageOnceTheQuantityChanges() {
+        viewModel.place()
+        assertNotNull(quantityError())
+
+        viewModel.setQuantity("1")
+
+        assertNull(quantityError())
+    }
+
+    // Every wrong field gets its message in one go, so the supplier does not find them one by one.
+    @Test
+    fun showsTheMessagesOfAllWrongFieldsAtOnce() {
+        viewModel.place()
+
+        assertNotNull(nameError())
+        assertNotNull(quantityError())
     }
 }
