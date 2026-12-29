@@ -40,14 +40,14 @@ private val ENGLISH_MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "J
 fun formatPickupWindow(from: String, until: String, languageTag: String): String {
     val start = Instant.parse(from).toLocalDateTime(AMSTERDAM_TIME_ZONE)
     val end = Instant.parse(until).toLocalDateTime(AMSTERDAM_TIME_ZONE)
-    val dutch = languageTag.startsWith("nl")
 
     // The same day in Amsterdam, not in UTC: around midnight the two can differ.
-    val endText = if (end.date == start.date) end.timeText(dutch) else end.dayAndTimeText(dutch)
-    return "${start.dayAndTimeText(dutch)} – $endText"
+    val endText = if (end.date == start.date) formatTime(end.time, languageTag) else end.dayAndTimeText(languageTag)
+    return "${start.dayAndTimeText(languageTag)} – $endText"
 }
 
-private fun LocalDateTime.dayAndTimeText(dutch: Boolean) = "${date.dayText(dutch)} ${timeText(dutch)}"
+private fun LocalDateTime.dayAndTimeText(languageTag: String) =
+    "${date.dayText(dutch = languageTag.startsWith("nl"))} ${formatTime(time, languageTag)}"
 
 /** The day without a year, such as `ma 14 dec` or `Mon 14 Dec`. Internal, because [formatBestBefore] uses it too. */
 internal fun LocalDate.dayText(dutch: Boolean): String {
@@ -56,12 +56,6 @@ internal fun LocalDate.dayText(dutch: Boolean): String {
     return "$dayName $day $monthName"
 }
 
-// Dutch writes a time with a dot (9.00), English with a colon (9:00); neither puts a zero before the hour.
-private fun LocalDateTime.timeText(dutch: Boolean): String {
-    val separator = if (dutch) "." else ":"
-    return "$hour$separator${minute.toString().padStart(2, '0')}"
-}
-
 /** Formats one moment, such as the deadline of a reservation, in Amsterdam time. */
 fun formatDeadline(at: String, languageTag: String): String =
-    Instant.parse(at).toLocalDateTime(AMSTERDAM_TIME_ZONE).dayAndTimeText(languageTag.startsWith("nl"))
+    Instant.parse(at).toLocalDateTime(AMSTERDAM_TIME_ZONE).dayAndTimeText(languageTag)

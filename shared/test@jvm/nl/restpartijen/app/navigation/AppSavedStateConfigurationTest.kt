@@ -13,6 +13,7 @@ import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
+import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
@@ -38,6 +39,7 @@ class AppSavedStateConfigurationTest {
         RegisterRoute,
         ProductDetailRoute(productId = 42),
         SupplierProductDetailRoute(productId = 43),
+        OpeningHoursRoute,
     )
 
     // The serializer that rememberNavBackStack(configuration, ...) itself uses for a back stack.
