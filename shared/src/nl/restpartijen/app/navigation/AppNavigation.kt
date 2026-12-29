@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -52,6 +53,7 @@ import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
+import nl.restpartijen.app.security.ui.LogoutButton
 import nl.restpartijen.app.security.ui.RegisterScreen
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -59,6 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
+import shared.generated.resources.common_error
 import shared.generated.resources.opening_hours_saved
 
 /**
@@ -88,12 +91,27 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
         restoreViewModel.removeKeptCopiesWhenTheSessionEnds()
     }
 
+    // Here and not in a screen, so a short message stays when the screen that caused it closes. The scope is that of
+    // AppNavigation for the same reason: the scope of the screen stops with the screen.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+
+    val errorText = stringResource(Res.string.common_error)
+    // So that only an error after a tap on logout is shown here.
+    var logoutRequested by remember { mutableStateOf(false) }
+
     // A stored session that cannot be opened with the fingerprint needs the password: the plain login screen opens
     // (FTD §5.7). A closed question does not come here: that user carries on as a visitor.
     LaunchedEffect(restoreState) {
         if (restoreState == AuthUiState.LoginRequired) {
             restoreViewModel.loginScreenOpened()
             navigator.navigate(LoginRoute)
+        }
+        if (restoreState == AuthUiState.Error && logoutRequested) {
+            // Waits until the snackbar is gone. Resetting first would restart this effect and remove it.
+            snackbarHostState.showSnackbar(errorText)
+            logoutRequested = false
+            restoreViewModel.errorShown()
         }
     }
 
@@ -106,10 +124,8 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
     // session has been read there is nothing to hide yet.
     LaunchedEffect(tabs) { tabs?.let(navigator::showOnly) }
 
-    // Here and not in a screen, so a short message stays when the screen that caused it closes. The scope is that of
-    // AppNavigation for the same reason: the scope of the screen stops with the screen.
-    val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
+    val sessionActive by remember(sessionStore) { sessionStore.session.map { it != null } }
+        .collectAsStateWithLifecycle(initialValue = false)
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
@@ -189,7 +205,16 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
             AppTopBar(
                 title = navigator.currentRoute.title?.let { stringResource(it) },
                 onBack = if (navigator.canGoBack) navigator::goBack else null,
-                actions = { ThemeMenu(themeMode, onThemeModeChange) },
+                actions = {
+                    ThemeMenu(themeMode, onThemeModeChange)
+                    LogoutButton(
+                        sessionActive = sessionActive,
+                        onLogout = {
+                            logoutRequested = true
+                            restoreViewModel.logout()
+                        },
+                    )
+                },
             )
         },
         bottomBar = {
