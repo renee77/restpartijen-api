@@ -9,9 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,14 +19,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
-import nl.restpartijen.app.core.ui.AppLogo
 import nl.restpartijen.app.core.ui.PrimaryButton
 import nl.restpartijen.core.security.RegistrationRules
 import org.jetbrains.compose.resources.StringResource
@@ -48,7 +43,6 @@ import shared.generated.resources.register_login_failed
 import shared.generated.resources.register_password_too_short
 import shared.generated.resources.register_submit
 import shared.generated.resources.register_too_long
-import shared.generated.resources.register_welcome
 
 // The names of the fields in a 400 of POST /auth/register (server/src/security/service/RegistrationValidator.kt).
 private const val EMAIL_FIELD = "email"
@@ -147,15 +141,6 @@ fun RegisterContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            AppLogo()
-
-            // A heading, so a screen reader user can jump to it.
-            Text(
-                text = stringResource(Res.string.register_welcome),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-
             if (message != null) MessageBanner(text = stringResource(message))
 
             LabeledField(
