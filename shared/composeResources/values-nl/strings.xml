@@ -94,6 +94,9 @@
     <!-- De titel van de popup waarin je één tijd kiest; %1$s is de dag, zoals Maandag. -->
     <string name="opening_hours_opens_at">%1$s open vanaf</string>
     <string name="opening_hours_closes_at">%1$s open tot</string>
+    <!-- Formulier voor een nieuwe partij (product, US-01, #158). Een melding staat bij het eigen veld; %1$d is de grootste lengte. -->
+    <string name="add_product_name_required">Vul een productnaam in.</string>
+    <string name="add_product_name_too_long">Maximaal %1$d tekens.</string>
     <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
     <string name="day_monday">Maandag</string>
     <string name="day_tuesday">Dinsdag</string>

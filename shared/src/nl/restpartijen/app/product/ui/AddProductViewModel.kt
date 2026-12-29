@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.LocalDate
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.product.MAX_TEXT_LENGTH
+import org.jetbrains.compose.resources.StringResource
+import shared.generated.resources.Res
+import shared.generated.resources.add_product_name_required
+import shared.generated.resources.add_product_name_too_long
 
 /**
  * Holds the state of the form Partij toevoegen (US-01, #158, FTD §5.1). The input is kept here and not in the screen,
@@ -27,10 +32,11 @@ class AddProductViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(input = newInput)
     }
 
-    /** Keeps the product name as typed. */
+    /** Keeps the product name as typed, and takes away its message: that was about the old name. */
     fun setName(name: String) {
         val newInput = _uiState.value.input.copy(name = name)
-        _uiState.value = _uiState.value.copy(input = newInput)
+        val newErrors = _uiState.value.fieldErrors - ProductField.NAME
+        _uiState.value = _uiState.value.copy(input = newInput, fieldErrors = newErrors)
     }
 
     /** Keeps the price in euros as typed, such as "12,50". */
@@ -63,5 +69,26 @@ class AddProductViewModel : ViewModel() {
         val newAllergens = if (chosen) current + allergen else current - allergen
         val newInput = _uiState.value.input.copy(allergens = newAllergens)
         _uiState.value = _uiState.value.copy(input = newInput)
+    }
+
+    /**
+     * Called by the button "Plaatsen". Checks the form and puts a message at each field that is wrong. The check waits
+     * for the button, so no message comes up while the supplier is still typing (decision Eva, 29 Dec).
+     */
+    fun place() {
+        // A new map each time, so a message of the previous check goes away once its field is right.
+        val errors = mutableMapOf<ProductField, StringResource>()
+
+        val nameError = checkName(_uiState.value.input.name)
+        if (nameError != null) errors[ProductField.NAME] = nameError
+
+        _uiState.value = _uiState.value.copy(fieldErrors = errors)
+    }
+
+    // The message for the name, or null when it is right. The limits are the ones of the server (ProductRules in core).
+    private fun checkName(name: String): StringResource? = when {
+        name.isBlank() -> Res.string.add_product_name_required
+        name.length > MAX_TEXT_LENGTH -> Res.string.add_product_name_too_long
+        else -> null
     }
 }

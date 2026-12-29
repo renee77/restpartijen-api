@@ -94,6 +94,9 @@
     <!-- The title of the dialog for one time; %1$s is the day, such as Monday. -->
     <string name="opening_hours_opens_at">%1$s open from</string>
     <string name="opening_hours_closes_at">%1$s open until</string>
+    <!-- Form for a new batch (product, US-01, #158). A message stands at its own field; %1$d is the longest allowed length. -->
+    <string name="add_product_name_required">Enter a product name.</string>
+    <string name="add_product_name_too_long">At most %1$d characters.</string>
     <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
