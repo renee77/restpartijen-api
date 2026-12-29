@@ -63,6 +63,7 @@ fun foundProduct(
     discountPercentage: Int = 30,
     currentPriceCents: Long = 249,
     shelfLifeRemainingHours: Long = 18,
+    supplierLocation: Coordinates = Coordinates(latitude = 52.09, longitude = 5.12),
 ) = FoundProduct(
     id = id,
     name = name,
@@ -72,4 +73,5 @@ fun foundProduct(
     discountPercentage = discountPercentage,
     currentPriceCents = currentPriceCents,
     shelfLifeRemainingHours = shelfLifeRemainingHours,
+    supplierLocation = supplierLocation,
 )

@@ -69,6 +69,10 @@ dependencies@android:
   - $libs.androidx.activity.compose
   # The Android BiometricPrompt API, for the biometric gate in security/data (GB-3, L1, A-13).
   - $libs.biometric
+  # FusedLocationProviderClient: the position of the device, for the distance in Discover (US-04, A-12).
+  - $libs.play.services.location
+  # await() on the Task that FusedLocationProviderClient returns.
+  - $libs.kotlinx.coroutines.play.services
 
 test-dependencies:
   # runTest and a test Main dispatcher, so viewModelScope works in a plain JVM test.

@@ -14,6 +14,7 @@ import nl.restpartijen.core.ProductCategory
  * @property discountPercentage the discount that applies now; 0 when there is none
  * @property currentPriceCents the price after the discount, in whole cents
  * @property shelfLifeRemainingHours whole hours until the best-before moment, rounded down by the server
+ * @property supplierLocation where the supplier is, for the distance
  */
 data class FoundProduct(
     val id: Long,
@@ -24,4 +25,5 @@ data class FoundProduct(
     val discountPercentage: Int,
     val currentPriceCents: Long,
     val shelfLifeRemainingHours: Long,
+    val supplierLocation: Coordinates,
 )

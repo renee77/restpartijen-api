@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.reservation.data.LocationProvider
 import nl.restpartijen.app.reservation.data.SearchFilter
 import nl.restpartijen.app.reservation.data.SearchRepository
 
@@ -18,12 +19,16 @@ import nl.restpartijen.app.reservation.data.SearchRepository
  * Holds the filters and the results of Discover (US-04, FTD §5.3). Every search goes to the server, which does the
  * filtering. Nothing is loaded until the screen calls [onShown] (#230: no loading in init).
  */
-class DiscoverViewModel(private val repository: SearchRepository) : ViewModel() {
+class DiscoverViewModel(private val repository: SearchRepository, private val locationProvider: LocationProvider) :
+    ViewModel() {
     private val _uiState = MutableStateFlow(DiscoverUiState())
     val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
 
     // The search that is running, so a new one can stop it.
     private var searchJob: Job? = null
+
+    // Apart from the search, so a filter change does not stop it and the list never waits for it.
+    private var locationJob: Job? = null
 
     /**
      * Called by the screen each time it is shown. Searches again, because the offer may have changed: a product that
@@ -32,13 +37,26 @@ class DiscoverViewModel(private val repository: SearchRepository) : ViewModel() 
     fun onShown() = load()
 
     /**
+     * Called by the screen when the user gives permission for the location, and with permission each time the screen is
+     * shown or the app comes back to it. The user may have moved, so this asks for the position again. Without an answer
+     * the last known position stays.
+     */
+    fun onLocationAllowed() {
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
+            val location = locationProvider.currentLocation() ?: return@launch
+            _uiState.update { it.copy(userLocation = location) }
+        }
+    }
+
+    /**
      * Searches with [filter] from now on. The old list goes away at once, because it does not fit the new filter.
      * Does nothing when [filter] is already on: a tap on the current choice must not lose the list.
      */
     fun changeFilter(filter: SearchFilter) {
         if (filter == _uiState.value.filter) return
 
-        _uiState.value = DiscoverUiState(filter, SearchResults.Loading)
+        _uiState.update { it.copy(filter = filter, results = SearchResults.Loading) }
         load()
     }
 

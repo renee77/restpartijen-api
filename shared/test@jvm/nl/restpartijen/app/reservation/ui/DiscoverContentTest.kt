@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -31,11 +32,15 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.ui.formatDistance
 import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.app.core.ui.label
+import nl.restpartijen.app.reservation.data.Coordinates
+import nl.restpartijen.app.reservation.data.FakeLocationProvider
 import nl.restpartijen.app.reservation.data.FakeSearchRepository
 import nl.restpartijen.app.reservation.data.SearchFilter
 import nl.restpartijen.app.reservation.data.foundProduct
+import nl.restpartijen.app.reservation.data.north
 import nl.restpartijen.core.ProductCategory
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -47,21 +52,29 @@ import shared.generated.resources.common_retry
 import shared.generated.resources.discover_category_all
 import shared.generated.resources.discover_days_left
 import shared.generated.resources.discover_discount
+import shared.generated.resources.discover_distance
+import shared.generated.resources.discover_distance_below_1_km
 import shared.generated.resources.discover_empty
 import shared.generated.resources.discover_filter_any
 import shared.generated.resources.discover_hours_left
+import shared.generated.resources.discover_location_where
+import shared.generated.resources.discover_location_why
 import shared.generated.resources.discover_max_price
 import shared.generated.resources.discover_max_price_value
 import shared.generated.resources.discover_min_days
 import shared.generated.resources.discover_min_shelf_life
 import shared.generated.resources.discover_original_price
+import shared.generated.resources.discover_show_distance
 import shared.generated.resources.error_network
 import shared.generated.resources.error_unexpected
+import shared.generated.resources.permission_ask_again
+import shared.generated.resources.permission_not_now
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * UI tests of [DiscoverContent] (US-04, #164), drawn headless on the JVM. The content is stateless, so most tests pass
@@ -255,6 +268,265 @@ class DiscoverContentTest {
 
         // Assert
         assertEquals(listOf(2L), opened)
+    }
+
+    // --- The distance ---
+
+    // Below 1 km an exact number says more than the position can know, so the card has a text for it. Each point is
+    // just beside its edge, because coordinates cannot hold exactly 1000 metres.
+    @Test
+    fun aCardShowsTheDistanceToTheSupplier() = runComposeUiTest {
+        // Arrange
+        val user = Coordinates(latitude = 52.09, longitude = 5.12)
+        val below1Km = getString(Res.string.discover_distance_below_1_km)
+        val expectedByMeters = mapOf(
+            0.0 to below1Km,
+            999.0 to below1Km,
+            1001.0 to distance(1000.0),
+            2300.0 to distance(2300.0),
+            12_000.0 to distance(12_000.0),
+        )
+        var product by mutableStateOf(foundProduct())
+        setContent {
+            DiscoverContent(
+                uiState = DiscoverUiState(results = SearchResults.Found(listOf(product)), userLocation = user),
+                onFilterChange = {},
+                onRetry = {},
+                onProductClick = {},
+            )
+        }
+
+        expectedByMeters.forEach { (meters, expected) ->
+            // Act
+            product = foundProduct(supplierLocation = user.north(meters))
+            waitForIdle()
+
+            // Assert
+            card(product.name).assert(hasText(expected))
+        }
+    }
+
+    // The app does not sort: the order stays that of the server, soonest best-before first.
+    @Test
+    fun theDistanceDoesNotChangeTheOrder() = runComposeUiTest {
+        // Arrange
+        val user = Coordinates(latitude = 52.09, longitude = 5.12)
+        val far = foundProduct(id = 1, name = "Goudse kaas", supplierLocation = user.north(30_000.0))
+        val near = foundProduct(id = 2, name = "Brood", supplierLocation = user.north(2300.0))
+
+        // Act
+        setContent {
+            DiscoverContent(
+                uiState = DiscoverUiState(results = SearchResults.Found(listOf(far, near)), userLocation = user),
+                onFilterChange = {},
+                onRetry = {},
+                onProductClick = {},
+            )
+        }
+
+        // Assert
+        val farTop = onNodeWithText("Goudse kaas").getBoundsInRoot().top
+        val nearTop = onNodeWithText("Brood").getBoundsInRoot().top
+        assertTrue(farTop < nearTop, "The first product of the server must stay on top")
+    }
+
+    // #191, no location: the card leaves the distance out, and the rest of it works. Every distance text has "km" in
+    // it, in both languages, so this also catches a distance to a made-up position.
+    @Test
+    fun withoutAPositionACardShowsNoDistance() = runComposeUiTest {
+        // Arrange
+        val opened = mutableListOf<Long>()
+        val product = foundProduct(id = 42, currentPriceCents = 249)
+        val fresh = getString(Res.string.category_fresh)
+
+        // Act
+        showContent(SearchResults.Found(listOf(product)), onProductClick = { opened += it })
+
+        // Assert
+        val card = card(product.name)
+        assertEquals(emptyList(), card.texts().filter { "km" in it })
+        listOf(fresh, product.supplierName, price(249)).forEach { card.assert(hasText(it, substring = true)) }
+        card.performClick()
+        assertEquals(listOf(42L), opened)
+    }
+
+    private suspend fun distance(meters: Double): String =
+        getString(Res.string.discover_distance, formatDistance(meters, languageTag))
+
+    // --- The notice about the location permission ---
+
+    private fun ComposeUiTest.showNotice(
+        permission: LocationPermission,
+        results: SearchResults = SearchResults.Found(listOf(foundProduct())),
+    ) = setContent {
+        DiscoverContent(
+            uiState = DiscoverUiState(results = results),
+            onFilterChange = {},
+            onRetry = {},
+            onProductClick = {},
+            locationPermission = permission,
+        )
+    }
+
+    // Not asked yet: the user asks for the distance, and only then Android shows its question.
+    @Test
+    fun beforeTheFirstQuestionTheNoticeOffersToShowTheDistance() = runComposeUiTest {
+        // Arrange
+        var asked = 0
+        var notNow = 0
+        val why = getString(Res.string.discover_location_why)
+        val where = getString(Res.string.discover_location_where)
+        val askAgain = getString(Res.string.permission_ask_again)
+        val permission = LocationPermission(
+            isGranted = false,
+            notice = LocationNoticeKind.NOT_ASKED_YET,
+            onAsk = { asked++ },
+            onNotNow = { notNow++ },
+        )
+        showNotice(permission)
+        onNodeWithText(why).assertIsDisplayed()
+        onNodeWithText(where).assertDoesNotExist()
+        onNodeWithText(askAgain).assertDoesNotExist()
+
+        // Act and assert: each button calls only its own action.
+        onNodeWithText(getString(Res.string.discover_show_distance)).performClick()
+        assertEquals(1 to 0, asked to notNow)
+
+        onNodeWithText(getString(Res.string.permission_not_now)).performClick()
+        assertEquals(1 to 1, asked to notNow)
+    }
+
+    // Refused once: Android can still show its question.
+    @Test
+    fun afterOneRefusalTheNoticeOffersToAskAgain() = runComposeUiTest {
+        // Arrange
+        var asked = 0
+        var notNow = 0
+        val why = getString(Res.string.discover_location_why)
+        val where = getString(Res.string.discover_location_where)
+        val permission = LocationPermission(
+            isGranted = false,
+            notice = LocationNoticeKind.CAN_ASK_AGAIN,
+            onAsk = { asked++ },
+            onNotNow = { notNow++ },
+        )
+        showNotice(permission)
+        onNodeWithText(why).assertIsDisplayed()
+        onNodeWithText(where).assertDoesNotExist()
+        onNodeWithText(getString(Res.string.discover_show_distance)).assertDoesNotExist()
+
+        // Act and assert: each button calls only its own action.
+        onNodeWithText(getString(Res.string.permission_ask_again)).performClick()
+        assertEquals(1 to 0, asked to notNow)
+
+        onNodeWithText(getString(Res.string.permission_not_now)).performClick()
+        assertEquals(1 to 1, asked to notNow)
+    }
+
+    // Refused for good: Android no longer shows its question, so a button for it would do nothing.
+    @Test
+    fun afterAFinalRefusalTheNoticePointsToTheSettings() = runComposeUiTest {
+        // Arrange
+        var notNow = 0
+        val why = getString(Res.string.discover_location_why)
+        val where = getString(Res.string.discover_location_where)
+        val askAgain = getString(Res.string.permission_ask_again)
+        val permission = LocationPermission(
+            isGranted = false,
+            notice = LocationNoticeKind.TURN_ON_IN_SETTINGS,
+            onNotNow = { notNow++ },
+        )
+        showNotice(permission)
+        onNodeWithText(why).assertIsDisplayed()
+        onNodeWithText(where).assertIsDisplayed()
+        onNodeWithText(askAgain).assertDoesNotExist()
+        onNodeWithText(getString(Res.string.discover_show_distance)).assertDoesNotExist()
+
+        // Act
+        onNodeWithText(getString(Res.string.permission_not_now)).performClick()
+
+        // Assert
+        assertEquals(1, notNow)
+    }
+
+    // Allowed, or refused and then "Not now": in both cases there is nothing to tell.
+    @Test
+    fun withoutANoticeNothingIsSaidAboutTheLocation() = runComposeUiTest {
+        // Arrange
+        val texts = listOf(
+            getString(Res.string.discover_location_why),
+            getString(Res.string.discover_location_where),
+            getString(Res.string.discover_show_distance),
+            getString(Res.string.permission_ask_again),
+            getString(Res.string.permission_not_now),
+        )
+        var isGranted by mutableStateOf(false)
+        setContent {
+            DiscoverContent(
+                uiState = DiscoverUiState(results = SearchResults.Found(listOf(foundProduct()))),
+                onFilterChange = {},
+                onRetry = {},
+                onProductClick = {},
+                locationPermission = LocationPermission(isGranted = isGranted),
+            )
+        }
+
+        listOf(false, true).forEach {
+            // Act
+            isGranted = it
+            waitForIdle()
+
+            // Assert
+            texts.forEach { text -> onNodeWithText(text).assertDoesNotExist() }
+        }
+    }
+
+    // The notice is a card in the list, not a full screen: the filters and the products stay usable.
+    @Test
+    fun theNoticeIsAboveTheResultsAndHidesNothing() = runComposeUiTest {
+        // Arrange
+        val why = getString(Res.string.discover_location_why)
+        val allCategories = getString(Res.string.discover_category_all)
+
+        // Act
+        showNotice(LocationPermission(isGranted = false, notice = LocationNoticeKind.CAN_ASK_AGAIN))
+
+        // Assert
+        filterControl(allCategories).assertIsDisplayed()
+        val noticeTop = onNodeWithText(why).assertIsDisplayed().getBoundsInRoot().top
+        val productTop = onNodeWithText(foundProduct().name).assertIsDisplayed().getBoundsInRoot().top
+        assertTrue(noticeTop < productTop, "The notice must be above the first product")
+    }
+
+    // The permission has nothing to do with the search, so the notice does not wait for a list.
+    @Test
+    fun theNoticeShowsWithoutAList() = runComposeUiTest {
+        // Arrange
+        val why = getString(Res.string.discover_location_why)
+        val allResults = listOf(
+            SearchResults.Loading,
+            SearchResults.Error(ErrorMessage(Res.string.error_network), canRetry = true),
+            SearchResults.Found(emptyList()),
+        )
+        var results by mutableStateOf<SearchResults>(SearchResults.Loading)
+        setContent {
+            DiscoverContent(
+                uiState = DiscoverUiState(results = results),
+                onFilterChange = {},
+                onRetry = {},
+                onProductClick = {},
+                locationPermission = LocationPermission(false, LocationNoticeKind.CAN_ASK_AGAIN),
+            )
+        }
+
+        allResults.forEach {
+            // Act
+            results = it
+            waitForIdle()
+
+            // Assert
+            onNodeWithText(why).assertIsDisplayed()
+        }
     }
 
     // --- Loading, nothing found and errors ---
@@ -559,7 +831,7 @@ class DiscoverContentTest {
     }
 
     private fun ComposeUiTest.showWithViewModel(repository: FakeSearchRepository) {
-        val viewModel = DiscoverViewModel(repository)
+        val viewModel = DiscoverViewModel(repository, FakeLocationProvider())
         setContent {
             val uiState by viewModel.uiState.collectAsState()
             DiscoverContent(

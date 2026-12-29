@@ -17,4 +17,5 @@ fun SearchResultResponse.toFoundProduct(): FoundProduct = FoundProduct(
     discountPercentage = discountPercentage,
     currentPriceCents = eurosToCents(currentPrice),
     shelfLifeRemainingHours = shelfLifeRemainingHours,
+    supplierLocation = Coordinates(supplier.latitude, supplier.longitude),
 )

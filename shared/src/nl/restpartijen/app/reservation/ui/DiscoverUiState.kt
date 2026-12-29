@@ -1,16 +1,21 @@
 package nl.restpartijen.app.reservation.ui
 
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.reservation.data.Coordinates
 import nl.restpartijen.app.reservation.data.FoundProduct
 import nl.restpartijen.app.reservation.data.SearchFilter
 
 /**
  * What Discover shows (US-04, FTD §5.3): the filters and, below them, the results. The filters are always there, also
  * while loading or after an error, so the user can always change them.
+ *
+ * @property userLocation where the user is, or null when that is not known: then no distances show. Next to the results
+ * and not in them, because the list and the position arrive independently.
  */
 data class DiscoverUiState(
     val filter: SearchFilter = SearchFilter(),
     val results: SearchResults = SearchResults.Loading,
+    val userLocation: Coordinates? = null,
 )
 
 /** The part below the filters: always exactly one of these, so a list and an error never show together. */

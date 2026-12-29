@@ -106,6 +106,13 @@
     <string name="discover_original_price">Was %1$s</string>
     <!-- The API gave an empty list: nothing matches the filters, or there is no offer at all. -->
     <string name="discover_empty">No products found.</string>
+    <!-- On a card: how far away the supplier is. %1$s is the distance from formatDistance, such as 2.3 km. -->
+    <string name="discover_distance">%1$s away</string>
+    <string name="discover_distance_below_1_km">Less than 1 km away</string>
+    <!-- The card that asks for the location. The text about the settings only when Android no longer asks. -->
+    <string name="discover_location_why">With your location the app shows how far away each supplier is. Your location stays on your phone.</string>
+    <string name="discover_show_distance">Show distance</string>
+    <string name="discover_location_where">You can turn the location on yourself in the settings of your phone, under Apps &gt; Restpartijen &gt; Permissions.</string>
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>

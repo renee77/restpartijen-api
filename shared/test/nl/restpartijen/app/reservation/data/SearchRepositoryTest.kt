@@ -28,7 +28,7 @@ class SearchRepositoryTest {
     private fun sentQuery(): Map<String, List<String>>? = api.lastRequest?.url?.parameters?.toMap()
 
     // The JSON of SearchResultResponse in core. The app keeps prices in cents (B-25) and the order of the server:
-    // soonest best-before first.
+    // soonest best-before first. The coordinates of the supplier are for the distance.
     @Test
     fun givesTheFoundProductsWithPricesInCents() = runTest {
         // Arrange
@@ -62,6 +62,7 @@ class SearchRepositoryTest {
                 discountPercentage = 30,
                 currentPriceCents = 235,
                 shelfLifeRemainingHours = 18,
+                supplierLocation = Coordinates(latitude = 52.09, longitude = 5.12),
             ),
             FoundProduct(
                 id = 3,
@@ -72,6 +73,7 @@ class SearchRepositoryTest {
                 discountPercentage = 0,
                 currentPriceCents = 1299,
                 shelfLifeRemainingHours = 1440,
+                supplierLocation = Coordinates(latitude = 52.37, longitude = 4.89),
             ),
         )
         assertEquals(ApiResult.Success(expected), result)
@@ -113,6 +115,21 @@ class SearchRepositoryTest {
             "minShelfLifeHours" to listOf("72"),
         )
         assertEquals(expected, sentQuery())
+    }
+
+    // FTD §15: the position of the user never goes to the API. The app calculates the distance itself, so the request
+    // holds the filters and nothing else: not in the URL, and not in a body.
+    @Test
+    fun sendsNothingButTheFilters() = runTest {
+        api.answers(HttpStatusCode.OK, "[]")
+
+        repository.search(
+            SearchFilter(category = ProductCategory.FRESH, maxPriceCents = 1000, minShelfLifeHours = 24),
+        )
+
+        assertEquals("${testApiConfig.baseUrl}products", api.lastRequest?.url.toString().substringBefore('?'))
+        assertEquals(setOf("category", "maxPrice", "minShelfLifeHours"), sentQuery()?.keys)
+        assertEquals("", api.lastRequestBody)
     }
 
     // One filter: the two that are not set stay out of the query.

@@ -50,6 +50,7 @@ import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.reservation.ui.DiscoverScreen
+import nl.restpartijen.app.reservation.ui.LocationPermission
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -70,9 +71,14 @@ import shared.generated.resources.opening_hours_saved
  *
  * @param themeMode the current theme choice, for the menu in the top app bar (US-15)
  * @param onThemeModeChange called when the user chooses another theme
+ * @param locationPermission the location permission of the platform, for Discover (US-04)
  */
 @Composable
-fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+fun AppNavigation(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    locationPermission: @Composable () -> LocationPermission,
+) {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
     val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
@@ -129,7 +135,10 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
-            DiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+            DiscoverScreen(
+                onProductClick = { productId -> navigator.navigate(ProductDetailRoute(productId)) },
+                locationPermission = locationPermission(),
+            )
         }
 
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After

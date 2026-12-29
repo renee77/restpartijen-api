@@ -12,5 +12,5 @@ import org.koin.dsl.module
 val reservationModule = module {
     single<ReservationRepository> { KtorReservationRepository(get()) }
     single<SearchRepository> { KtorSearchRepository(get()) }
-    viewModel { DiscoverViewModel(get()) }
+    viewModel { DiscoverViewModel(get(), get()) }
 }

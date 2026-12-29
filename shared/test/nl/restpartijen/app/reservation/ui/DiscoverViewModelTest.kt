@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.setMain
 import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.assertErrorMessage
 import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.reservation.data.Coordinates
+import nl.restpartijen.app.reservation.data.FakeLocationProvider
 import nl.restpartijen.app.reservation.data.FakeSearchRepository
 import nl.restpartijen.app.reservation.data.SearchFilter
 import nl.restpartijen.app.reservation.data.foundProduct
@@ -24,14 +26,20 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
-// The ViewModel test of Discover (US-04, #164), with a fake repository that filters like the server. It checks when the
-// ViewModel searches, with which filter, and which state the screen gets for each answer.
+// The ViewModel test of Discover (US-04, #164), with a fake repository that filters like the server and a fake position.
+// It checks when the ViewModel searches, with which filter, when it asks for the position, and which state the screen
+// gets for each answer.
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiscoverViewModelTest {
     private val cheese = foundProduct(id = 1, name = "Goudse kaas", category = ProductCategory.FRESH)
     private val peas = foundProduct(id = 2, name = "Doperwten", category = ProductCategory.FROZEN)
     private val repository = FakeSearchRepository(listOf(cheese, peas))
+
+    private val utrecht = Coordinates(latitude = 52.0907, longitude = 5.1214)
+    private val amsterdam = Coordinates(latitude = 52.3731, longitude = 4.8922)
+    private val locationProvider = FakeLocationProvider(utrecht)
 
     private val noFilter = SearchFilter()
     private val fresh = SearchFilter(category = ProductCategory.FRESH)
@@ -50,7 +58,7 @@ class DiscoverViewModelTest {
 
     // An empty collector stands in for the screen that watches uiState; it stops when the test ends.
     private fun TestScope.watchedViewModel(): DiscoverViewModel {
-        val viewModel = DiscoverViewModel(repository)
+        val viewModel = DiscoverViewModel(repository, locationProvider)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -307,5 +315,153 @@ class DiscoverViewModelTest {
         viewModel.onShown()
 
         assertEquals(SearchResults.Found(listOf(cheese, peas)), viewModel.uiState.value.results)
+    }
+
+    // --- The position of the user ---
+
+    // Only the screen knows the permission, so the ViewModel must not ask for the position by itself.
+    @Test
+    fun showingTheScreenDoesNotAskForThePosition() = runTest {
+        val viewModel = watchedViewModel()
+
+        viewModel.onShown()
+
+        assertEquals(0, locationProvider.requests)
+        assertNull(viewModel.uiState.value.userLocation)
+    }
+
+    @Test
+    fun givesThePositionWhenTheLocationIsAllowed() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+
+        viewModel.onLocationAllowed()
+
+        assertEquals(1, locationProvider.requests)
+        val expected = DiscoverUiState(noFilter, SearchResults.Found(listOf(cheese, peas)), utrecht)
+        assertEquals(expected, viewModel.uiState.value)
+    }
+
+    // #191, no location: the permission is there, but the phone has no position (GPS off). The list works as usual.
+    @Test
+    fun showsTheListWithoutAPosition() = runTest {
+        locationProvider.location = null
+        val viewModel = watchedViewModel()
+
+        viewModel.onLocationAllowed()
+        viewModel.onShown()
+
+        assertEquals(1, locationProvider.requests)
+        val expected = DiscoverUiState(noFilter, SearchResults.Found(listOf(cheese, peas)), userLocation = null)
+        assertEquals(expected, viewModel.uiState.value)
+    }
+
+    // A first position can take seconds. The question comes before the search here, so waiting for it would show.
+    @Test
+    fun aSlowPositionDoesNotHoldUpTheList() = runTest {
+        locationProvider.hold()
+        val viewModel = watchedViewModel()
+
+        viewModel.onLocationAllowed()
+        viewModel.onShown()
+
+        val list = SearchResults.Found(listOf(cheese, peas))
+        assertEquals(DiscoverUiState(noFilter, list, userLocation = null), viewModel.uiState.value)
+
+        locationProvider.release()
+
+        assertEquals(DiscoverUiState(noFilter, list, utrecht), viewModel.uiState.value)
+    }
+
+    // The other way around: the position is first, and the list that comes later must not remove it.
+    @Test
+    fun aSlowListKeepsThePosition() = runTest {
+        repository.hold(noFilter)
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+
+        viewModel.onLocationAllowed()
+
+        assertEquals(DiscoverUiState(noFilter, SearchResults.Loading, utrecht), viewModel.uiState.value)
+
+        repository.release(noFilter)
+
+        val expected = DiscoverUiState(noFilter, SearchResults.Found(listOf(cheese, peas)), utrecht)
+        assertEquals(expected, viewModel.uiState.value)
+    }
+
+    // The user did not move by choosing a filter: the distances are there at once, without a new request.
+    @Test
+    fun aFilterChangeKeepsThePosition() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.onLocationAllowed()
+        repository.hold(frozen)
+
+        viewModel.changeFilter(frozen)
+
+        assertEquals(DiscoverUiState(frozen, SearchResults.Loading, utrecht), viewModel.uiState.value)
+
+        repository.release(frozen)
+
+        assertEquals(DiscoverUiState(frozen, SearchResults.Found(listOf(peas)), utrecht), viewModel.uiState.value)
+        assertEquals(1, locationProvider.requests)
+    }
+
+    // A filter change stops the running search, but not the running request for the position.
+    @Test
+    fun aFilterChangeDoesNotStopARunningRequestForThePosition() = runTest {
+        locationProvider.hold()
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.onLocationAllowed()
+
+        viewModel.changeFilter(frozen)
+        locationProvider.release()
+
+        assertEquals(0, locationProvider.cancelled)
+        assertEquals(DiscoverUiState(frozen, SearchResults.Found(listOf(peas)), utrecht), viewModel.uiState.value)
+    }
+
+    // Each time the screen is shown: the user may have travelled.
+    @Test
+    fun replacesThePositionWhenItIsFetchedAgain() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onLocationAllowed()
+        locationProvider.location = amsterdam
+
+        viewModel.onLocationAllowed()
+
+        assertEquals(amsterdam, viewModel.uiState.value.userLocation)
+    }
+
+    // An old position is still about right, so the distances do not disappear when a new one cannot be found.
+    @Test
+    fun keepsTheOldPositionWhenARefreshGivesNone() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onLocationAllowed()
+        locationProvider.location = null
+
+        viewModel.onLocationAllowed()
+
+        assertEquals(2, locationProvider.requests)
+        assertEquals(utrecht, viewModel.uiState.value.userLocation)
+    }
+
+    // A rotation while the position is on its way: only the last request counts.
+    @Test
+    fun aNewRequestForThePositionCancelsTheRunningOne() = runTest {
+        locationProvider.hold()
+        val viewModel = watchedViewModel()
+        viewModel.onLocationAllowed()
+
+        viewModel.onLocationAllowed()
+
+        assertEquals(2, locationProvider.requests)
+        assertEquals(1, locationProvider.cancelled)
+
+        locationProvider.release()
+
+        assertEquals(utrecht, viewModel.uiState.value.userLocation)
     }
 }
