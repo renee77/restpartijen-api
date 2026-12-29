@@ -98,6 +98,11 @@
     <string name="add_product_name_required">Enter a product name.</string>
     <string name="add_product_name_too_long">At most %1$d characters.</string>
     <string name="add_product_quantity_invalid">Enter a whole number, at least 1.</string>
+    <string name="add_product_price_invalid">Enter an amount of 0 or more, such as 12.50.</string>
+    <string name="add_product_category_required">Choose a product kind.</string>
+    <string name="add_product_date_required">Choose a date.</string>
+    <string name="add_product_date_passed">This date has already passed.</string>
+    <string name="add_product_barcode_invalid">Enter 7 to 14 digits, or leave this field empty.</string>
     <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
