@@ -109,7 +109,7 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
         }
         if (restoreState == AuthUiState.Error && logoutRequested) {
             // Waits until the snackbar is gone. Resetting first would restart this effect and remove it.
-            snackbarHostState.showSnackbar(errorText)
+            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(errorText))
             logoutRequested = false
             restoreViewModel.errorShown()
         }
@@ -235,7 +235,7 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) { AppSnackbar(it.visuals.message) } },
+        snackbarHost = { SnackbarHost(snackbarHostState) { AppSnackbar(it.visuals) } },
     ) { innerPadding ->
         NavDisplay(
             // Discover below the current tab: back on the root of another tab ends on Discover.
