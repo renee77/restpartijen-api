@@ -4,6 +4,8 @@
     <string name="common_retry">Retry</string>
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">Save</string>
     <string name="common_error">Something went wrong.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -74,6 +76,32 @@
     <string name="product_detail_reserved">Reserved</string>
     <string name="product_detail_reserved_price">Your price: %1$s</string>
     <string name="product_detail_pickup_before">Collect before %1$s</string>
+    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
+    <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
+    <string name="opening_hours_no_open_day">Open at least one day.</string>
+    <string name="opening_hours_wrong_times">The times of at least one day are not right.</string>
+    <string name="opening_hours_other_account">These opening hours belong to a different account.</string>
+    <!-- The title in the top bar, and the button in My offer that opens the form. -->
+    <string name="opening_hours_title">Opening hours</string>
+    <!-- Shown for a few seconds at the bottom of My offer, after saving. -->
+    <string name="opening_hours_saved">The opening hours have been saved.</string>
+    <!-- In the row of a day of the week, so it is about every Tuesday and not only today. -->
+    <string name="opening_hours_closed">Closed</string>
+    <!-- Above the week. -->
+    <string name="opening_hours_instruction">Tap a time to change it.</string>
+    <!-- The server only works out the pickup time when a batch is placed or changed (web API B-61). -->
+    <string name="opening_hours_new_batches_only">The new times are for new batches. Batches that are already online keep their pickup time until you change them.</string>
+    <!-- The title of the dialog for one time; %1$s is the day, such as Monday. -->
+    <string name="opening_hours_opens_at">%1$s open from</string>
+    <string name="opening_hours_closes_at">%1$s open until</string>
+    <!-- The days of the week, as a row label in the opening hours form. -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
     <!-- My offer screen (product, US-03). -->
     <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch (Web API FTD
          W-17; decision Eva, 13 Dec), but the card does not say so: the line stays short, as in the design, and the

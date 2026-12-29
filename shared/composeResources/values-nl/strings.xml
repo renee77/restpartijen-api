@@ -4,6 +4,8 @@
     <string name="common_retry">Opnieuw</string>
     <string name="common_back">Terug</string>
     <string name="common_cancel">Annuleren</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">Opslaan</string>
     <string name="common_error">Er ging iets mis.</string>
     <!-- The name in the logo of the top app bar (app/navigation, #206), read out by a screen reader. A name, so not translated. -->
     <string name="app_name">useITtoo</string>
@@ -74,6 +76,32 @@
     <string name="product_detail_reserved_price">Jouw prijs: %1$s</string>
     <string name="product_detail_pickup_before">Ophalen vóór %1$s</string>
     <string name="product_detail_pickup_window">Ophalen tussen:\n%1$s</string>
+    <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
+    <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
+    <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
+    <string name="opening_hours_wrong_times">Bij minstens één dag kloppen de tijden niet.</string>
+    <string name="opening_hours_other_account">Deze openingstijden horen bij een ander account.</string>
+    <!-- De titel in de bovenbalk, en de knop in Mijn aanbod die het formulier opent. -->
+    <string name="opening_hours_title">Openingstijden</string>
+    <!-- Staat na het opslaan een paar seconden onder in Mijn aanbod. -->
+    <string name="opening_hours_saved">De openingstijden zijn opgeslagen.</string>
+    <!-- In de rij van een dag van de week, dus het gaat over elke dinsdag en niet alleen over vandaag. -->
+    <string name="opening_hours_closed">Gesloten</string>
+    <!-- Boven de week. -->
+    <string name="opening_hours_instruction">Tik op een tijd om die aan te passen.</string>
+    <!-- De server berekent de afhaaltijd alleen bij het plaatsen en wijzigen van een partij (web-API B-61). -->
+    <string name="opening_hours_new_batches_only">De nieuwe tijden gelden voor nieuwe partijen. Partijen die al online staan, houden hun afhaaltijd tot je ze wijzigt.</string>
+    <!-- De titel van de popup waarin je één tijd kiest; %1$s is de dag, zoals Maandag. -->
+    <string name="opening_hours_opens_at">%1$s open vanaf</string>
+    <string name="opening_hours_closes_at">%1$s open tot</string>
+    <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
+    <string name="day_monday">Maandag</string>
+    <string name="day_tuesday">Dinsdag</string>
+    <string name="day_wednesday">Woensdag</string>
+    <string name="day_thursday">Donderdag</string>
+    <string name="day_friday">Vrijdag</string>
+    <string name="day_saturday">Zaterdag</string>
+    <string name="day_sunday">Zondag</string>
     <!-- Mijn aanbod (product, US-03). -->
     <!-- %1$s is het aantal, %2$s de actuele prijs uit formatPrice. De prijs geldt voor de hele partij (Web-API-FTD
          W-17; besluit Eva, 13 dec), maar op de kaart staat dat niet: de regel blijft kort, zoals in het ontwerp, en

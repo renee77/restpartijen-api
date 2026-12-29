@@ -117,6 +117,15 @@ internal val ColorScheme.selectedTab: Color
 internal val ColorScheme.onSelectedTab: Color
     get() = if (isDarkScheme) onPrimary else onSecondaryContainer
 
+// The snackbar (AppSnackbar in navigation). In dark it has the leaf green of the primary colour, because secondary is
+// off-white there and a dark green bar would hardly stand out from the grey screen (decision Eva, 26 Dec).
+internal val ColorScheme.snackbar: Color
+    get() = if (isDarkScheme) primary else secondary
+
+/** The text on [snackbar]. */
+internal val ColorScheme.onSnackbar: Color
+    get() = if (isDarkScheme) onPrimary else onSecondary
+
 private val ColorScheme.isDarkScheme: Boolean
     get() = background == DarkColors.background
 
