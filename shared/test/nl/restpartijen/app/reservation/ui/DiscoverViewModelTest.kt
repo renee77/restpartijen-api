@@ -464,4 +464,131 @@ class DiscoverViewModelTest {
 
         assertEquals(utrecht, viewModel.uiState.value.userLocation)
     }
+
+    // --- The map ---
+
+    // Two suppliers: the bakery with two products of different categories, the freezer with one.
+    private val bread = foundProduct(id = 11, name = "Brood", supplierId = 7, supplierName = "Bakkerij Jansen")
+    private val frozenCake = bread.copy(id = 12, name = "Diepvriestaart", category = ProductCategory.FROZEN)
+    private val frozenPeas = foundProduct(
+        id = 13,
+        name = "Doperwten",
+        category = ProductCategory.FROZEN,
+        supplierId = 8,
+        supplierName = "De Vriezer",
+        supplierLocation = amsterdam,
+    )
+
+    // The list and the map are two views of the same search, so switching does not search again.
+    @Test
+    fun switchingTheViewKeepsTheFilterAndTheResults() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeFilter(frozen)
+        val list = SearchResults.Found(listOf(peas))
+
+        viewModel.changeView(showMap = true)
+
+        assertEquals(DiscoverUiState(frozen, list, showMap = true), viewModel.uiState.value)
+
+        viewModel.changeView(showMap = false)
+
+        assertEquals(DiscoverUiState(frozen, list, showMap = false), viewModel.uiState.value)
+        assertEquals(listOf(noFilter, frozen), repository.requested)
+    }
+
+    @Test
+    fun aFilterChangeKeepsTheMap() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeView(showMap = true)
+        repository.hold(frozen)
+
+        viewModel.changeFilter(frozen)
+
+        assertEquals(DiscoverUiState(frozen, SearchResults.Loading, showMap = true), viewModel.uiState.value)
+
+        repository.release(frozen)
+
+        val expected = DiscoverUiState(frozen, SearchResults.Found(listOf(peas)), showMap = true)
+        assertEquals(expected, viewModel.uiState.value)
+    }
+
+    @Test
+    fun choosingAndClosingASupplier() = runTest {
+        repository.products = listOf(bread, frozenPeas, frozenCake)
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeView(showMap = true)
+        assertNull(viewModel.uiState.value.selectedSupplier)
+
+        viewModel.selectSupplier(7)
+
+        val bakery = SupplierMarker(7, "Bakkerij Jansen", bread.supplierLocation, listOf(bread, frozenCake))
+        assertEquals(7L, viewModel.uiState.value.selectedSupplierId)
+        assertEquals(bakery, viewModel.uiState.value.selectedSupplier)
+
+        viewModel.selectSupplier(null)
+
+        assertNull(viewModel.uiState.value.selectedSupplierId)
+        assertNull(viewModel.uiState.value.selectedSupplier)
+        assertEquals(true, viewModel.uiState.value.showMap)
+    }
+
+    // The panel closes for good: it must not open by itself when a later filter finds the supplier again.
+    @Test
+    fun closesTheSupplierThatLeavesTheResult() = runTest {
+        repository.products = listOf(bread, frozenPeas)
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeView(showMap = true)
+        viewModel.selectSupplier(7)
+
+        viewModel.changeFilter(frozen)
+
+        assertNull(viewModel.uiState.value.selectedSupplierId)
+
+        viewModel.changeFilter(noFilter)
+
+        assertEquals(listOf(7L, 8L), viewModel.uiState.value.markers.map { it.id })
+        assertNull(viewModel.uiState.value.selectedSupplier)
+    }
+
+    // The supplier still has something that fits, so the panel shows only that.
+    @Test
+    fun keepsTheSupplierThatStaysInTheResult() = runTest {
+        repository.products = listOf(bread, frozenPeas, frozenCake)
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeView(showMap = true)
+        viewModel.selectSupplier(7)
+
+        viewModel.changeFilter(frozen)
+
+        assertEquals(listOf(frozenCake), viewModel.uiState.value.selectedSupplier?.products)
+    }
+
+    // Back from Product detail, or a rotation: the user is where they were, also when the refresh fails.
+    @Test
+    fun keepsTheMapAndTheSupplierWhenTheScreenIsShownAgain() = runTest {
+        repository.products = listOf(bread, frozenPeas, frozenCake)
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        viewModel.changeView(showMap = true)
+        viewModel.selectSupplier(7)
+        val expected = DiscoverUiState(
+            results = SearchResults.Found(repository.products),
+            showMap = true,
+            selectedSupplierId = 7,
+        )
+
+        viewModel.onShown()
+
+        assertEquals(expected, viewModel.uiState.value)
+
+        repository.error = ApiError.Network
+        viewModel.onShown()
+
+        assertEquals(expected, viewModel.uiState.value)
+    }
 }

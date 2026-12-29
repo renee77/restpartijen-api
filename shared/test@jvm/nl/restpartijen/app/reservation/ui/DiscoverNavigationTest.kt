@@ -42,4 +42,34 @@ class DiscoverNavigationTest {
         val stack = backStacks.getValue(TopLevelTab.DISCOVER)
         assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), stack)
     }
+
+    // The acceptance criterion of the map: a marker opens the detail screen too.
+    @Test
+    fun aTapOnAMarkerOpensTheDetailScreen() = runComposeUiTest {
+        // Arrange
+        val backStacks: Map<TopLevelTab, MutableList<NavKey>> =
+            TopLevelTab.entries.associateWith { mutableListOf(it.root) }
+        val navigator = TabNavigator(backStacks, mutableStateOf(TopLevelTab.DISCOVER))
+        val products = listOf(
+            foundProduct(id = 1, supplierId = 7, supplierName = "De Vriezer"),
+            foundProduct(id = 42, supplierId = 8, supplierName = "Bakkerij Jansen"),
+        )
+        setContent {
+            DiscoverContent(
+                uiState = DiscoverUiState(results = SearchResults.Found(products), showMap = true),
+                onFilterChange = {},
+                onRetry = {},
+                onProductClick = { productId -> navigator.navigate(ProductDetailRoute(productId)) },
+                map = FakeSupplierMap().content,
+            )
+        }
+
+        // Act
+        onNodeWithText(markerText("Bakkerij Jansen")).performClick()
+        waitForIdle()
+
+        // Assert
+        val stack = backStacks.getValue(TopLevelTab.DISCOVER)
+        assertEquals(listOf<NavKey>(DiscoverRoute, ProductDetailRoute(42)), stack)
+    }
 }

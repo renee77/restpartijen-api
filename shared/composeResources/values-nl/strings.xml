@@ -110,9 +110,15 @@
     <string name="discover_distance">Op %1$s afstand</string>
     <string name="discover_distance_below_1_km">Op minder dan 1 km afstand</string>
     <!-- The card that asks for the location. The text about the settings only when Android no longer asks. -->
-    <string name="discover_location_why">Met je locatie laat de app zien hoe ver elke aanbieder weg is. Je locatie blijft op je telefoon.</string>
+    <string name="discover_location_why">Met je locatie laat de app zien hoe ver elke aanbieder weg is, en waar je bent op de kaart. Je locatie blijft op je telefoon.</string>
     <string name="discover_show_distance">Afstand tonen</string>
     <string name="discover_location_where">Je kunt de locatie zelf aanzetten in de instellingen van je telefoon, bij Apps &gt; Restpartijen &gt; Toestemmingen.</string>
+    <!-- De knoppen die wisselen tussen de lijst en de kaart. -->
+    <string name="discover_show_map">Kaart</string>
+    <string name="discover_show_list">Lijst</string>
+    <!-- Voor de schermlezer: de stip op de kaart. -->
+    <string name="discover_your_location">Je locatie</string>
+    <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>

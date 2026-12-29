@@ -31,6 +31,8 @@ datastore = "1.3.0"
 androidx-biometric = "1.4.0"
 # Latest stable. Gives the position of the device (US-04).
 play-services-location = "21.4.0"
+# Latest. Has a new map engine; 0.21.0 is the version before that (US-04).
+maplibre-compose = "0.22.0"
 
 [libraries]
 # Not in the $ktor catalog; the version comes from the Ktor BOM (settings.ktor in server/module.yaml).
@@ -64,3 +66,4 @@ datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "
 datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 biometric = { module = "androidx.biometric:biometric", version.ref = "androidx-biometric" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibre-compose" }

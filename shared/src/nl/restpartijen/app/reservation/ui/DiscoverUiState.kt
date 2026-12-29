@@ -11,12 +11,24 @@ import nl.restpartijen.app.reservation.data.SearchFilter
  *
  * @property userLocation where the user is, or null when that is not known: then no distances show. Next to the results
  * and not in them, because the list and the position arrive independently.
+ * @property showMap whether the map shows instead of the list
+ * @property selectedSupplierId the supplier whose products show in the panel on the map, or null for no panel
  */
 data class DiscoverUiState(
     val filter: SearchFilter = SearchFilter(),
     val results: SearchResults = SearchResults.Loading,
     val userLocation: Coordinates? = null,
-)
+    val showMap: Boolean = false,
+    val selectedSupplierId: Long? = null,
+) {
+    /** The suppliers in the result, for the map; empty while there is no result. */
+    val markers: List<SupplierMarker>
+        get() = (results as? SearchResults.Found)?.products.orEmpty().toSupplierMarkers()
+
+    /** The chosen supplier, or null when none is chosen or the result does not have it. */
+    val selectedSupplier: SupplierMarker?
+        get() = markers.find { it.id == selectedSupplierId }
+}
 
 /** The part below the filters: always exactly one of these, so a list and an error never show together. */
 sealed interface SearchResults {

@@ -60,6 +60,12 @@ class DiscoverViewModel(private val repository: SearchRepository, private val lo
         load()
     }
 
+    /** Switches between the list and the map. Both show the same result, so this does not search again. */
+    fun changeView(showMap: Boolean) = _uiState.update { it.copy(showMap = showMap) }
+
+    /** Opens the panel with the products of this supplier on the map; null closes it. */
+    fun selectSupplier(supplierId: Long?) = _uiState.update { it.copy(selectedSupplierId = supplierId) }
+
     /**
      * Searches with the current filters; also for "Opnieuw". A list that is on the screen fits those filters, so it
      * stays until the new one is there, and also when the search fails: a rotation without network must not lose the
@@ -71,7 +77,11 @@ class DiscoverViewModel(private val repository: SearchRepository, private val lo
         _uiState.update { if (it.results is SearchResults.Found) it else it.copy(results = SearchResults.Loading) }
         searchJob = viewModelScope.launch {
             when (val result = repository.search(_uiState.value.filter)) {
-                is ApiResult.Success -> _uiState.update { it.copy(results = SearchResults.Found(result.data)) }
+                is ApiResult.Success -> _uiState.update {
+                    val found = it.copy(results = SearchResults.Found(result.data))
+                    // Forgets a supplier that is gone, so its panel does not open by itself when it comes back later.
+                    found.copy(selectedSupplierId = found.selectedSupplier?.id)
+                }
 
                 is ApiResult.Failure -> _uiState.update {
                     if (it.results is SearchResults.Found) {

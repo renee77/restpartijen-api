@@ -1,10 +1,14 @@
 package nl.restpartijen.app.reservation.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -47,59 +51,87 @@ private val MinShelfLifeChoices = listOf(24, 72, 168)
 
 /**
  * The three filters of Discover (US-04): a chip per category and a menu each for maximum price and minimum shelf life.
- * Rows that do not fit wrap to the next line, for a narrow phone or a large font.
+ * Rows that do not fit wrap to the next line, for a narrow phone or a large font. Above the map everything is in one
+ * row that scrolls sideways, because each line there costs height of the map.
  *
  * @param filter the filters that are on now
  * @param languageTag the language of the device, for the notation of the prices
  * @param onFilterChange called with [filter] in which one part has changed
+ * @param singleRow one row that scrolls sideways, instead of rows that wrap
  */
 @Composable
-internal fun SearchFilters(filter: SearchFilter, languageTag: String, onFilterChange: (SearchFilter) -> Unit) {
-    Column {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            // null is the chip "All": no filter on category.
-            (listOf(null) + ProductCategory.entries).forEach { category ->
-                val isCurrent = category == filter.category
-                FilterChip(
-                    selected = isCurrent,
-                    onClick = { onFilterChange(filter.copy(category = category)) },
-                    label = { Text(stringResource(category?.label ?: Res.string.discover_category_all)) },
-                    // One category at a time, so not the checkbox that a FilterChip is by default.
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                    // The colour alone differs too little. The screen reader already hears "selected".
-                    leadingIcon = if (isCurrent) {
-                        {
-                            Icon(
-                                painter = painterResource(Res.drawable.check),
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
+internal fun SearchFilters(
+    filter: SearchFilter,
+    languageTag: String,
+    onFilterChange: (SearchFilter) -> Unit,
+    singleRow: Boolean = false,
+) {
+    if (singleRow) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            CategoryChips(filter, onFilterChange)
+            FilterMenus(filter, languageTag, onFilterChange)
+        }
+    } else {
+        Column {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                CategoryChips(filter, onFilterChange)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                FilterMenus(filter, languageTag, onFilterChange)
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            FilterMenu(
-                name = stringResource(Res.string.discover_max_price),
-                choices = MaxPriceChoices,
-                chosen = filter.maxPriceCents,
-                choiceText = { formatPrice(it, languageTag) },
-                chosenText = { stringResource(Res.string.discover_max_price_value, formatPrice(it, languageTag)) },
-                onChoose = { onFilterChange(filter.copy(maxPriceCents = it)) },
-            )
-            FilterMenu(
-                name = stringResource(Res.string.discover_min_shelf_life),
-                choices = MinShelfLifeChoices,
-                chosen = filter.minShelfLifeHours,
-                choiceText = { minShelfLifeText(it) },
-                chosenText = { minShelfLifeText(it) },
-                onChoose = { onFilterChange(filter.copy(minShelfLifeHours = it)) },
-            )
-        }
     }
+}
+
+/** Draws several chips next to each other, so the caller decides how they are laid out. */
+@Composable
+private fun CategoryChips(filter: SearchFilter, onFilterChange: (SearchFilter) -> Unit) {
+    // null is the chip "All": no filter on category.
+    (listOf(null) + ProductCategory.entries).forEach { category ->
+        val isCurrent = category == filter.category
+        FilterChip(
+            selected = isCurrent,
+            onClick = { onFilterChange(filter.copy(category = category)) },
+            label = { Text(stringResource(category?.label ?: Res.string.discover_category_all)) },
+            // One category at a time, so not the checkbox that a FilterChip is by default.
+            modifier = Modifier.semantics { role = Role.RadioButton },
+            // The colour alone differs too little. The screen reader already hears "selected".
+            leadingIcon = if (isCurrent) {
+                {
+                    Icon(
+                        painter = painterResource(Res.drawable.check),
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
+        )
+    }
+}
+
+@Composable
+private fun FilterMenus(filter: SearchFilter, languageTag: String, onFilterChange: (SearchFilter) -> Unit) {
+    FilterMenu(
+        name = stringResource(Res.string.discover_max_price),
+        choices = MaxPriceChoices,
+        chosen = filter.maxPriceCents,
+        choiceText = { formatPrice(it, languageTag) },
+        chosenText = { stringResource(Res.string.discover_max_price_value, formatPrice(it, languageTag)) },
+        onChoose = { onFilterChange(filter.copy(maxPriceCents = it)) },
+    )
+    FilterMenu(
+        name = stringResource(Res.string.discover_min_shelf_life),
+        choices = MinShelfLifeChoices,
+        chosen = filter.minShelfLifeHours,
+        choiceText = { minShelfLifeText(it) },
+        chosenText = { minShelfLifeText(it) },
+        onChoose = { onFilterChange(filter.copy(minShelfLifeHours = it)) },
+    )
 }
 
 @Composable

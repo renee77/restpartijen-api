@@ -61,6 +61,8 @@ dependencies:
   - $ktor.serialization.kotlinx.json
   # JSON format for kotlinx.serialization: reads the API's JSON.
   - $kotlin.serialization.json
+  # The map of Discover with the suppliers (US-04, A-12). Only SupplierMap.kt uses it.
+  - $libs.maplibre.compose
 
 
 dependencies@android:

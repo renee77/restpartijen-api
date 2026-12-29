@@ -28,7 +28,7 @@ class SearchRepositoryTest {
     private fun sentQuery(): Map<String, List<String>>? = api.lastRequest?.url?.parameters?.toMap()
 
     // The JSON of SearchResultResponse in core. The app keeps prices in cents (B-25) and the order of the server:
-    // soonest best-before first. The coordinates of the supplier are for the distance.
+    // soonest best-before first. The id and the coordinates of the supplier are for the map and the distance.
     @Test
     fun givesTheFoundProductsWithPricesInCents() = runTest {
         // Arrange
@@ -57,6 +57,7 @@ class SearchRepositoryTest {
                 id = 42,
                 name = "Goudse kaas",
                 category = ProductCategory.FRESH,
+                supplierId = 7,
                 supplierName = "Bakkerij Jansen",
                 originalPriceCents = 335,
                 discountPercentage = 30,
@@ -68,6 +69,7 @@ class SearchRepositoryTest {
                 id = 3,
                 name = "Doperwten",
                 category = ProductCategory.FROZEN,
+                supplierId = 8,
                 supplierName = "De Vriezer",
                 originalPriceCents = 1299,
                 discountPercentage = 0,

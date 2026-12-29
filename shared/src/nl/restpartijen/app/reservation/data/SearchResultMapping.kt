@@ -12,6 +12,7 @@ fun SearchResultResponse.toFoundProduct(): FoundProduct = FoundProduct(
     id = id,
     name = name,
     category = category,
+    supplierId = supplier.id,
     supplierName = supplier.name,
     originalPriceCents = eurosToCents(originalPrice),
     discountPercentage = discountPercentage,

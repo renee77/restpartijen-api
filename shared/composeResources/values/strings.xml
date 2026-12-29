@@ -110,9 +110,15 @@
     <string name="discover_distance">%1$s away</string>
     <string name="discover_distance_below_1_km">Less than 1 km away</string>
     <!-- The card that asks for the location. The text about the settings only when Android no longer asks. -->
-    <string name="discover_location_why">With your location the app shows how far away each supplier is. Your location stays on your phone.</string>
+    <string name="discover_location_why">With your location the app shows how far away each supplier is, and where you are on the map. Your location stays on your phone.</string>
     <string name="discover_show_distance">Show distance</string>
     <string name="discover_location_where">You can turn the location on yourself in the settings of your phone, under Apps &gt; Restpartijen &gt; Permissions.</string>
+    <!-- The buttons that switch between the list and the map. -->
+    <string name="discover_show_map">Map</string>
+    <string name="discover_show_list">List</string>
+    <!-- For the screen reader: the dot on the map. -->
+    <string name="discover_your_location">Your location</string>
+    <string name="discover_map_unavailable">The map could not be loaded. The list still works.</string>
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>
