@@ -175,7 +175,8 @@ class OpeningHoursViewModel(private val repository: OpeningHoursRepository, priv
 
         if (weekError != null) return
 
-        val supplierId = loadedSupplierId ?: return
+        // Days only come with a loaded supplier, so without one the code itself is wrong: fail loudly (A-22).
+        val supplierId = checkNotNull(loadedSupplierId) { "The form has days, but no supplier was loaded" }
         // Before the launch, so a second tap always sees it.
         _uiState.value = _uiState.value.copy(sending = true)
 
