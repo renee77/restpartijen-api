@@ -3,12 +3,17 @@ type: Log
 title: "Log architectuurbeslissingen — Restpartijenplatform"
 description: "Wijzigingen aan de ADR's, de nieuwste bovenaan. De versies voor oktober 2026 zijn afgeleid uit de revisiehistorie van het FTD."
 tags: [adr, restpartijen, log]
-timestamp: 2026-12-20T00:00:00
+timestamp: 2026-12-29T00:00:00
 ---
 
 # Log architectuurbeslissingen
 
 De nieuwste wijziging staat bovenaan. Het overzicht van alle ADR's staat in de [index](index.md).
+
+## 2026-12-29 — FTD v2.9
+
+- ADR-09: bij de alternatieven stond dat Room was afgewezen, omdat de app alleen de sessie zou bewaren. Dat klopt niet meer: Room komt in de app voor het eigen aanbod (A-35), want de vakdocent verplicht Room. Het besluit over de sessie is niet veranderd.
+- De links naar het FTD van de app wijzen naar `FTD-restpartijen-android-app-v2_9`.
 
 ## 2026-12-20 — FTD v2.8
 
