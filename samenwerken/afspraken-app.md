@@ -4,7 +4,7 @@ Eén overzicht van wat we samen hebben afgesproken voor de app: de besluiten uit
 
 Stand: 22 november 2026. Bijwerken: één keer per week, na de samenkomst op zaterdag.
 
-Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_8.md`, tabel "Besluiten") en `docs/besluiten-ftd-app.md`.
+Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_9.md`, tabel "Besluiten") en `docs/besluiten-ftd-app.md`.
 
 ## Besluiten uit het FTD
 
@@ -27,7 +27,7 @@ Bronnen: het FTD van de app (`docs/FTD-restpartijen-android-app-v2_8.md`, tabel 
 | A-15 | Design patterns | Ieder 2 (1 eigen, 1 in een library). Lonneke: State, Builder. Stefan: Adapter, Facade. Eva: Strategy, Chain of Responsibility | Startsessie, 14 nov |
 | A-16 | Wireframes | Uit de user stories, door ieder gecontroleerd; klaar vóór 30 nov | Profgroep, 7 nov |
 | A-17 | Testen | Test-driven; unit tests voor ViewModels en repository's, UI-tests op stateless schermen | Eva, 5 nov |
-| A-18 | FTD v3 bevroren | Wijzigingen aan de API staan in §12 van het app-FTD | Eva, 7 nov |
+| A-18 | FTD v3 wijzigt niet zomaar | De tekst wijzigt alleen als een besluit over de API dat nodig maakt; elke wijziging aan de API staat ook in §12 van het app-FTD | Eva, 7 nov; aangepast 29 dec |
 | A-19 | Iconen | Android-XML met `painterResource`; Valkyrie alleen als we het pad bewerken | Eva, 12 nov |
 | A-20 | Packagenaam | `nl.restpartijen.app` | Startsessie, 14 nov |
 | A-21 | Standaardtaal | Engels standaard, Nederlands in `values-nl/` | Startsessie, 14 nov |
