@@ -11,7 +11,7 @@ timestamp: 2026-12-20T00:00:00
 Elk ADR legt één besluit vast: de context, het besluit, de status, de gevolgen en de alternatieven. ADR-01 tot en met
 ADR-07 horen bij de Web API. Tot en met v2.3 stonden zij in §8.6 van het
 [FTD van de Web API](../FTD-restpartijen-webapi-v3_0.md). ADR-08 en verder horen bij de app en leggen besluiten vast
-uit het [FTD van de app](../FTD-restpartijen-android-app-v2_8.md); ADR-17 hoort bij beide. Wat er sinds het begin aan de ADR's is veranderd,
+uit het [FTD van de app](../FTD-restpartijen-android-app-v2_9.md); ADR-17 hoort bij beide. Wat er sinds het begin aan de ADR's is veranderd,
 staat in het [log](log.md).
 
 | ADR | Onderdeel | Titel                                                                                                         | Status     | Eigenaar        | Samenvatting                                                                                         |

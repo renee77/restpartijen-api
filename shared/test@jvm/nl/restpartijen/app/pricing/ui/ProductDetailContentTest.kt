@@ -46,7 +46,7 @@ class ProductDetailContentTest {
         Locale.setDefault(Locale.forLanguageTag("nl"))
 
         // Act
-        setContent { ProductDetailContent(uiState = available, onRetry = {}, onBack = {}) }
+        setContent { ProductDetailContent(uiState = available, onRetry = {}) }
 
         // Assert
         onNodeWithText(formatPrice(250, "nl")).assertExists()
@@ -59,7 +59,7 @@ class ProductDetailContentTest {
         Locale.setDefault(Locale.forLanguageTag("en"))
 
         // Act
-        setContent { ProductDetailContent(uiState = available, onRetry = {}, onBack = {}) }
+        setContent { ProductDetailContent(uiState = available, onRetry = {}) }
 
         // Assert
         onNodeWithText(formatPrice(250, "en")).assertExists()
@@ -73,7 +73,7 @@ class ProductDetailContentTest {
         val reserve = getString(Res.string.product_detail_reserve)
         var clicks = 0
         setContent {
-            ProductDetailContent(uiState = available, onRetry = {}, onBack = {}, onReserve = { clicks++ })
+            ProductDetailContent(uiState = available, onRetry = {}, onReserve = { clicks++ })
         }
 
         // Act
@@ -91,7 +91,7 @@ class ProductDetailContentTest {
 
         // Act
         setContent {
-            ProductDetailContent(uiState = available.copy(isReserving = true), onRetry = {}, onBack = {})
+            ProductDetailContent(uiState = available.copy(isReserving = true), onRetry = {})
         }
 
         // Assert
@@ -110,7 +110,7 @@ class ProductDetailContentTest {
 
         // Act
         setContent {
-            ProductDetailContent(uiState = available.copy(reservation = reservation), onRetry = {}, onBack = {})
+            ProductDetailContent(uiState = available.copy(reservation = reservation), onRetry = {})
         }
 
         // Assert
@@ -128,7 +128,7 @@ class ProductDetailContentTest {
         val state = available.copy(reserveError = ErrorMessage(Res.string.error_conflict))
 
         // Act
-        setContent { ProductDetailContent(uiState = state, onRetry = {}, onBack = {}) }
+        setContent { ProductDetailContent(uiState = state, onRetry = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
@@ -143,7 +143,7 @@ class ProductDetailContentTest {
 
         // Act
         setContent {
-            ProductDetailContent(uiState = available.copy(canReserve = false), onRetry = {}, onBack = {})
+            ProductDetailContent(uiState = available.copy(canReserve = false), onRetry = {})
         }
 
         // Assert
@@ -158,7 +158,7 @@ class ProductDetailContentTest {
 
         // Act
         setContent {
-            ProductDetailContent(uiState = ProductDetailUiState.Expired("Brood"), onRetry = {}, onBack = {})
+            ProductDetailContent(uiState = ProductDetailUiState.Expired("Brood"), onRetry = {})
         }
 
         // Assert
@@ -173,7 +173,7 @@ class ProductDetailContentTest {
         val state = ProductDetailUiState.Expired("Brood", ErrorMessage(Res.string.error_conflict))
 
         // Act
-        setContent { ProductDetailContent(uiState = state, onRetry = {}, onBack = {}) }
+        setContent { ProductDetailContent(uiState = state, onRetry = {}) }
 
         // Assert
         onNodeWithText(message).assertExists()
