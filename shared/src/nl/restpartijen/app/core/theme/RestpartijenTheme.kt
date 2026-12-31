@@ -126,7 +126,7 @@ internal val ColorScheme.snackbar: Color
 internal val ColorScheme.onSnackbar: Color
     get() = if (isDarkScheme) onPrimary else onSecondary
 
-private val ColorScheme.isDarkScheme: Boolean
+internal val ColorScheme.isDarkScheme: Boolean
     get() = background == DarkColors.background
 
 // 8 dp corners from Lonneke's input. Text fields use extraSmall, chips and menus small, cards medium.

@@ -77,6 +77,51 @@
     <string name="product_detail_reserved_price">Jouw prijs: %1$s</string>
     <string name="product_detail_pickup_before">Ophalen vóór %1$s</string>
     <string name="product_detail_pickup_window">Ophalen tussen:\n%1$s</string>
+    <!-- The names of the product categories (core/ui), for every screen that shows one. -->
+    <string name="category_fresh">Vers</string>
+    <string name="category_frozen">Diepvries</string>
+    <string name="category_ambient">Houdbaar</string>
+    <!-- Discover screen (reservation, US-04): the filters and the list. -->
+    <string name="discover_category_all">Alles</string>
+    <!-- The menu of a filter that is off, and "any", the choice in the menu that turns it off. -->
+    <string name="discover_max_price">Max. prijs</string>
+    <string name="discover_min_shelf_life">Min. houdbaarheid</string>
+    <string name="discover_filter_any">Maakt niet uit</string>
+    <!-- %1$s is the chosen price from formatPrice. -->
+    <string name="discover_max_price_value">Tot %1$s</string>
+    <plurals name="discover_min_days">
+        <item quantity="one">Minstens %1$d dag</item>
+        <item quantity="other">Minstens %1$d dagen</item>
+    </plurals>
+    <!-- On a card: how long the product still keeps, in hours below two days and in days from there. -->
+    <plurals name="discover_hours_left">
+        <item quantity="one">Nog %1$d uur</item>
+        <item quantity="other">Nog %1$d uur</item>
+    </plurals>
+    <plurals name="discover_days_left">
+        <item quantity="one">Nog %1$d dag</item>
+        <item quantity="other">Nog %1$d dagen</item>
+    </plurals>
+    <string name="discover_discount">-%1$d%</string>
+    <!-- Only read out by a screen reader, which cannot see that the old price is crossed out. -->
+    <string name="discover_original_price">Was %1$s</string>
+    <!-- The API gave an empty list: nothing matches the filters, or there is no offer at all. -->
+    <string name="discover_empty">Geen partijen gevonden.</string>
+    <!-- On a card: how far away the supplier is. %1$s is the distance from formatDistance, such as 2,3 km. -->
+    <string name="discover_distance">Op %1$s afstand</string>
+    <string name="discover_distance_below_1_km">Op minder dan 1 km afstand</string>
+    <!-- The card that asks for the location. The text about the settings only when Android no longer asks. -->
+    <string name="discover_location_why">Met je locatie laat de app zien hoe ver elke aanbieder weg is, en waar je bent op de kaart. Je locatie blijft op je telefoon.</string>
+    <string name="discover_show_distance">Afstand tonen</string>
+    <string name="discover_location_where">Je kunt de locatie zelf aanzetten in de instellingen van je telefoon, bij Apps &gt; Restpartijen &gt; Toestemmingen.</string>
+    <!-- The buttons that switch between the list and the map. -->
+    <string name="discover_show_map">Kaart</string>
+    <string name="discover_show_list">Lijst</string>
+    <!-- For the screen reader: the dot on the map. -->
+    <string name="discover_your_location">Je locatie</string>
+    <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
+    <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
+    <string name="discover_refresh_failed">Het aanbod is niet bijgewerkt en kan verouderd zijn.</string>
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>

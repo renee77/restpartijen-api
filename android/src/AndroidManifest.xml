@@ -5,6 +5,12 @@
     <!-- From targetSdk 37 (Android 17) the local network, including the emulator's 10.0.2.2, is blocked
          without this runtime permission (FTD 11.4). The app also asks for it at runtime (FTD 15). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <!-- The distance to each supplier in Discover (US-04). Asked together at runtime: the user may choose approximate. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- The app also works on a device without GPS, only without distances (FTD 8.7). -->
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
 
     <application
             android:name=".RestpartijenApplication"
