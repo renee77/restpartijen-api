@@ -120,6 +120,27 @@
     <!-- Voor de schermlezer: de stip op de kaart. -->
     <string name="discover_your_location">Je locatie</string>
     <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
+    <!-- Mijn reserveringen (reservation, US-06). -->
+    <string name="reservations_empty">Je hebt nog geen reserveringen.</string>
+    <!-- Het statuslabel op een kaart. Een ingetrokken reservering staat niet in de lijst. -->
+    <string name="reservations_status_active">Gereserveerd</string>
+    <string name="reservations_status_collected">Opgehaald</string>
+    <string name="reservations_status_lapsed">Vervallen</string>
+    <!-- %1$s is de prijs uit formatPrice, vastgelegd bij het reserveren. -->
+    <string name="reservations_price">Jouw prijs: %1$s</string>
+    <!-- %1$s is het afhaalvenster uit formatPickupWindow; op een eigen regel (\n), zoals bij Mijn aanbod. -->
+    <string name="reservations_pickup_window">Ophalen tussen:\n%1$s</string>
+    <!-- In plaats van de naam, als de partij van het platform is verwijderd. -->
+    <string name="reservations_product_gone">Partij niet meer beschikbaar</string>
+    <!-- De knop op de kaart, en de knop die bevestigt in de vraag erna. -->
+    <string name="reservations_cancel">Reservering intrekken</string>
+    <!-- Alleen voor de schermlezer, zodat de knoppen op de kaarten uit elkaar te houden zijn. %1$s is de naam van de partij. -->
+    <string name="reservations_cancel_description">Reservering intrekken: %1$s</string>
+    <string name="reservations_cancel_title">Reservering intrekken?</string>
+    <string name="reservations_cancel_text">De partij komt weer beschikbaar voor iemand anders. Je kunt dit niet ongedaan maken.</string>
+    <string name="reservations_cancel_keep">Behouden</string>
+    <!-- Na een 409: opgehaald of vervallen sinds de lijst is geladen. -->
+    <string name="reservations_cancel_conflict">Deze reservering is al afgehandeld. Je kunt haar niet meer intrekken.</string>
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>

@@ -9,6 +9,7 @@ import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.network.FakeApi
 import nl.restpartijen.app.core.network.testApiConfig
 import nl.restpartijen.app.core.reservation.ReservationRepository
+import nl.restpartijen.core.reservation.model.ReservationStatus
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,9 @@ class ReservationRepositoryTest {
 
     // Typed as the interface, the way Lonneke's ViewModel sees it (K-A2).
     private val repository: ReservationRepository = KtorReservationRepository(api.apiClient)
+
+    // The same class, the way ReservationsViewModel sees it (US-06, #170).
+    private val ownReservations: OwnReservationsRepository = KtorReservationRepository(api.apiClient)
 
     @AfterTest
     fun closeApi() = api.close()
@@ -61,5 +65,211 @@ class ReservationRepositoryTest {
         val result = repository.reserve(42)
 
         assertEquals(ApiResult.Failure(ApiError.Http(409, "Product 42 was just reserved by someone else")), result)
+    }
+
+    // --- My reservations (US-06, #170) ---
+
+    // One item of GET /reservations, ReservationResponse in core.
+    private fun reservationJson(id: Long, productId: Long, status: String, price: String = "2.35") = """
+        {"id":$id,"productId":$productId,"status":"$status","reservedPrice":$price,
+         "reservedAt":"2026-12-20T10:00:00Z","expiresAt":"2026-12-20T17:00:00Z","collectedAt":null}
+    """.trimIndent()
+
+    // Lets GET /products/{id} answer with a ProductResponse in core. Its prices differ from the reserved price.
+    private fun productExists(
+        id: Long,
+        name: String,
+        from: String = "2026-12-20T16:00:00Z",
+        until: String = "2026-12-20T17:00:00Z",
+    ) = api.answers(
+        "products/$id",
+        HttpStatusCode.OK,
+        """
+        {"id":$id,"supplierId":7,"category":"FRESH","name":"$name","barcode":null,"originalPrice":9.99,
+         "bestBeforeAt":"2026-12-22T23:00:00Z","quantity":3,"status":"RESERVED",
+         "pickupWindow":{"from":"$from","until":"$until"},"allergens":[],
+         "discountPercentage":30,"currentPrice":6.99}
+        """.trimIndent(),
+    )
+
+    private fun reserved(name: String) = ReservedProduct(name, "2026-12-20T16:00:00Z", "2026-12-20T17:00:00Z")
+
+    // The requests as "GET reservations", sorted: the products may be fetched in any order.
+    private fun sentRequests(): List<String> =
+        api.requests.map { "${it.method.value} ${it.url.toString().removePrefix(testApiConfig.baseUrl)}" }.sorted()
+
+    // The server sorts, newest first; the app keeps that order. The price is the one fixed at reserving, in cents
+    // (B-25), not the current price of the product. The name and the pickup window come from the product.
+    @Test
+    fun givesTheOwnReservationsInTheOrderOfTheServer() = runTest {
+        // Arrange: the ids are not in order, so sorting by id would fail too.
+        val reservations = listOf(
+            reservationJson(id = 6, productId = 42, status = "ACTIVE", price = "2.35"),
+            reservationJson(id = 9, productId = 3, status = "COLLECTED", price = "12.99"),
+            reservationJson(id = 4, productId = 8, status = "LAPSED", price = "0.1"),
+        )
+        api.answers("reservations", HttpStatusCode.OK, reservations.joinToString(prefix = "[", postfix = "]"))
+        productExists(42, "Goudse kaas", from = "2026-12-20T16:00:00Z", until = "2026-12-20T17:00:00Z")
+        productExists(3, "Doperwten", from = "2026-12-18T08:00:00Z", until = "2026-12-19T12:00:00Z")
+        productExists(8, "Brood", from = "2026-12-15T09:00:00Z", until = "2026-12-15T11:00:00Z")
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = listOf(
+            OwnReservation(
+                id = 6,
+                status = ReservationStatus.ACTIVE,
+                reservedPriceCents = 235,
+                product = ReservedProduct("Goudse kaas", "2026-12-20T16:00:00Z", "2026-12-20T17:00:00Z"),
+            ),
+            OwnReservation(
+                id = 9,
+                status = ReservationStatus.COLLECTED,
+                reservedPriceCents = 1299,
+                product = ReservedProduct("Doperwten", "2026-12-18T08:00:00Z", "2026-12-19T12:00:00Z"),
+            ),
+            OwnReservation(
+                id = 4,
+                status = ReservationStatus.LAPSED,
+                reservedPriceCents = 10,
+                product = ReservedProduct("Brood", "2026-12-15T09:00:00Z", "2026-12-15T11:00:00Z"),
+            ),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+        assertEquals(listOf("GET products/3", "GET products/42", "GET products/8", "GET reservations"), sentRequests())
+    }
+
+    // The app never shows a cancelled reservation, so its product is not needed either.
+    @Test
+    fun leavesOutCancelledReservations() = runTest {
+        // Arrange
+        val cancelled = reservationJson(id = 7, productId = 3, status = "CANCELLED")
+        val active = reservationJson(id = 6, productId = 42, status = "ACTIVE")
+        api.answers("reservations", HttpStatusCode.OK, "[$cancelled,$active]")
+        productExists(42, "Goudse kaas")
+        productExists(3, "Doperwten")
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = listOf(OwnReservation(6, ReservationStatus.ACTIVE, 235, reserved("Goudse kaas")))
+        assertEquals(ApiResult.Success(expected), result)
+        assertEquals(listOf("GET products/42", "GET reservations"), sentRequests())
+    }
+
+    // Lapsed and then reserved again: two reservations, one product.
+    @Test
+    fun fetchesAProductWithTwoReservationsOnce() = runTest {
+        // Arrange
+        val again = reservationJson(id = 6, productId = 42, status = "ACTIVE", price = "2.35")
+        val lapsed = reservationJson(id = 5, productId = 42, status = "LAPSED", price = "3.00")
+        api.answers("reservations", HttpStatusCode.OK, "[$again,$lapsed]")
+        productExists(42, "Goudse kaas")
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = listOf(
+            OwnReservation(6, ReservationStatus.ACTIVE, 235, reserved("Goudse kaas")),
+            OwnReservation(5, ReservationStatus.LAPSED, 300, reserved("Goudse kaas")),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+        assertEquals(listOf("GET products/42", "GET reservations"), sentRequests())
+    }
+
+    // An admin removed the product: a 404 (B-32). The reservation stays in the list, without a product.
+    @Test
+    fun keepsAReservationWhoseProductWasRemoved() = runTest {
+        // Arrange
+        val lapsed = reservationJson(id = 6, productId = 42, status = "LAPSED")
+        val active = reservationJson(id = 5, productId = 3, status = "ACTIVE")
+        api.answers("reservations", HttpStatusCode.OK, "[$lapsed,$active]")
+        api.answers("products/42", HttpStatusCode.NotFound, """{"code":"NOT_FOUND","message":"Product not found"}""")
+        productExists(3, "Doperwten")
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = listOf(
+            OwnReservation(6, ReservationStatus.LAPSED, 235, product = null),
+            OwnReservation(5, ReservationStatus.ACTIVE, 235, reserved("Doperwten")),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // Only a 404 says that the product is gone. After any other error the app does not know, so the list fails.
+    @Test
+    fun givesAFailureWhenAProductCannotBeFetched() = runTest {
+        // Arrange
+        val first = reservationJson(id = 6, productId = 42, status = "ACTIVE")
+        val second = reservationJson(id = 5, productId = 3, status = "ACTIVE")
+        api.answers("reservations", HttpStatusCode.OK, "[$first,$second]")
+        productExists(42, "Goudse kaas")
+        api.answers(
+            "products/3",
+            HttpStatusCode.InternalServerError,
+            """{"code":"INTERNAL_ERROR","message":"Internal error"}""",
+        )
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        assertEquals(ApiResult.Failure(ApiError.Http(500, "Internal error")), result)
+    }
+
+    // No reservations yet is an empty list, not an error.
+    @Test
+    fun givesAnEmptyListWithoutReservations() = runTest {
+        api.answers("reservations", HttpStatusCode.OK, "[]")
+
+        val result = ownReservations.getOwn()
+
+        assertEquals(ApiResult.Success(emptyList()), result)
+        assertEquals(listOf("GET reservations"), sentRequests())
+    }
+
+    // The ViewModel needs the 401 itself, for LoginRetry (K-A3).
+    @Test
+    fun givesAFailureWhenTheReservationsCannotBeFetched() = runTest {
+        api.answers(
+            "reservations",
+            HttpStatusCode.Unauthorized,
+            """{"code":"UNAUTHORIZED","message":"Token expired"}""",
+        )
+
+        val result = ownReservations.getOwn()
+
+        assertEquals(ApiResult.Failure(ApiError.Http(401, "Token expired")), result)
+        assertEquals(listOf("GET reservations"), sentRequests())
+    }
+
+    // The API answers 204 without a body, so there is nothing to read.
+    @Test
+    fun cancelsAReservation() = runTest {
+        api.answers(HttpStatusCode.NoContent, "")
+
+        val result = ownReservations.cancel(5)
+
+        assertEquals(ApiResult.Success(Unit), result)
+        assertEquals(listOf("DELETE reservations/5"), sentRequests())
+    }
+
+    // Collected or lapsed since the list was loaded: only an active reservation can be cancelled.
+    @Test
+    fun givesAFailureWhenTheReservationWasAlreadyHandled() = runTest {
+        api.answers(
+            HttpStatusCode.Conflict,
+            """{"code":"CONFLICT","message":"Only an ACTIVE reservation can be cancelled"}""",
+        )
+
+        val result = ownReservations.cancel(5)
+
+        assertEquals(ApiResult.Failure(ApiError.Http(409, "Only an ACTIVE reservation can be cancelled")), result)
     }
 }

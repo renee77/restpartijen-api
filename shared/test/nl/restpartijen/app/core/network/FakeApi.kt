@@ -7,6 +7,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import nl.restpartijen.app.core.model.Session
 
 /**
@@ -24,6 +26,16 @@ class FakeApi(session: Session? = null) {
     // What the fake server answers; a test changes it with answers().
     private var status = HttpStatusCode.OK
     private var body = "{}"
+
+    // The answers of paths that have one of their own, by full URL; a test adds them with answers(path, ...).
+    private val answersByUrl = mutableMapOf<String, Pair<HttpStatusCode, String>>()
+
+    // Requests that a repository sends side by side can arrive on different threads.
+    private val recording = Mutex()
+    private val recorded = mutableListOf<HttpRequestData>()
+
+    /** Every request that reached the fake server, in the order of arrival. */
+    val requests: List<HttpRequestData> get() = recorded.toList()
 
     /** The last request that reached the fake server, so a test can check what was really sent. */
     var lastRequest: HttpRequestData? = null
@@ -43,19 +55,33 @@ class FakeApi(session: Session? = null) {
 
     // The Content-Type header tells ContentNegotiation that the body is JSON; without it, nothing is read.
     private val httpClient = clients.create(session = session) { request ->
-        lastRequest = request
-        lastRequestBody = request.body.toByteArray().decodeToString()
+        val sentBody = request.body.toByteArray().decodeToString()
+        recording.withLock {
+            recorded += request
+            lastRequest = request
+            lastRequestBody = sentBody
+        }
         beforeAnswer()
-        respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+        val (answerStatus, answerBody) = answersByUrl[request.url.toString()] ?: (status to body)
+        val contentType = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+        respond(answerBody, answerStatus, contentType)
     }
 
     /** The ApiClient that a repository gets from Koin in the app, here in front of the fake server. */
     val apiClient = ApiClient(httpClient)
 
-    /** From now on, the fake server answers every request with [status] and the JSON [body]. */
+    /**
+     * From now on, the fake server answers every request with [status] and the JSON [body], except a request to a path
+     * with an answer of its own.
+     */
     fun answers(status: HttpStatusCode, body: String) {
         this.status = status
         this.body = body
+    }
+
+    /** From now on, requests to [path], such as "products/42", get this answer instead of the general one. */
+    fun answers(path: String, status: HttpStatusCode, body: String) {
+        answersByUrl[testApiConfig.baseUrl + path] = status to body
     }
 
     /** Closes the client and its engine. */

@@ -2,6 +2,7 @@ package nl.restpartijen.app.reservation.data
 
 import nl.restpartijen.app.core.model.Reservation
 import nl.restpartijen.core.eurosToCents
+import nl.restpartijen.core.product.dto.ProductResponse
 import nl.restpartijen.core.reservation.dto.ReservationResponse
 
 /**
@@ -14,4 +15,19 @@ fun ReservationResponse.toReservation(): Reservation = Reservation(
     productId = productId,
     reservedPriceInCents = eurosToCents(reservedPrice),
     expiresAt = expiresAt,
+)
+
+/** Turns one item of GET /reservations into the model of My reservations (US-06). [product] is null once removed. */
+fun ReservationResponse.toOwnReservation(product: ReservedProduct?): OwnReservation = OwnReservation(
+    id = id,
+    status = status,
+    reservedPriceCents = eurosToCents(reservedPrice),
+    product = product,
+)
+
+/** What My reservations needs of GET /products/{id}: the reservation itself has no name and no pickup window. */
+fun ProductResponse.toReservedProduct(): ReservedProduct = ReservedProduct(
+    name = name,
+    pickupFrom = pickupWindow.from,
+    pickupUntil = pickupWindow.until,
 )

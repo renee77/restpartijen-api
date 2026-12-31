@@ -31,7 +31,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
@@ -51,6 +50,7 @@ import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.reservation.ui.DiscoverScreen
 import nl.restpartijen.app.reservation.ui.LocationPermission
+import nl.restpartijen.app.reservation.ui.ReservationsScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -165,7 +165,7 @@ fun AppNavigation(
         }
 
         entry<ReservationsRoute> {
-            TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+            ReservationsScreen(onLoginRequired = { navigator.navigate(LoginRoute) })
         }
 
         entry<MyOffersRoute> {
