@@ -15,6 +15,7 @@ import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.eurosToCents
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import nl.restpartijen.core.product.isValidBarcode
 import org.jetbrains.compose.resources.StringResource
@@ -35,6 +36,11 @@ import kotlin.time.Clock
 // Whole euros, with at most two decimals after a comma or a dot. "1.250" is refused, because it can mean 1250 euros or
 // 1.25 (decision Eva, 29 Dec).
 private val PRICE = Regex("[0-9]+([.,][0-9]{1,2})?")
+
+/** Turns the price as typed into whole cents, for NewProduct (FTD §11.1). Only for a price that [PRICE] allows. */
+internal fun priceToCents(price: String): Long {
+    return eurosToCents(price.replace(',', '.').toDouble())
+}
 
 /**
  * Holds the state of the form Partij toevoegen (US-01, #158, FTD §5.1). The input is kept here and not in the screen,

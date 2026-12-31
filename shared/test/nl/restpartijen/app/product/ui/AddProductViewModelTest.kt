@@ -246,6 +246,24 @@ class AddProductViewModelTest {
         assertNull(priceError())
     }
 
+    // Only prices that the check allows. "0,29" is the hard one: 0.29 * 100 is 28.999999999999996, so cutting off the
+    // decimals would make it 28 cents.
+    @Test
+    fun turnsThePriceIntoCents() {
+        val centsPerPrice = mapOf(
+            "0" to 0L,
+            "12" to 1200L,
+            "12,5" to 1250L,
+            "12,50" to 1250L,
+            "12.50" to 1250L,
+            "0,29" to 29L,
+        )
+
+        for ((price, cents) in centsPerPrice) {
+            assertEquals(cents, priceToCents(price), "price \"$price\"")
+        }
+    }
+
     private fun dateError() = viewModel.uiState.value.fieldErrors[ProductField.BEST_BEFORE_AT]
 
     @Test
