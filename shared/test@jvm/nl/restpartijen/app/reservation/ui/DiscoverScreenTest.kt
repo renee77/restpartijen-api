@@ -23,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.ui.formatDistance
 import nl.restpartijen.app.reservation.data.Coordinates
 import nl.restpartijen.app.reservation.data.FakeLocationProvider
@@ -39,6 +40,7 @@ import shared.generated.resources.Res
 import shared.generated.resources.discover_distance
 import shared.generated.resources.discover_location_why
 import shared.generated.resources.discover_show_distance
+import shared.generated.resources.error_network
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -262,5 +264,58 @@ class DiscoverScreenTest {
         // Assert
         assertEquals(0, locationProvider.requests)
         onNodeWithText("Goudse kaas").assertIsDisplayed()
+    }
+
+    // Each time the user comes back without network: the old list stays, so the user must hear every time that it may be
+    // out of date, but only once per visit.
+    @Test
+    fun everyFailedRefreshIsReportedOnce() = runComposeUiTest {
+        // Arrange
+        var reported = 0
+        var isShown by mutableStateOf(true)
+        showScreenWithReport(isShown = { isShown }, onRefreshFailed = { reported++ })
+        onNodeWithText("Goudse kaas").assertIsDisplayed()
+        assertEquals(0, reported)
+        repository.error = ApiError.Network
+
+        repeat(2) { visit ->
+            // Act
+            isShown = false
+            waitForIdle()
+            isShown = true
+            waitForIdle()
+
+            // Assert: the first search, and one for each time the screen came back.
+            assertEquals(visit + 2, repository.requested.size)
+            assertEquals(visit + 1, reported)
+            onNodeWithText("Goudse kaas").assertIsDisplayed()
+        }
+    }
+
+    // There is no list yet, so the screen itself shows the error.
+    @Test
+    fun aFirstSearchThatFailsIsNotReportedAsAFailedRefresh() = runComposeUiTest {
+        // Arrange
+        var reported = 0
+        val message = getString(Res.string.error_network)
+        repository.error = ApiError.Network
+
+        // Act
+        showScreenWithReport(onRefreshFailed = { reported++ })
+
+        // Assert
+        onNodeWithText(message).assertIsDisplayed()
+        assertEquals(0, reported)
+    }
+
+    private fun ComposeUiTest.showScreenWithReport(isShown: () -> Boolean = { true }, onRefreshFailed: () -> Unit) {
+        setContent {
+            KoinIsolatedContext(koin) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                    if (isShown()) DiscoverScreen(onProductClick = {}, onRefreshFailed = onRefreshFailed)
+                }
+            }
+        }
+        waitForIdle()
     }
 }

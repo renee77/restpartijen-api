@@ -120,6 +120,8 @@
     <!-- For the screen reader: the dot on the map. -->
     <string name="discover_your_location">Your location</string>
     <string name="discover_map_unavailable">The map could not be loaded. The list still works.</string>
+    <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
+    <string name="discover_refresh_failed">The offer could not be updated and may be out of date.</string>
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>

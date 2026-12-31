@@ -63,6 +63,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
 import shared.generated.resources.common_error
+import shared.generated.resources.discover_refresh_failed
 import shared.generated.resources.opening_hours_saved
 
 /**
@@ -138,6 +139,15 @@ fun AppNavigation(
             DiscoverScreen(
                 onProductClick = { productId -> navigator.navigate(ProductDetailRoute(productId)) },
                 locationPermission = locationPermission(),
+                onRefreshFailed = {
+                    snackbarScope.launch {
+                        val message = getString(Res.string.discover_refresh_failed)
+                        // Snackbars wait for each other: without this, going back and forth offline would pile them up.
+                        if (snackbarHostState.currentSnackbarData?.visuals?.message != message) {
+                            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(message))
+                        }
+                    }
+                },
             )
         }
 

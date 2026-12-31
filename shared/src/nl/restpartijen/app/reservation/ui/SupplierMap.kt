@@ -22,11 +22,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nl.restpartijen.app.core.theme.Spacing
+import nl.restpartijen.app.core.theme.isDarkScheme
 import nl.restpartijen.app.core.ui.ErrorNotice
 import nl.restpartijen.app.reservation.data.Coordinates
 import org.jetbrains.compose.resources.painterResource
@@ -50,7 +50,7 @@ import shared.generated.resources.storefront
 
 // The tile server (O-6): OpenFreeMap, without a key. It sees the IP address and which area the user looks at (FTD §15).
 private const val LIGHT_STYLE = "https://tiles.openfreemap.org/styles/liberty"
-private const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
+private const val DARK_STYLE = "https://tiles.openfreemap.org/styles/fiord"
 
 // One supplier has no area to fit, so the map shows the streets around it.
 private const val SINGLE_SUPPLIER_ZOOM = 14.0
@@ -91,7 +91,7 @@ private fun SupplierMap(
     onRetry: () -> Unit,
 ) {
     // Follows the choice in the app, not the device (US-15).
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = MaterialTheme.colorScheme.isDarkScheme
     val mapState = rememberMapState(baseStyle = BaseStyle.Uri(if (isDark) DARK_STYLE else LIGHT_STYLE))
 
     // Saved, so a rotation or a visit to Product detail does not undo what the user did with the map.

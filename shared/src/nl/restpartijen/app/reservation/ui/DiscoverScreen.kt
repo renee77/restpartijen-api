@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
@@ -78,12 +79,14 @@ internal val ViewButtonHeight = 56.dp
  *
  * @param onProductClick opens Product detail of the product with this id (K-A1)
  * @param locationPermission whether the app may use the location, and what to tell the user about it
+ * @param onRefreshFailed tells the user that the list may be out of date; the navigation has the snackbar for that
  * @param map draws the suppliers on a map; only a test passes its own
  */
 @Composable
 fun DiscoverScreen(
     onProductClick: (Long) -> Unit,
     locationPermission: LocationPermission = LocationPermission(isGranted = false),
+    onRefreshFailed: () -> Unit = {},
     map: @Composable (
         markers: List<SupplierMarker>,
         userLocation: Coordinates?,
@@ -95,6 +98,13 @@ fun DiscoverScreen(
 
     // Runs each time the screen is shown: at the start, back from Product detail, and after a rotation.
     LaunchedEffect(viewModel) { viewModel.onShown() }
+    val currentOnRefreshFailed by rememberUpdatedState(onRefreshFailed)
+    LaunchedEffect(uiState.refreshFailed) {
+        if (uiState.refreshFailed) {
+            currentOnRefreshFailed()
+            viewModel.refreshFailureShown()
+        }
+    }
     // Also when the user gives the permission, or comes back to the open app: the location may be turned on by then.
     LifecycleResumeEffect(viewModel, locationPermission.isGranted) {
         if (locationPermission.isGranted) viewModel.onLocationAllowed()

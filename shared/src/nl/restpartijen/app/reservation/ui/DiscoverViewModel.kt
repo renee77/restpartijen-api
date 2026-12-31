@@ -66,15 +66,22 @@ class DiscoverViewModel(private val repository: SearchRepository, private val lo
     /** Opens the panel with the products of this supplier on the map; null closes it. */
     fun selectSupplier(supplierId: Long?) = _uiState.update { it.copy(selectedSupplierId = supplierId) }
 
+    /** Called by the screen once the user has been told that the refresh failed. */
+    fun refreshFailureShown() = _uiState.update { it.copy(refreshFailed = false) }
+
     /**
      * Searches with the current filters; also for "Opnieuw". A list that is on the screen fits those filters, so it
      * stays until the new one is there, and also when the search fails: a rotation without network must not lose the
-     * loaded list (FTD §5.8). Without a list the screen shows Loading, and the error if it fails.
+     * loaded list (FTD §5.8). The state then says that the refresh failed, because the list may be out of date. Without a
+     * list the screen shows Loading, and the error if it fails.
      */
     fun load() {
         // Stops the previous search, so a late answer to an old filter cannot replace the newer list.
         searchJob?.cancel()
-        _uiState.update { if (it.results is SearchResults.Found) it else it.copy(results = SearchResults.Loading) }
+        _uiState.update {
+            val results = if (it.results is SearchResults.Found) it.results else SearchResults.Loading
+            it.copy(results = results, refreshFailed = false)
+        }
         searchJob = viewModelScope.launch {
             when (val result = repository.search(_uiState.value.filter)) {
                 is ApiResult.Success -> _uiState.update {
@@ -85,7 +92,7 @@ class DiscoverViewModel(private val repository: SearchRepository, private val lo
 
                 is ApiResult.Failure -> _uiState.update {
                     if (it.results is SearchResults.Found) {
-                        it
+                        it.copy(refreshFailed = true)
                     } else {
                         it.copy(
                             results = SearchResults.Error(result.error.toErrorMessage(), result.error.canRetry()),
