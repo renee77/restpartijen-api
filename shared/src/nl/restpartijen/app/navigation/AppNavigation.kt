@@ -151,7 +151,6 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
         entry<ProductDetailRoute> { route ->
             ProductDetailScreen(
                 productId = route.productId,
-                onBack = navigator::goBack,
                 onLoginRequired = { navigator.navigate(LoginRoute) },
             )
         }

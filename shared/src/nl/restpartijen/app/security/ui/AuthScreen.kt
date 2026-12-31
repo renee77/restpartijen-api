@@ -2,9 +2,13 @@ package nl.restpartijen.app.security.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -25,11 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,7 +48,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
-import nl.restpartijen.app.core.ui.AppLogo
 import nl.restpartijen.app.core.ui.PrimaryButton
 import nl.restpartijen.app.core.ui.SecondaryButton
 import org.jetbrains.compose.resources.StringResource
@@ -58,12 +64,11 @@ import shared.generated.resources.login_invalid_credentials
 import shared.generated.resources.login_password
 import shared.generated.resources.login_submit
 import shared.generated.resources.login_to_register
-import shared.generated.resources.login_welcome
 
 /**
- * The login screen (US-12), as in the design "Welkom terug": the logo, a heading, email and password, and one message
- * for a wrong email or password (FTD §5.6). There is no back button in the design; the back gesture of the system goes
- * through the navigation, which removes this screen (K-A3).
+ * The login screen (US-12): email and password, and one message for a wrong email or password (FTD §5.6). The logo,
+ * the title and the back arrow are in the top app bar (#243). The arrow and the back gesture of the system go through
+ * the navigation, which removes this screen (K-A3).
  *
  * Navigation (S5) removes the screen after a successful login: [onLoggedIn] is called whenever the state becomes
  * [AuthUiState.Done]. After the login the user is asked whether to use the fingerprint next time (US-14); the screen
@@ -128,15 +133,6 @@ fun AuthContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
-            AppLogo()
-
-            // A heading, so a screen reader user can jump to it.
-            Text(
-                text = stringResource(Res.string.login_welcome),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-
             if (message != null) MessageBanner(text = stringResource(message))
 
             LabeledField(
@@ -274,8 +270,22 @@ internal fun LabeledPasswordField(
     errorText: String? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
 
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small / 2)) {
+    // Also runs while the keyboard slides in, so the field stays in view when the screen gets smaller.
+    LaunchedEffect(hasFocus, keyboardHeight) {
+        if (hasFocus) bringIntoViewRequester.bringIntoView()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onFocusChanged { hasFocus = it.hasFocus },
+        verticalArrangement = Arrangement.spacedBy(Spacing.small / 2),
+    ) {
         Text(text = label, modifier = Modifier.clearAndSetSemantics {})
 
         OutlinedSecureTextField(

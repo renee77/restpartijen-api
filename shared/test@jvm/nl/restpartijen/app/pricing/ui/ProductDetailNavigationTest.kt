@@ -51,7 +51,6 @@ class ProductDetailNavigationTest {
                     "2026-12-10T18:00:00Z",
                 ),
                 onRetry = {},
-                onBack = {},
                 onReserve = { loginRequired = true },
             )
         }

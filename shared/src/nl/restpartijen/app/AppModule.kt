@@ -1,7 +1,6 @@
 package nl.restpartijen.app
 
 import nl.restpartijen.app.core.coreModule
-import nl.restpartijen.app.example.exampleModule
 import nl.restpartijen.app.pricing.pricingModule
 import nl.restpartijen.app.product.productModule
 import nl.restpartijen.app.reservation.reservationModule
@@ -18,6 +17,5 @@ val appModule =
             reservationModule,
             securityModule,
             pricingModule,
-            exampleModule,
         )
     }
