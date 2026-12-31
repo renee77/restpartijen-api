@@ -6,11 +6,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import nl.restpartijen.app.core.error.ErrorMessage
+import nl.restpartijen.app.core.model.Session
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.session.MemorySessionStore
 import nl.restpartijen.app.product.data.NewProduct
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
@@ -18,6 +21,7 @@ import nl.restpartijen.app.product.data.SupplierProduct
 import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
+import nl.restpartijen.core.Role
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import shared.generated.resources.Res
 import shared.generated.resources.add_product_barcode_invalid
@@ -31,6 +35,7 @@ import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
+import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -54,7 +59,11 @@ class AddProductViewModelTest {
     private val today = LocalDate(2026, 12, 29)
 
     private val repository = FakeAddProductRepository()
-    private val viewModel = AddProductViewModel(repository, clock)
+    private val sessionStore = MemorySessionStore()
+
+    // Lazy, so it is created after setMainDispatcher(): the ViewModel uses its viewModelScope while it is created, for
+    // LoginRetry, and that scope takes the main dispatcher of that moment.
+    private val viewModel by lazy { AddProductViewModel(repository, sessionStore, clock) }
 
     @BeforeTest
     fun setMainDispatcher() {
@@ -617,6 +626,77 @@ class AddProductViewModelTest {
         assertNull(viewModel.uiState.value.error)
     }
 
+    @Test
+    fun placesTheProductOnceAfterTwoTaps() {
+        repository.gate = CompletableDeferred()
+        fillInTheForm()
+
+        viewModel.place()
+        viewModel.place()
+
+        assertEquals(1, repository.placed.size)
+    }
+
+    @Test
+    fun asksForTheLoginAndPlacesTheProductAfterIt() = runTest {
+        logInAsSupplier()
+        repository.expireTheTokenOnPlace()
+        fillInTheForm()
+
+        viewModel.place()
+        assertTrue(viewModel.loginRequired.value)
+
+        viewModel.loginHandled()
+        repository.placeNormally()
+        logInAsSupplier()
+
+        assertEquals(listOf(filledIn.toNewProduct(), filledIn.toNewProduct()), repository.placed)
+        assertTrue(viewModel.uiState.value.placed)
+    }
+
+    // The supplier goes back instead of logging in.
+    @Test
+    fun keepsTheFormWhenComingBackWithoutALogin() = runTest {
+        logInAsSupplier()
+        repository.expireTheTokenOnPlace()
+        fillInTheForm()
+        viewModel.place()
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+
+        assertEquals(ErrorMessage(Res.string.error_login_required), viewModel.uiState.value.error)
+        assertEquals(filledIn, viewModel.uiState.value.input)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // The session stays, so LoginRetry tries once more by itself. A second 401 shows the message.
+    @Test
+    fun showsTheLoginTextAfterASecond401() = runTest {
+        logInAsSupplier()
+        repository.placeAnswer = ApiResult.Failure(ApiError.Http(401, "Token refused"))
+        fillInTheForm()
+
+        viewModel.place()
+
+        assertEquals(2, repository.placed.size)
+        assertEquals(ErrorMessage(Res.string.error_login_required), viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
+
+    // The plugin clears the session before the 401 reaches the ViewModel (A-30).
+    private fun FakeAddProductRepository.expireTheTokenOnPlace() {
+        placeAnswer = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        beforePlaceAnswer = { sessionStore.clear() }
+    }
+
+    private fun FakeAddProductRepository.placeNormally() {
+        placeAnswer = ApiResult.Success(Unit)
+        beforePlaceAnswer = {}
+    }
+
     private fun fillInTheForm() {
         viewModel.setCategory(ProductCategory.FRESH)
         viewModel.setName(filledIn.name)
@@ -640,6 +720,9 @@ private class FakeAddProductRepository : ProductRepository {
     var placeAnswer: ApiResult<Unit> = ApiResult.Success(Unit)
     val placed = mutableListOf<NewProduct>()
 
+    // Runs just before the answer to a product, such as clearing the session the way the plugin does on a 401 (A-30).
+    var beforePlaceAnswer: suspend () -> Unit = {}
+
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> {
         lookedUp += barcode
         gate?.await()
@@ -649,6 +732,7 @@ private class FakeAddProductRepository : ProductRepository {
     override suspend fun addProduct(product: NewProduct): ApiResult<Unit> {
         placed += product
         gate?.await()
+        beforePlaceAnswer()
         return placeAnswer
     }
 

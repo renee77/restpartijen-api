@@ -8,9 +8,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.core.route.LoginRetry
+import nl.restpartijen.app.core.session.SessionStore
 import nl.restpartijen.app.core.ui.AMSTERDAM_TIME_ZONE
 import nl.restpartijen.app.product.data.NewProduct
 import nl.restpartijen.app.product.data.ProductLookup
@@ -33,6 +36,7 @@ import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
+import shared.generated.resources.error_login_required
 import kotlin.time.Clock
 
 // Whole euros, with at most two decimals after a comma or a dot. "1.250" is refused, because it can mean 1250 euros or
@@ -67,10 +71,12 @@ internal fun ProductInput.toNewProduct(): NewProduct = NewProduct(
  * is wrong: the supplier may still be typing.
  *
  * @param productRepository looks up a barcode at the API and places the product
+ * @param sessionStore tells whether the supplier is logged in
  * @param clock tells which day it is today, for the best-before date; a test gives a clock that stands still
  */
 class AddProductViewModel(
     private val productRepository: ProductRepository,
+    private val sessionStore: SessionStore,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
     // Every change of the form lands here. Private, so only this ViewModel changes the state; the screen gets a
@@ -79,6 +85,35 @@ class AddProductViewModel(
 
     /** The state of the form. Starts as the empty form, because there is nothing to fetch. */
     val uiState: StateFlow<AddProductUiState> = _uiState.asStateFlow()
+
+    // Remembers the product to place after a 401, until the supplier has logged in (K-A3, FTD §8.5). Above
+    // loginRequired, because properties are created from top to bottom and loginRequired reads it.
+    private val loginRetry = LoginRetry(sessionStore, viewModelScope)
+
+    /**
+     * True while the screen has to open the login (step 2 of K-A3, FTD §8.5). Not a field of the UiState, because
+     * LoginRetry owns the value.
+     */
+    val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
+
+    /** Called by the screen once it has opened the login, so [loginRequired] is false again (step 2 of K-A3, §8.5). */
+    fun loginHandled() {
+        loginRetry.loginHandled()
+    }
+
+    /**
+     * Called by the screen each time it is shown (step 4 of K-A3, FTD §8.5). Back from the login without logging in,
+     * the product is not placed and a message says that a login is needed. The form keeps what is filled in, so the
+     * supplier can tap "Plaatsen" again.
+     */
+    fun onShown() {
+        viewModelScope.launch {
+            if (loginRetry.onShown()) {
+                _uiState.value =
+                    _uiState.value.copy(sending = false, error = ErrorMessage(Res.string.error_login_required))
+            }
+        }
+    }
 
     /** Keeps the chosen product kind. */
     fun setCategory(category: ProductCategory) =
@@ -189,9 +224,12 @@ class AddProductViewModel(
      * for the button, so no message comes up while the supplier is still typing (decision Eva, 29 Dec).
      *
      * With every field right it sends the product to the API. When that fails, the form keeps what is filled in, so the
-     * supplier can try again.
+     * supplier can try again. A 401 asks for the login and places the same product after it (K-A3).
      */
     fun place() {
+        // A second tap can come before the screen has switched the button off.
+        if (_uiState.value.sending) return
+
         // A new map each time, so a message of the previous check goes away once its field is right.
         val errors = mutableMapOf<ProductField, StringResource>()
 
@@ -219,17 +257,30 @@ class AddProductViewModel(
 
         _uiState.value = _uiState.value.copy(error = null, sending = true)
 
+        val product = _uiState.value.input.toNewProduct()
+
         viewModelScope.launch {
-            val result = productRepository.addProduct(_uiState.value.input.toNewProduct())
+            placeNow(product)
+        }
+    }
 
-            when (result) {
-                is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(sending = false, placed = true)
-                }
+    // Only the sending, so LoginRetry can run it again after a login: place() would stop there, because sending is
+    // still true.
+    private suspend fun placeNow(product: NewProduct) {
+        val result = productRepository.addProduct(product)
 
-                is ApiResult.Failure -> {
-                    _uiState.value = _uiState.value.copy(sending = false, error = result.error.toErrorMessage())
-                }
+        // False means this already was the retry, so the 401 shows as an error below instead of asking again.
+        if (result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401) {
+            if (loginRetry.require { placeNow(product) }) return
+        }
+
+        when (result) {
+            is ApiResult.Success -> {
+                _uiState.value = _uiState.value.copy(sending = false, placed = true)
+            }
+
+            is ApiResult.Failure -> {
+                _uiState.value = _uiState.value.copy(sending = false, error = result.error.toErrorMessage())
             }
         }
     }
