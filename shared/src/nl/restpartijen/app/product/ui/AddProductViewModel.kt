@@ -11,6 +11,7 @@ import kotlinx.datetime.toLocalDateTime
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.ui.AMSTERDAM_TIME_ZONE
+import nl.restpartijen.app.product.data.NewProduct
 import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.core.Allergen
@@ -41,6 +42,23 @@ private val PRICE = Regex("[0-9]+([.,][0-9]{1,2})?")
 internal fun priceToCents(price: String): Long {
     return eurosToCents(price.replace(',', '.').toDouble())
 }
+
+/**
+ * Turns the form into the product to place, once every field is right. An empty barcode becomes null, because the API
+ * refuses "".
+ *
+ * @throws IllegalStateException when the product kind or the date is missing; place() checks both first, so that is a
+ *   programming error
+ */
+internal fun ProductInput.toNewProduct(): NewProduct = NewProduct(
+    category = checkNotNull(category),
+    name = name,
+    originalPriceCents = priceToCents(originalPrice),
+    barcode = barcode.ifEmpty { null },
+    allergens = allergens,
+    bestBeforeAt = checkNotNull(bestBeforeAt),
+    quantity = quantity.toInt(),
+)
 
 /**
  * Holds the state of the form Partij toevoegen (US-01, #158, FTD §5.1). The input is kept here and not in the screen,

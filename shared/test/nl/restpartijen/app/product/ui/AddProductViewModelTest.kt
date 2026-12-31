@@ -526,6 +526,38 @@ class AddProductViewModelTest {
 
         assertNull(barcodeError())
     }
+
+    private val filledIn = ProductInput(
+        category = ProductCategory.FRESH,
+        name = "Volkorenbrood",
+        originalPrice = "12,50",
+        bestBeforeAt = today,
+        quantity = "10",
+        barcode = "8712345678906",
+        allergens = setOf(Allergen.CEREALS_CONTAINING_GLUTEN),
+    )
+
+    @Test
+    fun turnsTheInputIntoANewProduct() {
+        assertEquals(
+            NewProduct(
+                category = ProductCategory.FRESH,
+                name = "Volkorenbrood",
+                originalPriceCents = 1250,
+                bestBeforeAt = today,
+                quantity = 10,
+                barcode = "8712345678906",
+                allergens = setOf(Allergen.CEREALS_CONTAINING_GLUTEN),
+            ),
+            filledIn.toNewProduct(),
+        )
+    }
+
+    // The API refuses an empty barcode; a product without one has null.
+    @Test
+    fun hasNoBarcodeWhenTheFieldIsEmpty() {
+        assertNull(filledIn.copy(barcode = "").toNewProduct().barcode)
+    }
 }
 
 /**
