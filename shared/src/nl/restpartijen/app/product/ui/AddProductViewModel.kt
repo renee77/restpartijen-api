@@ -1,12 +1,18 @@
 package nl.restpartijen.app.product.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.ui.AMSTERDAM_TIME_ZONE
+import nl.restpartijen.app.product.data.ProductLookup
+import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
@@ -17,6 +23,9 @@ import shared.generated.resources.add_product_barcode_invalid
 import shared.generated.resources.add_product_category_required
 import shared.generated.resources.add_product_date_passed
 import shared.generated.resources.add_product_date_required
+import shared.generated.resources.add_product_lookup_barcode_invalid
+import shared.generated.resources.add_product_lookup_failed
+import shared.generated.resources.add_product_lookup_not_found
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_price_invalid
@@ -32,9 +41,13 @@ private val PRICE = Regex("[0-9]+([.,][0-9]{1,2})?")
  * because the barcode lookup fills in fields too (US-02). The set functions only keep what is filled in, also when it
  * is wrong: the supplier may still be typing.
  *
+ * @param productRepository looks up a barcode at the API
  * @param clock tells which day it is today, for the best-before date; a test gives a clock that stands still
  */
-class AddProductViewModel(private val clock: Clock = Clock.System) : ViewModel() {
+class AddProductViewModel(
+    private val productRepository: ProductRepository,
+    private val clock: Clock = Clock.System,
+) : ViewModel() {
     // Every change of the form lands here. Private, so only this ViewModel changes the state; the screen gets a
     // read-only view of it.
     private val _uiState = MutableStateFlow(AddProductUiState())
@@ -77,6 +90,73 @@ class AddProductViewModel(private val clock: Clock = Clock.System) : ViewModel()
         val oldErrors = _uiState.value.fieldErrors
         val newErrors = if (field == null) oldErrors else oldErrors - field
         _uiState.value = _uiState.value.copy(input = newInput, fieldErrors = newErrors)
+    }
+
+    /**
+     * Called by the button "Opzoeken" (US-02). Asks the API for the product with the typed barcode and fills in the
+     * name and the allergens it gives; the supplier can still change both. Without a name there is a message at the
+     * barcode, and the supplier fills in the rest. That message never stops "Plaatsen".
+     */
+    fun lookUp() {
+        val barcode = _uiState.value.input.barcode
+        // Checked first, because the barcode becomes part of the URL (FTD §10). Not checkBarcode: that allows an empty
+        // one, and then there is nothing to look up.
+        if (!isValidBarcode(barcode)) {
+            showBarcodeError(Res.string.add_product_lookup_barcode_invalid)
+            return
+        }
+
+        // Takes away the message of the last time too.
+        _uiState.value = _uiState.value.copy(
+            lookingUp = true,
+            fieldErrors = _uiState.value.fieldErrors - ProductField.BARCODE,
+        )
+        viewModelScope.launch {
+            when (val result = productRepository.lookup(barcode)) {
+                is ApiResult.Success -> {
+                    fillIn(result.data)
+                    checkLookup(result.data)?.let { showBarcodeError(it) }
+                }
+
+                is ApiResult.Failure -> showBarcodeError(toLookupError(result.error))
+            }
+            _uiState.value = _uiState.value.copy(lookingUp = false)
+        }
+    }
+
+    // Reads the input only now, after the answer, so what the supplier typed during the lookup is not lost.
+    private fun fillIn(lookup: ProductLookup) {
+        val input = _uiState.value.input
+        val newInput = input.copy(
+            // Null when the API knows no usable name; then the typed one stays.
+            name = lookup.name ?: input.name,
+            // Added, not replaced: an allergen never disappears without the supplier seeing it (decision Eva, 31 Dec).
+            allergens = input.allergens + lookup.allergens,
+        )
+        // Without a new name the message at the name is still right, so it stays.
+        val changedField = if (lookup.name == null) null else ProductField.NAME
+        changeField(changedField, newInput)
+    }
+
+    // The message for an answer without a name, or null when there is one. manualEntryRequired comes first: then the
+    // name is missing because Open Food Facts gave no answer, not because it does not know the product.
+    private fun checkLookup(lookup: ProductLookup): StringResource? = when {
+        lookup.manualEntryRequired -> Res.string.add_product_lookup_failed
+        lookup.name == null -> Res.string.add_product_lookup_not_found
+        else -> null
+    }
+
+    // 404 is a barcode that Open Food Facts does not know. For everything else, trying again later can help.
+    private fun toLookupError(error: ApiError): StringResource =
+        if ((error as? ApiError.Http)?.status == 404) {
+            Res.string.add_product_lookup_not_found
+        } else {
+            Res.string.add_product_lookup_failed
+        }
+
+    private fun showBarcodeError(message: StringResource) {
+        val newErrors = _uiState.value.fieldErrors + (ProductField.BARCODE to message)
+        _uiState.value = _uiState.value.copy(fieldErrors = newErrors)
     }
 
     /**

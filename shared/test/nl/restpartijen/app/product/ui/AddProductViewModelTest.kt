@@ -1,6 +1,20 @@
 package nl.restpartijen.app.product.ui
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.app.core.network.ApiError
+import nl.restpartijen.app.core.network.ApiResult
+import nl.restpartijen.app.product.data.NewProduct
+import nl.restpartijen.app.product.data.ProductLookup
+import nl.restpartijen.app.product.data.ProductRepository
+import nl.restpartijen.app.product.data.SupplierProduct
+import nl.restpartijen.app.product.data.SupplierProductDetail
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
@@ -9,18 +23,26 @@ import shared.generated.resources.add_product_barcode_invalid
 import shared.generated.resources.add_product_category_required
 import shared.generated.resources.add_product_date_passed
 import shared.generated.resources.add_product_date_required
+import shared.generated.resources.add_product_lookup_barcode_invalid
+import shared.generated.resources.add_product_lookup_failed
+import shared.generated.resources.add_product_lookup_not_found
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 // The ViewModel test of the form Partij toevoegen (US-01, #158).
+@OptIn(ExperimentalCoroutinesApi::class)
 class AddProductViewModelTest {
     // Half past midnight in Amsterdam on 29 December, while it is still the 28th in UTC: so a test also sees which time
     // zone decides what today is.
@@ -29,7 +51,19 @@ class AddProductViewModelTest {
     }
     private val today = LocalDate(2026, 12, 29)
 
-    private val viewModel = AddProductViewModel(clock)
+    private val repository = FakeLookupRepository()
+    private val viewModel = AddProductViewModel(repository, clock)
+
+    @BeforeTest
+    fun setMainDispatcher() {
+        // Unconfined: a launched coroutine runs straight away, so the state is final after each call.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @AfterTest
+    fun resetMainDispatcher() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun startsWithAnEmptyForm() {
@@ -312,4 +346,194 @@ class AddProductViewModelTest {
 
         assertEquals(emptyMap(), viewModel.uiState.value.fieldErrors)
     }
+
+    private fun found(name: String?, vararg allergens: Allergen) =
+        ApiResult.Success(ProductLookup(name, allergens.toSet(), manualEntryRequired = false))
+
+    // The name of the API wins: the supplier asked for it with the button (decision Eva, 31 Dec).
+    @Test
+    fun fillsInTheNameAndTheAllergensThatWereFound() {
+        repository.answer = found(name = "Pindakaas", Allergen.PEANUTS)
+        viewModel.setName("pinda")
+        viewModel.setBarcode("8712345678906")
+
+        viewModel.lookUp()
+
+        assertEquals(listOf("8712345678906"), repository.lookedUp)
+        assertEquals("Pindakaas", viewModel.uiState.value.input.name)
+        assertEquals(setOf(Allergen.PEANUTS), viewModel.uiState.value.input.allergens)
+    }
+
+    // An allergen never disappears without the supplier seeing it (decision Eva, 31 Dec).
+    @Test
+    fun keepsTheAllergensThatWereAlreadyChosen() {
+        repository.answer = found(name = "Pindakaas", Allergen.PEANUTS)
+        viewModel.setAllergen(Allergen.MILK, chosen = true)
+        viewModel.setBarcode("8712345678906")
+
+        viewModel.lookUp()
+
+        assertEquals(setOf(Allergen.MILK, Allergen.PEANUTS), viewModel.uiState.value.input.allergens)
+    }
+
+    @Test
+    fun keepsTheTypedNameWhenTheProductHasNone() {
+        repository.answer = found(name = null, Allergen.PEANUTS)
+        viewModel.setName("Pindakaas")
+        viewModel.setBarcode("8712345678906")
+
+        viewModel.lookUp()
+
+        assertEquals("Pindakaas", viewModel.uiState.value.input.name)
+        assertEquals(setOf(Allergen.PEANUTS), viewModel.uiState.value.input.allergens)
+    }
+
+    // The message was about the old name, as when the supplier types a new one.
+    @Test
+    fun removesTheMessageOfTheNameOnceItIsFound() {
+        viewModel.place()
+        assertNotNull(nameError())
+        repository.answer = found(name = "Pindakaas")
+        viewModel.setBarcode("8712345678906")
+
+        viewModel.lookUp()
+
+        assertNull(nameError())
+    }
+
+    // Nothing goes to the server: the barcode becomes part of the URL (FTD §10). Empty is wrong here too, unlike when
+    // placing: there is nothing to look up (decision Eva, 31 Dec).
+    @Test
+    fun doesNotLookUpABarcodeThatIsNotSevenToFourteenDigits() {
+        for (barcode in listOf("", "123456", "123456789012345", "12345ab")) {
+            viewModel.setBarcode(barcode)
+            viewModel.lookUp()
+
+            assertEquals(Res.string.add_product_lookup_barcode_invalid, barcodeError(), "barcode \"$barcode\"")
+        }
+        assertEquals(emptyList(), repository.lookedUp)
+    }
+
+    @Test
+    fun keepsTheMessagesOfOtherFieldsWhenTheBarcodeIsWrong() {
+        viewModel.place()
+        viewModel.lookUp()
+
+        assertNotNull(nameError())
+        assertNotNull(barcodeError())
+    }
+
+    private fun lookUpWith(answer: ApiResult<ProductLookup>) {
+        repository.answer = answer
+        viewModel.setBarcode("8712345678906")
+        viewModel.lookUp()
+    }
+
+    @Test
+    fun showsNoMessageWhenTheProductIsFound() {
+        lookUpWith(found(name = "Pindakaas"))
+
+        assertNull(barcodeError())
+    }
+
+    // The allergens are filled in all the same (see keepsTheTypedNameWhenTheProductHasNone).
+    @Test
+    fun saysThatNoNameWasFoundForAProductWithoutOne() {
+        lookUpWith(found(name = null, Allergen.PEANUTS))
+
+        assertEquals(Res.string.add_product_lookup_not_found, barcodeError())
+    }
+
+    @Test
+    fun saysThatNoNameWasFoundForAnUnknownBarcode() {
+        lookUpWith(ApiResult.Failure(ApiError.Http(404, "No product found for this barcode")))
+
+        assertEquals(Res.string.add_product_lookup_not_found, barcodeError())
+    }
+
+    // The API answers 200 here, so this is a Success for the app: Open Food Facts gave no answer, or a limit is
+    // reached.
+    @Test
+    fun saysThatTheLookupFailedWhenOpenFoodFactsGaveNoAnswer() {
+        lookUpWith(ApiResult.Success(ProductLookup(name = null, allergens = emptySet(), manualEntryRequired = true)))
+
+        assertEquals(Res.string.add_product_lookup_failed, barcodeError())
+    }
+
+    @Test
+    fun saysThatTheLookupFailedWithoutAConnectionOrWithAServerError() {
+        for (error in listOf(ApiError.Network, ApiError.Http(500, "Internal error"))) {
+            lookUpWith(ApiResult.Failure(error))
+
+            assertEquals(Res.string.add_product_lookup_failed, barcodeError(), "$error")
+        }
+    }
+
+    // The name is still empty, so its message is still right.
+    @Test
+    fun keepsTheMessageOfTheNameWhenNoNameIsFound() {
+        viewModel.place()
+
+        lookUpWith(found(name = null))
+
+        assertNotNull(nameError())
+    }
+
+    @Test
+    fun isLookingUpUntilTheAnswerIsThere() {
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+
+        lookUpWith(found(name = "Pindakaas"))
+        assertTrue(viewModel.uiState.value.lookingUp)
+
+        gate.complete(Unit)
+        assertFalse(viewModel.uiState.value.lookingUp)
+    }
+
+    @Test
+    fun isNoLongerLookingUpAfterAFailure() {
+        lookUpWith(ApiResult.Failure(ApiError.Network))
+
+        assertFalse(viewModel.uiState.value.lookingUp)
+    }
+
+    // Otherwise the message of the last time would stand next to the sign that the app is looking.
+    @Test
+    fun removesTheOldMessageWhenLookingUpAgain() {
+        lookUpWith(ApiResult.Failure(ApiError.Network))
+        repository.gate = CompletableDeferred()
+
+        viewModel.lookUp()
+
+        assertNull(barcodeError())
+    }
+}
+
+/**
+ * Gives [answer] to every lookup and remembers which barcodes were asked; with a [gate] the answer waits until the test
+ * completes it. The form uses nothing else of the repository yet.
+ */
+private class FakeLookupRepository : ProductRepository {
+    var answer: ApiResult<ProductLookup> =
+        ApiResult.Success(ProductLookup(name = null, allergens = emptySet(), manualEntryRequired = true))
+    var gate: CompletableDeferred<Unit>? = null
+    val lookedUp = mutableListOf<String>()
+
+    override suspend fun lookup(barcode: String): ApiResult<ProductLookup> {
+        lookedUp += barcode
+        gate?.await()
+        return answer
+    }
+
+    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> = error("Not used in this test")
+
+    override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
+        error("Not used in this test")
+
+    override suspend fun refreshSupplierProducts(supplierId: Long): ApiResult<Unit> = error("Not used in this test")
+
+    override suspend fun getProduct(productId: Long): ApiResult<SupplierProductDetail> = error("Not used in this test")
+
+    override suspend fun deleteProduct(productId: Long): ApiResult<Unit> = error("Not used in this test")
 }

@@ -104,6 +104,9 @@
     <string name="add_product_date_required">Choose a date.</string>
     <string name="add_product_date_passed">This date has already passed.</string>
     <string name="add_product_barcode_invalid">Enter 7 to 14 digits, or leave this field empty.</string>
+    <string name="add_product_lookup_barcode_invalid">Enter a barcode of 7 to 14 digits first.</string>
+    <string name="add_product_lookup_not_found">No product name found. Fill in the details yourself.</string>
+    <string name="add_product_lookup_failed">The lookup does not work right now. Try again later or fill in the details yourself.</string>
     <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
