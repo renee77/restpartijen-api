@@ -418,6 +418,213 @@ class ReservationsViewModelTest {
         assertEquals(listOf(5L, 6L), repository.cancelRequests)
     }
 
+    // --- A failed refresh ---
+    // The old list stays, so without refreshFailed nothing would tell the user that it may be out of date.
+
+    @Test
+    fun aFailedRefreshIsReportedAndKeepsTheList() = runTest {
+        val list = ReservationList.Loaded(listOf(cheese, bread))
+        showLoadedList()
+        assertFalse(state.refreshFailed)
+        repository.nextLoad { ApiResult.Failure(ApiError.Network) }
+
+        viewModel.onShown()
+
+        assertEquals(ReservationsUiState(list, refreshFailed = true), state)
+
+        // The screen has told the user.
+        viewModel.refreshFailureShown()
+
+        assertEquals(ReservationsUiState(list, refreshFailed = false), state)
+    }
+
+    @Test
+    fun everyFailedRefreshIsReported() = runTest {
+        showLoadedList()
+        repeat(2) { repository.nextLoad { ApiResult.Failure(ApiError.Network) } }
+        viewModel.load()
+        assertTrue(state.refreshFailed)
+        viewModel.refreshFailureShown()
+
+        viewModel.load()
+
+        assertTrue(state.refreshFailed)
+        assertLoaded(cheese, bread)
+    }
+
+    // The old failure says nothing about the new load. Not reported by the screen yet, so only the load can reset it.
+    @Test
+    fun aNewLoadForgetsTheOldFailureAtOnce() = runTest {
+        // Arrange
+        showLoadedList()
+        repository.nextLoad { ApiResult.Failure(ApiError.Network) }
+        viewModel.load()
+        assertTrue(state.refreshFailed)
+        val answer = CompletableDeferred<Unit>()
+        repository.nextLoad {
+            answer.await()
+            ApiResult.Success(listOf(bread))
+        }
+
+        // Act
+        viewModel.load()
+
+        // Assert
+        assertFalse(state.refreshFailed)
+
+        // Act
+        answer.complete(Unit)
+
+        // Assert
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(bread))), state)
+    }
+
+    // Without a list the error itself is on the screen, so a second message is not needed. Also not for "Opnieuw".
+    @Test
+    fun aFailureWithoutAListIsOnlyAnError() = runTest {
+        repeat(2) { repository.nextLoad { ApiResult.Failure(ApiError.Network) } }
+        watch()
+
+        viewModel.onShown()
+
+        assertListError(Res.string.error_network, canRetry = true)
+        assertFalse(state.refreshFailed)
+
+        viewModel.load()
+
+        assertListError(Res.string.error_network, canRetry = true)
+        assertFalse(state.refreshFailed)
+    }
+
+    @Test
+    fun aFailedRefreshAfterAConflictIsReportedToo() =
+        failRefreshAfterCancel(conflict(), Res.string.reservations_cancel_conflict)
+
+    @Test
+    fun aFailedRefreshAfterANotFoundIsReportedToo() = failRefreshAfterCancel(
+        ApiResult.Failure(ApiError.Http(404, "Reservation not found")),
+        Res.string.error_not_found,
+    )
+
+    // The cancel showed that the list is out of date, and now it stays that way: the user has to know both.
+    private fun failRefreshAfterCancel(cancelAnswer: ApiResult<Unit>, message: StringResource) = runTest {
+        showLoadedList()
+        repository.nextCancel { cancelAnswer }
+        repository.nextLoad { ApiResult.Failure(ApiError.Network) }
+
+        viewModel.cancel(5)
+
+        assertCancelError(message)
+        assertTrue(state.refreshFailed)
+        assertLoaded(cheese, bread)
+    }
+
+    // Only the refresh right after the cancel is silent (theReservationStaysAwayWhenTheRefreshAfterCancellingFails).
+    @Test
+    fun aLaterFailedRefreshAfterASuccessfulCancelIsReported() = runTest {
+        showLoadedList()
+        repeat(2) { repository.nextLoad { ApiResult.Failure(ApiError.Network) } }
+        viewModel.cancel(5)
+        assertFalse(state.refreshFailed)
+
+        viewModel.onShown()
+
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(bread)), refreshFailed = true), state)
+    }
+
+    // LoginRetry sends the refresh after the cancel once more. That is still the same refresh, so still silent.
+    @Test
+    fun theRefreshAfterASuccessfulCancelStaysSilentAfterA401() = runTest {
+        showLoadedList()
+        repository.nextLoad { unauthorized }
+        repository.nextLoad { ApiResult.Failure(ApiError.Network) }
+
+        viewModel.cancel(5)
+
+        assertEquals(3, repository.loads)
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(bread))), state)
+    }
+
+    // The newer list is already there, so the failure of the older load no longer matters.
+    @Test
+    fun anOutdatedLoadThatFailsIsNotReported() = runTest {
+        // Arrange
+        showLoadedList()
+        val answer = CompletableDeferred<Unit>()
+        repository.nextLoad {
+            answer.await()
+            ApiResult.Failure(ApiError.Network)
+        }
+        viewModel.onShown()
+        viewModel.load()
+
+        // Act
+        answer.complete(Unit)
+
+        // Assert
+        assertEquals(3, repository.loads)
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(cheese, bread))), state)
+    }
+
+    // The login opens and the refresh goes on after it, so nothing has failed yet.
+    @Test
+    fun anExpiredTokenIsNotAFailedRefresh() = runTest {
+        // Arrange
+        showLoadedList()
+        repository.nextLoad {
+            sessionStore.clear()
+            unauthorized
+        }
+
+        // Act
+        viewModel.onShown()
+
+        // Assert
+        assertTrue(viewModel.loginRequired.value)
+        assertFalse(state.refreshFailed)
+
+        // Act
+        viewModel.loginHandled()
+        sessionStore.save(session)
+
+        // Assert
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(cheese, bread))), state)
+    }
+
+    // The message is about a list that is no longer there, and could show up for the next user.
+    @Test
+    fun aLogoutForgetsAFailedRefresh() = runTest {
+        showLoadedList()
+        repository.nextLoad { ApiResult.Failure(ApiError.Network) }
+        viewModel.onShown()
+        assertTrue(state.refreshFailed)
+
+        sessionStore.clear()
+
+        assertFalse(state.refreshFailed)
+        assertListError(Res.string.error_login_required, canRetry = true)
+    }
+
+    @Test
+    fun aRefreshThatFailsAfterALogoutIsNotReported() = runTest {
+        // Arrange
+        showLoadedList()
+        val answer = CompletableDeferred<Unit>()
+        repository.nextLoad {
+            answer.await()
+            ApiResult.Failure(ApiError.Network)
+        }
+        viewModel.onShown()
+
+        // Act
+        sessionStore.clear()
+        answer.complete(Unit)
+
+        // Assert
+        assertFalse(state.refreshFailed)
+        assertListError(Res.string.error_login_required, canRetry = true)
+    }
+
     // --- 401 while loading (K-A3, #191) ---
 
     // Opening the tab without a login.

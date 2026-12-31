@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,9 +68,10 @@ import shared.generated.resources.reservations_status_lapsed
  * Needs a login (K-A3).
  *
  * @param onLoginRequired opens the login screen; the navigation decides where that is
+ * @param onRefreshFailed tells the user that the list may be out of date; the navigation has the snackbar for that
  */
 @Composable
-fun ReservationsScreen(onLoginRequired: () -> Unit) {
+fun ReservationsScreen(onLoginRequired: () -> Unit, onRefreshFailed: () -> Unit = {}) {
     val viewModel = koinViewModel<ReservationsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
@@ -81,6 +83,14 @@ fun ReservationsScreen(onLoginRequired: () -> Unit) {
         loginHandled = viewModel::loginHandled,
         onShown = viewModel::onShown,
     )
+
+    val currentOnRefreshFailed by rememberUpdatedState(onRefreshFailed)
+    LaunchedEffect(uiState.refreshFailed) {
+        if (uiState.refreshFailed) {
+            currentOnRefreshFailed()
+            viewModel.refreshFailureShown()
+        }
+    }
 
     ReservationsContent(
         uiState = uiState,

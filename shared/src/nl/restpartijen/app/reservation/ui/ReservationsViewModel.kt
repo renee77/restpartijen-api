@@ -72,7 +72,8 @@ class ReservationsViewModel(
 
     /**
      * Loads the reservations; also for "Opnieuw". A list that is on the screen stays until the new one is there, and
-     * also when this fails: a rotation without network must not lose it (FTD §5.8).
+     * also when this fails: a rotation without network must not lose it (FTD §5.8). The state then says that the refresh
+     * failed, because the list may be out of date.
      */
     fun load() {
         viewModelScope.launch { loadNow() }
@@ -93,21 +94,28 @@ class ReservationsViewModel(
     /** The user has read why the cancel failed. */
     fun dismissCancelError() = _uiState.update { it.copy(cancelError = null) }
 
+    /** Called by the screen once the user has been told that the refresh failed. */
+    fun refreshFailureShown() = _uiState.update { it.copy(refreshFailed = false) }
+
     /** Called by the screen once it has opened the login, so [loginRequired] is false again (§8.5). */
     fun loginHandled() = loginRetry.loginHandled()
 
     // A suspend function, so LoginRetry can run it as its action and see a second 401 inside it. So is cancelNow.
-    private suspend fun loadNow() {
+    // reportFailure is false when the list is right without this load, so that its failure is nothing to tell the user.
+    private suspend fun loadNow(reportFailure: Boolean = true) {
         newestLoad++
         val thisLoad = newestLoad
-        _uiState.update { if (it.list is ReservationList.Loaded) it else it.copy(list = ReservationList.Loading) }
+        _uiState.update {
+            val list = if (it.list is ReservationList.Loaded) it.list else ReservationList.Loading
+            it.copy(list = list, refreshFailed = false)
+        }
 
         val result = repository.getOwn()
 
         // Before the check on the newest load: an expired token ends the session, which makes this load an old one, but
         // the login still has to open. A cancel in progress keeps its place in LoginRetry, and loads the list itself.
         if (result.status == UNAUTHORIZED && _uiState.value.cancellingId == null) {
-            if (loginRetry.require { loadNow() }) return
+            if (loginRetry.require { loadNow(reportFailure) }) return
         }
         if (thisLoad != newestLoad) return
 
@@ -116,7 +124,7 @@ class ReservationsViewModel(
 
             is ApiResult.Failure -> _uiState.update {
                 if (it.list is ReservationList.Loaded) {
-                    it
+                    it.copy(refreshFailed = reportFailure)
                 } else {
                     it.copy(list = ReservationList.Error(result.error.toErrorMessage(), result.error.canRetry()))
                 }
@@ -145,9 +153,10 @@ class ReservationsViewModel(
         }
 
         // After a 409 or 404 the list is out of date (§11.2). After a success this also makes an older load, which may
-        // still hold the reservation, no longer the newest.
+        // still hold the reservation, no longer the newest. The list is right then, and a message about a failed refresh
+        // would look as if the cancel had failed.
         val listChanged = result is ApiResult.Success || result.status == CONFLICT || result.status == NOT_FOUND
-        if (listChanged) loadNow()
+        if (listChanged) loadNow(reportFailure = result !is ApiResult.Success)
     }
 
     private suspend fun followSession() {
@@ -161,9 +170,11 @@ class ReservationsViewModel(
             // From here on, a load of the old session no longer counts.
             newestLoad++
             if (session == null) {
-                _uiState.update { it.copy(list = LoginNeeded, cancelError = null) }
+                _uiState.update { it.copy(list = LoginNeeded, cancelError = null, refreshFailed = false) }
             } else {
-                _uiState.update { it.copy(list = ReservationList.Loading, cancelError = null) }
+                _uiState.update {
+                    it.copy(list = ReservationList.Loading, cancelError = null, refreshFailed = false)
+                }
                 load()
             }
         }
