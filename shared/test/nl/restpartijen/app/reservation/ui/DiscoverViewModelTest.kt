@@ -317,6 +317,95 @@ class DiscoverViewModelTest {
         assertEquals(SearchResults.Found(listOf(cheese, peas)), viewModel.uiState.value.results)
     }
 
+    // --- A failed refresh ---
+    // The old list stays, so without refreshFailed nothing would tell the user that it may be out of date.
+
+    @Test
+    fun aFailedRefreshIsReportedAndKeepsTheList() = runTest {
+        val list = SearchResults.Found(listOf(cheese, peas))
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        assertEquals(DiscoverUiState(results = list, refreshFailed = false), viewModel.uiState.value)
+        repository.error = ApiError.Network
+
+        viewModel.onShown()
+
+        assertEquals(DiscoverUiState(results = list, refreshFailed = true), viewModel.uiState.value)
+
+        // The screen has told the user.
+        viewModel.refreshFailureShown()
+
+        assertEquals(DiscoverUiState(results = list, refreshFailed = false), viewModel.uiState.value)
+    }
+
+    @Test
+    fun everyFailedRefreshIsReported() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        repository.error = ApiError.Network
+        viewModel.load()
+        assertEquals(true, viewModel.uiState.value.refreshFailed)
+        viewModel.refreshFailureShown()
+
+        viewModel.load()
+
+        assertEquals(true, viewModel.uiState.value.refreshFailed)
+        assertEquals(SearchResults.Found(listOf(cheese, peas)), viewModel.uiState.value.results)
+    }
+
+    // The old failure says nothing about the new search. Not reported by the screen yet, so only the load can reset it.
+    @Test
+    fun aNewLoadForgetsTheOldFailureAtOnce() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        repository.error = ApiError.Network
+        viewModel.load()
+        assertEquals(true, viewModel.uiState.value.refreshFailed)
+        repository.error = null
+        repository.hold(noFilter)
+
+        viewModel.load()
+
+        assertEquals(false, viewModel.uiState.value.refreshFailed)
+
+        repository.release(noFilter)
+
+        val list = SearchResults.Found(listOf(cheese, peas))
+        assertEquals(DiscoverUiState(results = list, refreshFailed = false), viewModel.uiState.value)
+    }
+
+    // Without a list the error itself is on the screen, so a second message is not needed. Also not for "Opnieuw".
+    @Test
+    fun aFailureWithoutAListIsOnlyAnError() = runTest {
+        repository.error = ApiError.Network
+        val viewModel = watchedViewModel()
+
+        viewModel.onShown()
+
+        assertError(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value.results)
+        assertEquals(false, viewModel.uiState.value.refreshFailed)
+
+        viewModel.load()
+
+        assertError(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value.results)
+        assertEquals(false, viewModel.uiState.value.refreshFailed)
+    }
+
+    // The old list does not fit the new filter, so this is not a refresh. An earlier failure must not stay either.
+    @Test
+    fun aNewFilterThatFailsIsOnlyAnError() = runTest {
+        val viewModel = watchedViewModel()
+        viewModel.onShown()
+        repository.error = ApiError.Network
+        viewModel.load()
+        assertEquals(true, viewModel.uiState.value.refreshFailed)
+
+        viewModel.changeFilter(frozen)
+
+        assertError(ErrorMessage(Res.string.error_network), canRetry = true, actual = viewModel.uiState.value.results)
+        assertEquals(false, viewModel.uiState.value.refreshFailed)
+    }
+
     // --- The position of the user ---
 
     // Only the screen knows the permission, so the ViewModel must not ask for the position by itself.
@@ -589,6 +678,6 @@ class DiscoverViewModelTest {
         repository.error = ApiError.Network
         viewModel.onShown()
 
-        assertEquals(expected, viewModel.uiState.value)
+        assertEquals(expected.copy(refreshFailed = true), viewModel.uiState.value)
     }
 }

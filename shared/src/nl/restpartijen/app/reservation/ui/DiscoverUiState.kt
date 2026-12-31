@@ -13,6 +13,8 @@ import nl.restpartijen.app.reservation.data.SearchFilter
  * and not in them, because the list and the position arrive independently.
  * @property showMap whether the map shows instead of the list
  * @property selectedSupplierId the supplier whose products show in the panel on the map, or null for no panel
+ * @property refreshFailed whether the last refresh failed while [results] stayed, so they may be out of date. The screen reports
+ * it once and then calls refreshFailureShown() on the ViewModel
  */
 data class DiscoverUiState(
     val filter: SearchFilter = SearchFilter(),
@@ -20,6 +22,7 @@ data class DiscoverUiState(
     val userLocation: Coordinates? = null,
     val showMap: Boolean = false,
     val selectedSupplierId: Long? = null,
+    val refreshFailed: Boolean = false,
 ) {
     /** The suppliers in the result, for the map; empty while there is no result. */
     val markers: List<SupplierMarker>
