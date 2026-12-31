@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toLocalDateTime
+import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.ui.AMSTERDAM_TIME_ZONE
@@ -65,7 +66,7 @@ internal fun ProductInput.toNewProduct(): NewProduct = NewProduct(
  * because the barcode lookup fills in fields too (US-02). The set functions only keep what is filled in, also when it
  * is wrong: the supplier may still be typing.
  *
- * @param productRepository looks up a barcode at the API
+ * @param productRepository looks up a barcode at the API and places the product
  * @param clock tells which day it is today, for the best-before date; a test gives a clock that stands still
  */
 class AddProductViewModel(
@@ -186,6 +187,9 @@ class AddProductViewModel(
     /**
      * Called by the button "Plaatsen". Checks the form and puts a message at each field that is wrong. The check waits
      * for the button, so no message comes up while the supplier is still typing (decision Eva, 29 Dec).
+     *
+     * With every field right it sends the product to the API. When that fails, the form keeps what is filled in, so the
+     * supplier can try again.
      */
     fun place() {
         // A new map each time, so a message of the previous check goes away once its field is right.
@@ -210,6 +214,24 @@ class AddProductViewModel(
         if (categoryError != null) errors[ProductField.CATEGORY] = categoryError
 
         _uiState.value = _uiState.value.copy(fieldErrors = errors)
+
+        if (errors.isNotEmpty()) return
+
+        _uiState.value = _uiState.value.copy(error = null, sending = true)
+
+        viewModelScope.launch {
+            val result = productRepository.addProduct(_uiState.value.input.toNewProduct())
+
+            when (result) {
+                is ApiResult.Success -> {
+                    _uiState.value = _uiState.value.copy(sending = false, placed = true)
+                }
+
+                is ApiResult.Failure -> {
+                    _uiState.value = _uiState.value.copy(sending = false, error = result.error.toErrorMessage())
+                }
+            }
+        }
     }
 
     // The message for the name, or null when it is right. The limits are the ones of the server (ProductRules in core).

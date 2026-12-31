@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.product.data.NewProduct
@@ -30,6 +31,7 @@ import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
+import shared.generated.resources.error_network
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,7 +53,7 @@ class AddProductViewModelTest {
     }
     private val today = LocalDate(2026, 12, 29)
 
-    private val repository = FakeLookupRepository()
+    private val repository = FakeAddProductRepository()
     private val viewModel = AddProductViewModel(repository, clock)
 
     @BeforeTest
@@ -558,17 +560,85 @@ class AddProductViewModelTest {
     fun hasNoBarcodeWhenTheFieldIsEmpty() {
         assertNull(filledIn.copy(barcode = "").toNewProduct().barcode)
     }
+
+    @Test
+    fun doesNotSendAFormWithAWrongField() {
+        viewModel.place()
+
+        assertEquals(emptyList(), repository.placed)
+    }
+
+    @Test
+    fun placesTheProductWhenEveryFieldIsRight() {
+        fillInTheForm()
+        viewModel.place()
+
+        assertEquals(listOf(filledIn.toNewProduct()), repository.placed)
+        assertTrue(viewModel.uiState.value.placed)
+    }
+
+    // The button is off meanwhile, so the product is not placed twice.
+    @Test
+    fun isSendingUntilTheAnswerIsThere() {
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+        fillInTheForm()
+
+        viewModel.place()
+        assertTrue(viewModel.uiState.value.sending)
+
+        gate.complete(Unit)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // The supplier can try again without typing everything again.
+    @Test
+    fun showsTheErrorAndKeepsTheFormWhenPlacingFails() {
+        repository.placeAnswer = ApiResult.Failure(ApiError.Network)
+        fillInTheForm()
+
+        viewModel.place()
+
+        assertEquals(ErrorMessage(Res.string.error_network), viewModel.uiState.value.error)
+        assertEquals(filledIn, viewModel.uiState.value.input)
+        assertFalse(viewModel.uiState.value.sending)
+        assertFalse(viewModel.uiState.value.placed)
+    }
+
+    @Test
+    fun removesTheOldErrorWhenPlacingAgain() {
+        repository.placeAnswer = ApiResult.Failure(ApiError.Network)
+        fillInTheForm()
+        viewModel.place()
+
+        repository.placeAnswer = ApiResult.Success(Unit)
+        viewModel.place()
+
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    private fun fillInTheForm() {
+        viewModel.setCategory(ProductCategory.FRESH)
+        viewModel.setName(filledIn.name)
+        viewModel.setOriginalPrice(filledIn.originalPrice)
+        viewModel.setBestBeforeAt(today)
+        viewModel.setQuantity(filledIn.quantity)
+        viewModel.setBarcode(filledIn.barcode)
+        for (allergen in filledIn.allergens) viewModel.setAllergen(allergen, chosen = true)
+    }
 }
 
 /**
- * Gives [answer] to every lookup and remembers which barcodes were asked; with a [gate] the answer waits until the test
- * completes it. The form uses nothing else of the repository yet.
+ * Gives [answer] to every lookup and [placeAnswer] to every product that is placed, and remembers what was asked. With
+ * a [gate] the answer waits until the test completes it. The form uses nothing else of the repository.
  */
-private class FakeLookupRepository : ProductRepository {
+private class FakeAddProductRepository : ProductRepository {
     var answer: ApiResult<ProductLookup> =
         ApiResult.Success(ProductLookup(name = null, allergens = emptySet(), manualEntryRequired = true))
     var gate: CompletableDeferred<Unit>? = null
     val lookedUp = mutableListOf<String>()
+    var placeAnswer: ApiResult<Unit> = ApiResult.Success(Unit)
+    val placed = mutableListOf<NewProduct>()
 
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> {
         lookedUp += barcode
@@ -576,7 +646,11 @@ private class FakeLookupRepository : ProductRepository {
         return answer
     }
 
-    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> = error("Not used in this test")
+    override suspend fun addProduct(product: NewProduct): ApiResult<Unit> {
+        placed += product
+        gate?.await()
+        return placeAnswer
+    }
 
     override fun getSupplierProductsStream(supplierId: Long): Flow<List<SupplierProduct>> =
         error("Not used in this test")
