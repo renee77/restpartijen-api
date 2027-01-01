@@ -143,6 +143,8 @@
     <!-- Form for a new batch (product, US-01, #158). A message stands at its own field; %1$d is the longest allowed length. -->
     <string name="add_product_title">Add a batch</string>
     <string name="add_product_name">Product name</string>
+    <string name="add_product_price">Price in euros</string>
+    <string name="add_product_quantity">Quantity</string>
     <string name="add_product_place">Add</string>
     <string name="add_product_name_required">Enter a product name.</string>
     <string name="add_product_name_too_long">At most %1$d characters.</string>

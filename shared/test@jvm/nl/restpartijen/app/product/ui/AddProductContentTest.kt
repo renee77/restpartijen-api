@@ -17,6 +17,10 @@ import shared.generated.resources.add_product_name
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_place
+import shared.generated.resources.add_product_price
+import shared.generated.resources.add_product_price_invalid
+import shared.generated.resources.add_product_quantity
+import shared.generated.resources.add_product_quantity_invalid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -81,16 +85,72 @@ class AddProductContentTest {
         onNodeWithText(getString(Res.string.add_product_place)).assertIsNotEnabled()
     }
 
+    @Test
+    fun typingThePricePassesItOn() = runComposeUiTest {
+        // Arrange
+        var price = ""
+        showContent(AddProductUiState(), onPriceChange = { price = it })
+
+        // Act
+        onNodeWithContentDescription(getString(Res.string.add_product_price)).performTextInput("12,50")
+        waitForIdle()
+
+        // Assert
+        assertEquals("12,50", price)
+    }
+
+    @Test
+    fun aWrongPriceShowsItsMessage() = runComposeUiTest {
+        // Arrange and act
+        val message = Res.string.add_product_price_invalid
+        showContent(AddProductUiState(fieldErrors = mapOf(ProductField.ORIGINAL_PRICE to message)))
+
+        // Assert
+        onNodeWithText(getString(message), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun typingTheQuantityPassesItOn() = runComposeUiTest {
+        // Arrange
+        var quantity = ""
+        showContent(AddProductUiState(), onQuantityChange = { quantity = it })
+
+        // Act
+        onNodeWithContentDescription(getString(Res.string.add_product_quantity)).performTextInput("10")
+        waitForIdle()
+
+        // Assert
+        assertEquals("10", quantity)
+    }
+
+    @Test
+    fun aWrongQuantityShowsItsMessage() = runComposeUiTest {
+        // Arrange and act
+        val message = Res.string.add_product_quantity_invalid
+        showContent(AddProductUiState(fieldErrors = mapOf(ProductField.QUANTITY to message)))
+
+        // Assert
+        onNodeWithText(getString(message), useUnmergedTree = true).assertExists()
+    }
+
     private fun stateWithNameError(message: StringResource) =
         AddProductUiState(fieldErrors = mapOf(ProductField.NAME to message))
 
     private fun ComposeUiTest.showContent(
         uiState: AddProductUiState,
         onNameChange: (String) -> Unit = {},
+        onPriceChange: (String) -> Unit = {},
+        onQuantityChange: (String) -> Unit = {},
         onPlace: () -> Unit = {},
     ) = setContent {
         RestpartijenTheme {
-            AddProductContent(uiState = uiState, onNameChange = onNameChange, onPlace = onPlace)
+            AddProductContent(
+                uiState = uiState,
+                onNameChange = onNameChange,
+                onPriceChange = onPriceChange,
+                onQuantityChange = onQuantityChange,
+                onPlace = onPlace,
+            )
         }
     }
 }

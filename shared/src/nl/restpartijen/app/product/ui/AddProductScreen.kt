@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.PrimaryButton
@@ -32,6 +34,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
 import shared.generated.resources.add_product_name
 import shared.generated.resources.add_product_place
+import shared.generated.resources.add_product_price
+import shared.generated.resources.add_product_quantity
 
 /**
  * The form Partij toevoegen (US-01, #158, FTD §5.1). The title and the way back are in the top bar (#206).
@@ -47,6 +51,8 @@ fun AddProductScreen() {
     AddProductContent(
         uiState = uiState,
         onNameChange = viewModel::setName,
+        onPriceChange = viewModel::setOriginalPrice,
+        onQuantityChange = viewModel::setQuantity,
         onPlace = viewModel::place,
     )
 }
@@ -56,16 +62,27 @@ fun AddProductScreen() {
  * field itself, see [FormTextField].
  *
  * @param onNameChange called with the whole product name after each change
+ * @param onPriceChange called with the whole price as typed after each change
+ * @param onQuantityChange called with the whole number of units as typed after each change
  * @param onPlace checks the form and sends it to the API
  */
 @Composable
-fun AddProductContent(uiState: AddProductUiState, onNameChange: (String) -> Unit, onPlace: () -> Unit) {
+fun AddProductContent(
+    uiState: AddProductUiState,
+    onNameChange: (String) -> Unit,
+    onPriceChange: (String) -> Unit,
+    onQuantityChange: (String) -> Unit,
+    onPlace: () -> Unit,
+) {
     // A change while the product is being sent would not be saved.
     val enabled = !uiState.sending
 
     Scaffold { innerPadding ->
         Column(
-            modifier = Modifier.padding(innerPadding).verticalScroll(rememberScrollState()).padding(Spacing.medium),
+            modifier = Modifier
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             FormTextField(
@@ -75,6 +92,24 @@ fun AddProductContent(uiState: AddProductUiState, onNameChange: (String) -> Unit
                 enabled = enabled,
                 // The number is for the message about a name that is too long; the other message has no place for it.
                 errorText = uiState.fieldErrors[ProductField.NAME]?.let { stringResource(it, MAX_TEXT_LENGTH) },
+            )
+
+            FormTextField(
+                label = stringResource(Res.string.add_product_price),
+                initialText = uiState.input.originalPrice,
+                onTextChange = onPriceChange,
+                keyboardType = KeyboardType.Decimal,
+                enabled = enabled,
+                errorText = uiState.fieldErrors[ProductField.ORIGINAL_PRICE]?.let { stringResource(it) },
+            )
+
+            FormTextField(
+                label = stringResource(Res.string.add_product_quantity),
+                initialText = uiState.input.quantity,
+                onTextChange = onQuantityChange,
+                keyboardType = KeyboardType.Number,
+                enabled = enabled,
+                errorText = uiState.fieldErrors[ProductField.QUANTITY]?.let { stringResource(it) },
             )
 
             // Stays on when something is not right, because a grey button does not say why it is grey.
@@ -97,6 +132,8 @@ fun AddProductContent(uiState: AddProductUiState, onNameChange: (String) -> Unit
  * @param initialText the text at the start; a later change of it does not change the field
  * @param onTextChange called with the whole text after each change, and once at the start
  * @param errorText the message below the field, or null when it is right
+ * @param keyboardType the keyboard to ask for; only a help, because pasted text or another keyboard can still give
+ *   anything, so the ViewModel checks the text
  */
 @Composable
 private fun FormTextField(
@@ -105,6 +142,7 @@ private fun FormTextField(
     onTextChange: (String) -> Unit,
     enabled: Boolean,
     errorText: String?,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     val state = rememberTextFieldState(initialText)
     // The effect keeps the lambda it started with; rememberUpdatedState gives it the newest onTextChange.
@@ -121,13 +159,16 @@ private fun FormTextField(
 
         OutlinedTextField(
             state = state,
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = label
-                if (errorText != null) error(errorText)
-            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = label
+                    if (errorText != null) error(errorText)
+                },
             enabled = enabled,
             isError = errorText != null,
             supportingText = errorText?.let { { Text(text = it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             lineLimits = TextFieldLineLimits.SingleLine,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = container,

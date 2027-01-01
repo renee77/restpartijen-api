@@ -143,6 +143,8 @@
     <!-- Formulier voor een nieuwe partij (product, US-01, #158). Een melding staat bij het eigen veld; %1$d is de grootste lengte. -->
     <string name="add_product_title">Partij toevoegen</string>
     <string name="add_product_name">Productnaam</string>
+    <string name="add_product_price">Prijs in euro's</string>
+    <string name="add_product_quantity">Aantal</string>
     <string name="add_product_place">Plaatsen</string>
     <string name="add_product_name_required">Vul een productnaam in.</string>
     <string name="add_product_name_too_long">Maximaal %1$d tekens.</string>
