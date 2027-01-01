@@ -5,6 +5,7 @@ import nl.restpartijen.app.product.data.KtorOpeningHoursRepository
 import nl.restpartijen.app.product.data.KtorProductRepository
 import nl.restpartijen.app.product.data.OpeningHoursRepository
 import nl.restpartijen.app.product.data.ProductRepository
+import nl.restpartijen.app.product.ui.AddProductViewModel
 import nl.restpartijen.app.product.ui.OpeningHoursViewModel
 import nl.restpartijen.app.product.ui.SupplierOfferViewModel
 import nl.restpartijen.app.product.ui.SupplierProductDetailViewModel
@@ -18,4 +19,5 @@ val productModule = module {
     viewModel { SupplierOfferViewModel(get(), get()) }
     viewModel { (productId: Long) -> SupplierProductDetailViewModel(get(), get(), productId) }
     viewModel { OpeningHoursViewModel(get(), get()) }
+    viewModel { AddProductViewModel(get(), get()) }
 }
