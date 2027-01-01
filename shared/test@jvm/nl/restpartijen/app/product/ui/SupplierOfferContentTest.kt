@@ -13,6 +13,7 @@ import nl.restpartijen.app.core.ui.formatPrice
 import nl.restpartijen.core.ProductStatus
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
+import shared.generated.resources.add_product_title
 import shared.generated.resources.common_retry
 import shared.generated.resources.error_forbidden
 import shared.generated.resources.error_login_required
@@ -214,17 +215,51 @@ class SupplierOfferContentTest {
         assertEquals(1, opened)
     }
 
+    @Test
+    fun tappingAddProductAboveTheOfferOpensTheForm() = runComposeUiTest {
+        // Arrange
+        var opened = 0
+        val offer = SupplierOfferUiState.ShowOffer(listOf(supplierProduct()))
+        showContent(offer, onAddProductClick = { opened++ })
+        val button = onNodeWithText(getString(Res.string.add_product_title))
+
+        // Act
+        button.performClick()
+
+        // Assert: above the first card, so the supplier does not have to scroll past the whole offer.
+        assertEquals(1, opened)
+        val buttonBottom = button.getUnclippedBoundsInRoot().bottom
+        val cardTop = onNodeWithText(supplierProduct().name).getUnclippedBoundsInRoot().top
+        assertTrue(buttonBottom <= cardTop, "the button ends at $buttonBottom, the first card starts at $cardTop")
+    }
+
+    // A new supplier has no batches yet, so this is where the first one starts.
+    @Test
+    fun anEmptyOfferAlsoOpensTheForm() = runComposeUiTest {
+        // Arrange
+        var opened = 0
+        showContent(SupplierOfferUiState.ShowOffer(emptyList()), onAddProductClick = { opened++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.add_product_title)).performClick()
+
+        // Assert
+        assertEquals(1, opened)
+    }
+
     private fun ComposeUiTest.showContent(
         uiState: SupplierOfferUiState,
         onRetry: () -> Unit = {},
         onProductClick: (Long) -> Unit = {},
         onOpeningHoursClick: () -> Unit = {},
+        onAddProductClick: () -> Unit = {},
     ) = setContent {
         SupplierOfferContent(
             uiState = uiState,
             onRetry = onRetry,
             onProductClick = onProductClick,
             onOpeningHoursClick = onOpeningHoursClick,
+            onAddProductClick = onAddProductClick,
         )
     }
 }

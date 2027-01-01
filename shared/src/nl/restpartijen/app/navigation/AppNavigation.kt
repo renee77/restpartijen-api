@@ -32,6 +32,7 @@ import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nl.restpartijen.app.TemporaryReservationsScreen
+import nl.restpartijen.app.core.route.AddProductRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
@@ -183,6 +184,7 @@ fun AppNavigation(
                 onLoginRequired = { navigator.navigate(LoginRoute) },
                 onProductClick = { navigator.navigate(SupplierProductDetailRoute(it)) },
                 onOpeningHoursClick = { navigator.navigate(OpeningHoursRoute) },
+                onAddProductClick = { navigator.navigate(AddProductRoute) },
             )
         }
 
