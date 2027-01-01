@@ -142,6 +142,8 @@
     <string name="opening_hours_closes_at">%1$s open until</string>
     <!-- Form for a new batch (product, US-01, #158). A message stands at its own field; %1$d is the longest allowed length. -->
     <string name="add_product_title">Add a batch</string>
+    <string name="add_product_name">Product name</string>
+    <string name="add_product_place">Add</string>
     <string name="add_product_name_required">Enter a product name.</string>
     <string name="add_product_name_too_long">At most %1$d characters.</string>
     <string name="add_product_quantity_invalid">Enter a whole number, at least 1.</string>

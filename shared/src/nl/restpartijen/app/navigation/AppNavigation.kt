@@ -47,6 +47,7 @@ import nl.restpartijen.app.core.theme.ThemeMode
 import nl.restpartijen.app.core.theme.onSelectedTab
 import nl.restpartijen.app.core.theme.selectedTab
 import nl.restpartijen.app.pricing.ui.ProductDetailScreen
+import nl.restpartijen.app.product.ui.AddProductScreen
 import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
@@ -197,6 +198,10 @@ fun AppNavigation(
                 },
                 onLoginRequired = { navigator.navigate(LoginRoute) },
             )
+        }
+
+        entry<AddProductRoute> {
+            AddProductScreen()
         }
 
         entry<SupplierProductDetailRoute> { route ->

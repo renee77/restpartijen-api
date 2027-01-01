@@ -170,6 +170,16 @@ class AddProductViewModelTest {
         assertNull(nameError())
     }
 
+    // The text field sends its text again when the screen is rebuilt, such as after a rotation.
+    @Test
+    fun keepsTheMessageWhenTheFieldSendsTheSameNameAgain() {
+        viewModel.place()
+
+        viewModel.setName("")
+
+        assertEquals(Res.string.add_product_name_required, nameError())
+    }
+
     @Test
     fun keepsTheMessageOfTheNameWhenAnotherFieldChanges() {
         viewModel.place()

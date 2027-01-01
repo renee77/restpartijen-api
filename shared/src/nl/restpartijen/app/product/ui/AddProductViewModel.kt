@@ -119,6 +119,10 @@ class AddProductViewModel(
     // Keeps [newInput] and takes away the message of [field], because that was about the old input. The messages of the
     // other fields stay. [field] is null for the allergens, which cannot be wrong and so have no message.
     private fun changeField(field: ProductField?, newInput: ProductInput) {
+        // A text field sends its text again when the screen is rebuilt, such as after a rotation. Nothing has changed
+        // then, so the message has to stay.
+        if (newInput == _uiState.value.input) return
+
         val oldErrors = _uiState.value.fieldErrors
         val newErrors = if (field == null) oldErrors else oldErrors - field
         _uiState.value = _uiState.value.copy(input = newInput, fieldErrors = newErrors)
