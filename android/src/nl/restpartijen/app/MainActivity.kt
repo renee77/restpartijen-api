@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import nl.restpartijen.app.core.permission.LocalNetworkPermissionGate
+import nl.restpartijen.app.reservation.ui.rememberLocationPermission
 import nl.restpartijen.app.security.data.CurrentActivity
 import org.koin.android.ext.android.inject
 
@@ -36,6 +37,7 @@ class MainActivity : FragmentActivity() {
             App(
                 permissionGate = { content -> LocalNetworkPermissionGate(content) },
                 onDarkThemeChange = ::adaptSystemBars,
+                locationPermission = { rememberLocationPermission() },
             )
         }
     }

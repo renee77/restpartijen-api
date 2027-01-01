@@ -77,6 +77,51 @@
     <string name="product_detail_reserved">Reserved</string>
     <string name="product_detail_reserved_price">Your price: %1$s</string>
     <string name="product_detail_pickup_before">Collect before %1$s</string>
+    <!-- The names of the product categories (core/ui), for every screen that shows one. -->
+    <string name="category_fresh">Fresh</string>
+    <string name="category_frozen">Frozen</string>
+    <string name="category_ambient">Shelf-stable</string>
+    <!-- Discover screen (reservation, US-04): the filters and the list. -->
+    <string name="discover_category_all">All</string>
+    <!-- The menu of a filter that is off, and "any", the choice in the menu that turns it off. -->
+    <string name="discover_max_price">Max. price</string>
+    <string name="discover_min_shelf_life">Min. shelf life</string>
+    <string name="discover_filter_any">Any</string>
+    <!-- %1$s is the chosen price from formatPrice. -->
+    <string name="discover_max_price_value">Up to %1$s</string>
+    <plurals name="discover_min_days">
+        <item quantity="one">At least %1$d day</item>
+        <item quantity="other">At least %1$d days</item>
+    </plurals>
+    <!-- On a card: how long the product still keeps, in hours below two days and in days from there. -->
+    <plurals name="discover_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <plurals name="discover_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="discover_discount">-%1$d%</string>
+    <!-- Only read out by a screen reader, which cannot see that the old price is crossed out. -->
+    <string name="discover_original_price">Was %1$s</string>
+    <!-- The API gave an empty list: nothing matches the filters, or there is no offer at all. -->
+    <string name="discover_empty">No products found.</string>
+    <!-- On a card: how far away the supplier is. %1$s is the distance from formatDistance, such as 2.3 km. -->
+    <string name="discover_distance">%1$s away</string>
+    <string name="discover_distance_below_1_km">Less than 1 km away</string>
+    <!-- The card that asks for the location. The text about the settings only when Android no longer asks. -->
+    <string name="discover_location_why">With your location the app shows how far away each supplier is, and where you are on the map. Your location stays on your phone.</string>
+    <string name="discover_show_distance">Show distance</string>
+    <string name="discover_location_where">You can turn the location on yourself in the settings of your phone, under Apps &gt; Restpartijen &gt; Permissions.</string>
+    <!-- The buttons that switch between the list and the map. -->
+    <string name="discover_show_map">Map</string>
+    <string name="discover_show_list">List</string>
+    <!-- For the screen reader: the dot on the map. -->
+    <string name="discover_your_location">Your location</string>
+    <string name="discover_map_unavailable">The map could not be loaded. The list still works.</string>
+    <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
+    <string name="discover_refresh_failed">The offer could not be updated and may be out of date.</string>
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">The closing time must be after the opening time.</string>
     <string name="opening_hours_no_open_day">Open at least one day.</string>

@@ -31,7 +31,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.TemporaryDiscoverScreen
 import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -50,6 +49,8 @@ import nl.restpartijen.app.pricing.ui.ProductDetailScreen
 import nl.restpartijen.app.product.ui.OpeningHoursScreen
 import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
+import nl.restpartijen.app.reservation.ui.DiscoverScreen
+import nl.restpartijen.app.reservation.ui.LocationPermission
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
@@ -62,6 +63,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
 import shared.generated.resources.common_error
+import shared.generated.resources.discover_refresh_failed
 import shared.generated.resources.opening_hours_saved
 
 /**
@@ -70,9 +72,14 @@ import shared.generated.resources.opening_hours_saved
  *
  * @param themeMode the current theme choice, for the menu in the top app bar (US-15)
  * @param onThemeModeChange called when the user chooses another theme
+ * @param locationPermission the location permission of the platform, for Discover (US-04)
  */
 @Composable
-fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+fun AppNavigation(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    locationPermission: @Composable () -> LocationPermission,
+) {
     // One back stack per tab, each starting at the root of that tab. Saved, so they survive rotation.
     val backStacks = TopLevelTab.entries.associateWith { rememberNavBackStack(appSavedStateConfiguration, it.root) }
     // An enum is saveable, so the selected tab survives rotation too.
@@ -129,7 +136,19 @@ fun AppNavigation(themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) 
 
     val entryProvider = entryProvider<NavKey> {
         entry<DiscoverRoute> {
-            TemporaryDiscoverScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+            DiscoverScreen(
+                onProductClick = { productId -> navigator.navigate(ProductDetailRoute(productId)) },
+                locationPermission = locationPermission(),
+                onRefreshFailed = {
+                    snackbarScope.launch {
+                        val message = getString(Res.string.discover_refresh_failed)
+                        // Snackbars wait for each other: without this, going back and forth offline would pile them up.
+                        if (snackbarHostState.currentSnackbarData?.visuals?.message != message) {
+                            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(message))
+                        }
+                    }
+                },
+            )
         }
 
         // Both ways off the login screen remove it, so the user is back on the screen that asked for it (K-A3). After

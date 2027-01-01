@@ -10,6 +10,7 @@ import nl.restpartijen.app.core.theme.RestpartijenTheme
 import nl.restpartijen.app.core.theme.ThemeViewModel
 import nl.restpartijen.app.core.theme.isDark
 import nl.restpartijen.app.navigation.AppNavigation
+import nl.restpartijen.app.reservation.ui.LocationPermission
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -18,11 +19,14 @@ import org.koin.compose.viewmodel.koinViewModel
  * @param onDarkThemeChange called at the start and after every change with whether the app is dark, so a platform can
  * adapt what Compose does not draw, such as the icons in the status bar (US-15).
  * Always call it once the theme is known: Android shows its start screen until then (see MainActivity).
+ * @param locationPermission whether Discover may use the location, and how to ask for it (US-04). By
+ * default there is no permission, so Discover shows no distances.
  */
 @Composable
 fun App(
     permissionGate: @Composable (content: @Composable () -> Unit) -> Unit = { content -> content() },
     onDarkThemeChange: (Boolean) -> Unit = {},
+    locationPermission: @Composable () -> LocationPermission = { LocationPermission(isGranted = false) },
 ) {
     val themeViewModel = koinViewModel<ThemeViewModel>()
     val savedThemeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
@@ -34,6 +38,12 @@ fun App(
     LaunchedEffect(darkTheme) { currentOnDarkThemeChange(darkTheme) }
 
     RestpartijenTheme(darkTheme = darkTheme) {
-        permissionGate { AppNavigation(themeMode = themeMode, onThemeModeChange = themeViewModel::choose) }
+        permissionGate {
+            AppNavigation(
+                themeMode = themeMode,
+                onThemeModeChange = themeViewModel::choose,
+                locationPermission = locationPermission,
+            )
+        }
     }
 }
