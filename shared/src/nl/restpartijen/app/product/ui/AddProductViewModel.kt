@@ -20,52 +20,16 @@ import nl.restpartijen.app.product.data.ProductLookup
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.ProductCategory
-import nl.restpartijen.core.eurosToCents
-import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import nl.restpartijen.core.product.isValidBarcode
 import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
-import shared.generated.resources.add_product_barcode_invalid
-import shared.generated.resources.add_product_category_required
-import shared.generated.resources.add_product_date_passed
-import shared.generated.resources.add_product_date_required
 import shared.generated.resources.add_product_date_too_far
 import shared.generated.resources.add_product_lookup_barcode_invalid
 import shared.generated.resources.add_product_lookup_failed
 import shared.generated.resources.add_product_lookup_not_found
-import shared.generated.resources.add_product_name_required
-import shared.generated.resources.add_product_name_too_long
 import shared.generated.resources.add_product_not_open
-import shared.generated.resources.add_product_price_invalid
-import shared.generated.resources.add_product_quantity_invalid
 import shared.generated.resources.error_login_required
 import kotlin.time.Clock
-
-// Whole euros, with at most two decimals after a comma or a dot. "1.250" is refused, because it can mean 1250 euros or
-// 1.25 (decision Eva, 29 Dec).
-private val PRICE = Regex("[0-9]+([.,][0-9]{1,2})?")
-
-/** Turns the price as typed into whole cents, for NewProduct (FTD §11.1). Only for a price that [PRICE] allows. */
-internal fun priceToCents(price: String): Long {
-    return eurosToCents(price.replace(',', '.').toDouble())
-}
-
-/**
- * Turns the form into the product to place, once every field is right. An empty barcode becomes null, because the API
- * refuses "".
- *
- * @throws IllegalStateException when the product kind or the date is missing; place() checks both first, so that is a
- *   programming error
- */
-internal fun ProductInput.toNewProduct(): NewProduct = NewProduct(
-    category = checkNotNull(category),
-    name = name,
-    originalPriceCents = priceToCents(originalPrice),
-    barcode = barcode.ifEmpty { null },
-    allergens = allergens,
-    bestBeforeAt = checkNotNull(bestBeforeAt),
-    quantity = quantity.toInt(),
-)
 
 /**
  * Holds the state of the form Partij toevoegen (US-01, #158, FTD §5.1). The input is kept here and not in the screen,
@@ -171,8 +135,8 @@ class AddProductViewModel(
         if (_uiState.value.sending || _uiState.value.lookingUp) return
 
         val barcode = _uiState.value.input.barcode
-        // Checked first, because the barcode becomes part of the URL (FTD §10). Not checkBarcode: that allows an empty
-        // one, and then there is nothing to look up.
+        // Checked first, because the barcode becomes part of the URL (FTD §10). Not checkProductInput: that allows an
+        // empty one, and then there is nothing to look up.
         if (!isValidBarcode(barcode)) {
             showBarcodeError(Res.string.add_product_lookup_barcode_invalid)
             return
@@ -253,27 +217,10 @@ class AddProductViewModel(
         // A second tap can come before the screen has switched the button off. Also waits for a lookup, see lookUp().
         if (_uiState.value.sending || _uiState.value.lookingUp) return
 
-        // A new map each time, so a message of the previous check goes away once its field is right.
-        val errors = mutableMapOf<ProductField, StringResource>()
-
-        val nameError = checkName(_uiState.value.input.name)
-        if (nameError != null) errors[ProductField.NAME] = nameError
-
-        val quantityError = checkQuantity(_uiState.value.input.quantity)
-        if (quantityError != null) errors[ProductField.QUANTITY] = quantityError
-
-        val priceError = checkPrice(_uiState.value.input.originalPrice)
-        if (priceError != null) errors[ProductField.ORIGINAL_PRICE] = priceError
-
-        val dateError = checkBestBeforeAt(_uiState.value.input.bestBeforeAt)
-        if (dateError != null) errors[ProductField.BEST_BEFORE_AT] = dateError
-
-        val barcodeError = checkBarcode(_uiState.value.input.barcode)
-        if (barcodeError != null) errors[ProductField.BARCODE] = barcodeError
-
-        val categoryError = checkCategory(_uiState.value.input.category)
-        if (categoryError != null) errors[ProductField.CATEGORY] = categoryError
-
+        // The date in Amsterdam, as on the server, also on a phone set to another time zone.
+        val today = clock.now().toLocalDateTime(AMSTERDAM_TIME_ZONE).date
+        // Replaces all messages, so one of the previous check goes away once its field is right.
+        val errors = checkProductInput(_uiState.value.input, today)
         _uiState.value = _uiState.value.copy(fieldErrors = errors)
 
         if (errors.isNotEmpty()) return
@@ -341,40 +288,4 @@ class AddProductViewModel(
             else -> message
         }
     }
-
-    // The message for the name, or null when it is right. The limits are the ones of the server (ProductRules in core).
-    private fun checkName(name: String): StringResource? = when {
-        name.isBlank() -> Res.string.add_product_name_required
-        name.length > MAX_TEXT_LENGTH -> Res.string.add_product_name_too_long
-        else -> null
-    }
-
-    // The message for the number of units, or null when it is right. The server refuses less than 1 too (422).
-    private fun checkQuantity(quantity: String): StringResource? {
-        val number = quantity.toIntOrNull()
-        return if (number == null || number < 1) Res.string.add_product_quantity_invalid else null
-    }
-
-    // The message for the price, or null when it is right.
-    private fun checkPrice(price: String): StringResource? =
-        if (PRICE.matches(price)) null else Res.string.add_product_price_invalid
-
-    // The message for the date, or null when it is right. Today is right: a product is good for the whole day on its
-    // label. Today is the date in Amsterdam, as on the server, also on a phone set to another time zone.
-    private fun checkBestBeforeAt(bestBeforeAt: LocalDate?): StringResource? {
-        val today = clock.now().toLocalDateTime(AMSTERDAM_TIME_ZONE).date
-        return when {
-            bestBeforeAt == null -> Res.string.add_product_date_required
-            bestBeforeAt < today -> Res.string.add_product_date_passed
-            else -> null
-        }
-    }
-
-    // The message for the barcode, or null when it is right. Empty is right: not every product has a barcode.
-    private fun checkBarcode(barcode: String): StringResource? =
-        if (barcode.isEmpty() || isValidBarcode(barcode)) null else Res.string.add_product_barcode_invalid
-
-    // The message for the product kind, or null when one is chosen.
-    private fun checkCategory(category: ProductCategory?): StringResource? =
-        if (category == null) Res.string.add_product_category_required else null
 }
