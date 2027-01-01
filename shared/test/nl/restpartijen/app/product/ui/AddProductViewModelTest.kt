@@ -684,6 +684,64 @@ class AddProductViewModelTest {
         assertFalse(viewModel.uiState.value.sending)
     }
 
+    @Test
+    fun asksForTheLoginAndLooksUpTheBarcodeAfterIt() = runTest {
+        logInAsSupplier()
+        repository.expireTheTokenOnLookup()
+        viewModel.setBarcode("8712345678906")
+
+        viewModel.lookUp()
+        assertTrue(viewModel.loginRequired.value)
+
+        viewModel.loginHandled()
+        repository.lookUpNormally(found(name = "Pindakaas"))
+        logInAsSupplier()
+
+        assertEquals("Pindakaas", viewModel.uiState.value.input.name)
+        assertFalse(viewModel.uiState.value.lookingUp)
+    }
+
+    // The message is at the barcode, because that is what the supplier was doing.
+    @Test
+    fun saysAtTheBarcodeThatALoginIsNeededWhenComingBackWithoutOne() = runTest {
+        logInAsSupplier()
+        repository.expireTheTokenOnLookup()
+        viewModel.setBarcode("8712345678906")
+        viewModel.lookUp()
+        viewModel.loginHandled()
+
+        viewModel.onShown()
+
+        assertEquals(Res.string.error_login_required, barcodeError())
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.lookingUp)
+    }
+
+    // LoginRetry remembers one action, so the form does one thing at a time.
+    @Test
+    fun doesNotPlaceOrLookUpAgainWhileLookingUp() {
+        repository.gate = CompletableDeferred()
+        fillInTheForm()
+
+        viewModel.lookUp()
+        viewModel.lookUp()
+        viewModel.place()
+
+        assertEquals(1, repository.lookedUp.size)
+        assertEquals(emptyList(), repository.placed)
+    }
+
+    @Test
+    fun doesNotLookUpWhilePlacing() {
+        repository.gate = CompletableDeferred()
+        fillInTheForm()
+
+        viewModel.place()
+        viewModel.lookUp()
+
+        assertEquals(emptyList(), repository.lookedUp)
+    }
+
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))
 
     // The plugin clears the session before the 401 reaches the ViewModel (A-30).
@@ -695,6 +753,16 @@ class AddProductViewModelTest {
     private fun FakeAddProductRepository.placeNormally() {
         placeAnswer = ApiResult.Success(Unit)
         beforePlaceAnswer = {}
+    }
+
+    private fun FakeAddProductRepository.expireTheTokenOnLookup() {
+        answer = ApiResult.Failure(ApiError.Http(401, "Token expired"))
+        beforeLookupAnswer = { sessionStore.clear() }
+    }
+
+    private fun FakeAddProductRepository.lookUpNormally(lookup: ApiResult<ProductLookup>) {
+        answer = lookup
+        beforeLookupAnswer = {}
     }
 
     private fun fillInTheForm() {
@@ -720,12 +788,14 @@ private class FakeAddProductRepository : ProductRepository {
     var placeAnswer: ApiResult<Unit> = ApiResult.Success(Unit)
     val placed = mutableListOf<NewProduct>()
 
-    // Runs just before the answer to a product, such as clearing the session the way the plugin does on a 401 (A-30).
+    // Run just before the answer, such as clearing the session the way the plugin does on a 401 (A-30).
+    var beforeLookupAnswer: suspend () -> Unit = {}
     var beforePlaceAnswer: suspend () -> Unit = {}
 
     override suspend fun lookup(barcode: String): ApiResult<ProductLookup> {
         lookedUp += barcode
         gate?.await()
+        beforeLookupAnswer()
         return answer
     }
 

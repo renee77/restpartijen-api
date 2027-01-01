@@ -86,8 +86,8 @@ class AddProductViewModel(
     /** The state of the form. Starts as the empty form, because there is nothing to fetch. */
     val uiState: StateFlow<AddProductUiState> = _uiState.asStateFlow()
 
-    // Remembers the product to place after a 401, until the supplier has logged in (K-A3, FTD §8.5). Above
-    // loginRequired, because properties are created from top to bottom and loginRequired reads it.
+    // Remembers the lookup or the product to place after a 401, until the supplier has logged in (K-A3, FTD §8.5).
+    // Above loginRequired, because properties are created from top to bottom and loginRequired reads it.
     private val loginRetry = LoginRetry(sessionStore, viewModelScope)
 
     /**
@@ -103,14 +103,20 @@ class AddProductViewModel(
 
     /**
      * Called by the screen each time it is shown (step 4 of K-A3, FTD §8.5). Back from the login without logging in,
-     * the product is not placed and a message says that a login is needed. The form keeps what is filled in, so the
-     * supplier can tap "Plaatsen" again.
+     * the waiting lookup or product is dropped and a message says that a login is needed: at the barcode for a lookup,
+     * and for the whole form after "Plaatsen". The form keeps what is filled in, so the supplier can try again.
      */
     fun onShown() {
         viewModelScope.launch {
             if (loginRetry.onShown()) {
-                _uiState.value =
-                    _uiState.value.copy(sending = false, error = ErrorMessage(Res.string.error_login_required))
+                // The form does one thing at a time, so lookingUp tells which of the two was waiting.
+                if (_uiState.value.lookingUp) {
+                    _uiState.value = _uiState.value.copy(lookingUp = false)
+                    showBarcodeError(Res.string.error_login_required)
+                } else {
+                    _uiState.value =
+                        _uiState.value.copy(sending = false, error = ErrorMessage(Res.string.error_login_required))
+                }
             }
         }
     }
@@ -155,9 +161,13 @@ class AddProductViewModel(
     /**
      * Called by the button "Opzoeken" (US-02). Asks the API for the product with the typed barcode and fills in the
      * name and the allergens it gives; the supplier can still change both. Without a name there is a message at the
-     * barcode, and the supplier fills in the rest. That message never stops "Plaatsen".
+     * barcode, and the supplier fills in the rest. That message never stops "Plaatsen". A 401 asks for the login and
+     * looks up the same barcode after it (K-A3).
      */
     fun lookUp() {
+        // One thing at a time: LoginRetry remembers one action, so a second 401 would push the first action out.
+        if (_uiState.value.sending || _uiState.value.lookingUp) return
+
         val barcode = _uiState.value.input.barcode
         // Checked first, because the barcode becomes part of the URL (FTD §10). Not checkBarcode: that allows an empty
         // one, and then there is nothing to look up.
@@ -171,17 +181,28 @@ class AddProductViewModel(
             lookingUp = true,
             fieldErrors = _uiState.value.fieldErrors - ProductField.BARCODE,
         )
-        viewModelScope.launch {
-            when (val result = productRepository.lookup(barcode)) {
-                is ApiResult.Success -> {
-                    fillIn(result.data)
-                    checkLookup(result.data)?.let { showBarcodeError(it) }
-                }
+        viewModelScope.launch { lookUpNow(barcode) }
+    }
 
-                is ApiResult.Failure -> showBarcodeError(toLookupError(result.error))
-            }
-            _uiState.value = _uiState.value.copy(lookingUp = false)
+    // Only the request and its answer, so LoginRetry can run it again after a login: lookUp() would stop there, because
+    // lookingUp is still true.
+    private suspend fun lookUpNow(barcode: String) {
+        val result = productRepository.lookup(barcode)
+
+        if (result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 401) {
+            if (loginRetry.require { lookUpNow(barcode) }) return
         }
+
+        when (result) {
+            is ApiResult.Success -> {
+                fillIn(result.data)
+                checkLookup(result.data)?.let { showBarcodeError(it) }
+            }
+
+            is ApiResult.Failure -> showBarcodeError(toLookupError(result.error))
+        }
+
+        _uiState.value = _uiState.value.copy(lookingUp = false)
     }
 
     // Reads the input only now, after the answer, so what the supplier typed during the lookup is not lost.
@@ -227,8 +248,8 @@ class AddProductViewModel(
      * supplier can try again. A 401 asks for the login and places the same product after it (K-A3).
      */
     fun place() {
-        // A second tap can come before the screen has switched the button off.
-        if (_uiState.value.sending) return
+        // A second tap can come before the screen has switched the button off. Also waits for a lookup, see lookUp().
+        if (_uiState.value.sending || _uiState.value.lookingUp) return
 
         // A new map each time, so a message of the previous check goes away once its field is right.
         val errors = mutableMapOf<ProductField, StringResource>()
