@@ -2,6 +2,7 @@ package nl.restpartijen.app.navigation
 
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
+import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
@@ -12,6 +13,7 @@ import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
 import shared.generated.resources.register_welcome
 import shared.generated.resources.tab_discover
+import shared.generated.resources.tab_my_offers
 import shared.generated.resources.tab_reservations
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,11 @@ class RouteTitleTest {
     @Test
     fun givesReservationsTheNameOfItsTab() {
         assertEquals(Res.string.tab_reservations, ReservationsRoute.title)
+    }
+
+    @Test
+    fun givesMyOffersTheNameOfItsTab() {
+        assertEquals(Res.string.tab_my_offers, MyOffersRoute.title)
     }
 
     @Test

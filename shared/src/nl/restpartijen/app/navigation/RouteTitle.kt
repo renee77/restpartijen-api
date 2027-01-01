@@ -16,6 +16,7 @@ import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
 import shared.generated.resources.register_welcome
 import shared.generated.resources.tab_discover
+import shared.generated.resources.tab_my_offers
 import shared.generated.resources.tab_reservations
 
 /**
@@ -39,6 +40,8 @@ val AppRoute.title: StringResource?
 
         ReservationsRoute -> Res.string.tab_reservations
 
+        MyOffersRoute -> Res.string.tab_my_offers
+
         LoginRoute -> Res.string.login_welcome
 
         RegisterRoute -> Res.string.register_welcome
@@ -48,5 +51,5 @@ val AppRoute.title: StringResource?
         OpeningHoursRoute -> Res.string.opening_hours_title
 
         // Not moved yet: whoever owns the screen does that, with the two steps above.
-        MyOffersRoute, is SupplierProductDetailRoute -> null
+        is SupplierProductDetailRoute -> null
     }
