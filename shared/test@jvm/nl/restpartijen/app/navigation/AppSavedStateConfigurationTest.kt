@@ -9,6 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.serializer
+import nl.restpartijen.app.core.route.AddProductRoute
 import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -40,6 +41,7 @@ class AppSavedStateConfigurationTest {
         ProductDetailRoute(productId = 42),
         SupplierProductDetailRoute(productId = 43),
         OpeningHoursRoute,
+        AddProductRoute,
     )
 
     // The serializer that rememberNavBackStack(configuration, ...) itself uses for a back stack.

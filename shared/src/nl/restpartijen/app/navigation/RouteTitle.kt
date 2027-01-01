@@ -1,5 +1,6 @@
 package nl.restpartijen.app.navigation
 
+import nl.restpartijen.app.core.route.AddProductRoute
 import nl.restpartijen.app.core.route.AppRoute
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
@@ -11,6 +12,7 @@ import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import org.jetbrains.compose.resources.StringResource
 import shared.generated.resources.Res
+import shared.generated.resources.add_product_title
 import shared.generated.resources.login_welcome
 import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
@@ -49,6 +51,8 @@ val AppRoute.title: StringResource?
         is ProductDetailRoute -> Res.string.product_detail_title
 
         OpeningHoursRoute -> Res.string.opening_hours_title
+
+        AddProductRoute -> Res.string.add_product_title
 
         // Not moved yet: whoever owns the screen does that, with the two steps above.
         is SupplierProductDetailRoute -> null
