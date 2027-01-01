@@ -64,7 +64,14 @@ fun ownReservation(
     status: ReservationStatus = ReservationStatus.ACTIVE,
     reservedPriceCents: Long = 249,
     product: ReservedProduct? = reservedProduct(),
-) = OwnReservation(id = id, status = status, reservedPriceCents = reservedPriceCents, product = product)
+    productLoadFailed: Boolean = false,
+) = OwnReservation(
+    id = id,
+    status = status,
+    reservedPriceCents = reservedPriceCents,
+    product = product,
+    productLoadFailed = productLoadFailed,
+)
 
 /** The product of a reservation. */
 fun reservedProduct(

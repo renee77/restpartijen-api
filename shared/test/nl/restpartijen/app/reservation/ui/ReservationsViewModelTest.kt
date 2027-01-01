@@ -18,6 +18,7 @@ import nl.restpartijen.app.core.session.FakeSessionStore
 import nl.restpartijen.app.reservation.data.FakeOwnReservationsRepository
 import nl.restpartijen.app.reservation.data.OwnReservation
 import nl.restpartijen.app.reservation.data.ownReservation
+import nl.restpartijen.app.reservation.data.reservedProduct
 import nl.restpartijen.app.reservation.data.unauthorized
 import nl.restpartijen.core.Role
 import nl.restpartijen.core.reservation.model.ReservationStatus
@@ -625,6 +626,108 @@ class ReservationsViewModelTest {
         assertListError(Res.string.error_login_required, canRetry = true)
     }
 
+    // --- A product that could not be loaded ---
+    // The reservations came in, but the request for one of the products failed. Only that card is affected.
+
+    // Nothing better is known yet, also not after a second failure. The other card is complete.
+    @Test
+    fun aProductThatNeverLoadedStaysMarked() = runTest {
+        val failed = ownReservation(id = 5, product = null, productLoadFailed = true)
+        repository.reservations = listOf(failed, bread)
+        watch()
+
+        viewModel.onShown()
+
+        assertEquals(ReservationsUiState(ReservationList.Loaded(listOf(failed, bread))), state)
+
+        viewModel.load()
+
+        assertEquals(2, repository.loads)
+        assertLoaded(failed, bread)
+    }
+
+    // Two products and another order, so a product that is kept by its place in the list ends up on the wrong card. The
+    // status and the price differ too: only the product may come from the old list.
+    @Test
+    fun aFailedProductKeepsTheOneOnTheScreen() = runTest {
+        // Arrange
+        val apples = ownReservation(id = 5, product = reservedProduct(name = "Appels"))
+        val pears = ownReservation(id = 6, product = reservedProduct(name = "Peren"))
+        repository.reservations = listOf(apples, pears)
+        watch()
+        viewModel.onShown()
+        val applesNow = ownReservation(
+            id = 5,
+            status = ReservationStatus.COLLECTED,
+            reservedPriceCents = 100,
+            product = null,
+            productLoadFailed = true,
+        )
+        val pearsNow = pears.copy(product = reservedProduct(name = "Rijpe peren"))
+        repository.reservations = listOf(pearsNow, applesNow)
+        val expected = applesNow.copy(product = reservedProduct(name = "Appels"), productLoadFailed = false)
+
+        // Act
+        viewModel.onShown()
+
+        // Assert
+        assertLoaded(pearsNow, expected)
+
+        // Act: it fails once more, so the kept product has to be kept again.
+        viewModel.load()
+
+        // Assert
+        assertEquals(3, repository.loads)
+        assertLoaded(pearsNow, expected)
+    }
+
+    // That the product was removed is known too, and it does not come back.
+    @Test
+    fun aFailedProductThatWasRemovedStaysRemoved() = runTest {
+        val removed = ownReservation(id = 5, product = null)
+        repository.reservations = listOf(removed, bread)
+        watch()
+        viewModel.onShown()
+        repository.reservations = listOf(removed.copy(productLoadFailed = true), bread)
+
+        viewModel.onShown()
+
+        assertEquals(2, repository.loads)
+        assertLoaded(removed, bread)
+    }
+
+    @Test
+    fun aLaterGoodLoadReplacesTheFailedProduct() = runTest {
+        val failed = ownReservation(id = 5, product = null, productLoadFailed = true)
+        repository.reservations = listOf(failed, bread)
+        watch()
+        viewModel.onShown()
+        assertLoaded(failed, bread)
+        repository.reservations = listOf(cheese, bread)
+
+        viewModel.load()
+
+        assertLoaded(cheese, bread)
+    }
+
+    // A kept product is only for when nothing newer is known: here the product was removed in the meantime.
+    @Test
+    fun aLaterGoodLoadReplacesTheKeptProduct() = runTest {
+        // Arrange
+        showLoadedList()
+        repository.reservations = listOf(cheese.copy(product = null, productLoadFailed = true), bread)
+        viewModel.load()
+        assertLoaded(cheese, bread)
+        val removed = cheese.copy(product = null)
+        repository.reservations = listOf(removed, bread)
+
+        // Act
+        viewModel.load()
+
+        // Assert
+        assertLoaded(removed, bread)
+    }
+
     // --- 401 while loading (K-A3, #191) ---
 
     // Opening the tab without a login.
@@ -974,6 +1077,29 @@ class ReservationsViewModelTest {
 
         // Assert
         assertListError(Res.string.error_network, canRetry = true)
+    }
+
+    @Test
+    fun aFailedProductIsNotFilledInAfterALogout() = failProductForAnotherAccount(logOutFirst = true)
+
+    @Test
+    fun aFailedProductIsNotFilledInForTheNextAccount() = failProductForAnotherAccount(logOutFirst = false)
+
+    // The server never gives two accounts the same reservation. The ids are equal here, because only then would a product
+    // that was kept for too long show up.
+    private fun failProductForAnotherAccount(logOutFirst: Boolean) = runTest {
+        // Arrange
+        showLoadedList()
+        val failed = ownReservation(id = 5, product = null, productLoadFailed = true)
+        repository.reservations = listOf(failed)
+
+        // Act
+        if (logOutFirst) sessionStore.clear()
+        sessionStore.save(otherSession)
+        viewModel.onShown()
+
+        // Assert
+        assertLoaded(failed)
     }
 
     @Test

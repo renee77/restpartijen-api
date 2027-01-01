@@ -132,6 +132,8 @@
     <string name="reservations_pickup_window">Pick up between:\n%1$s</string>
     <!-- Instead of the name, when the product was removed from the platform. -->
     <string name="reservations_product_gone">Product no longer available</string>
+    <!-- Instead of the name, when the app could not load the product. -->
+    <string name="reservations_product_not_loaded">Product details not loaded</string>
     <!-- The button on the card, and the button that confirms in the question after it. -->
     <string name="reservations_cancel">Cancel reservation</string>
     <!-- Only for a screen reader, to tell the buttons on the cards apart. %1$s is the name of the product. -->

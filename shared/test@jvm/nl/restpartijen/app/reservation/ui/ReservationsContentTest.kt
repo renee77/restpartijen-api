@@ -62,6 +62,7 @@ import shared.generated.resources.reservations_empty
 import shared.generated.resources.reservations_pickup_window
 import shared.generated.resources.reservations_price
 import shared.generated.resources.reservations_product_gone
+import shared.generated.resources.reservations_product_not_loaded
 import shared.generated.resources.reservations_status_active
 import shared.generated.resources.reservations_status_collected
 import shared.generated.resources.reservations_status_lapsed
@@ -209,6 +210,30 @@ class ReservationsContentTest {
         onNodeWithText(gone).assertIsDisplayed()
         onNodeWithText(price).assertIsDisplayed()
         onNodeWithText(lapsed).assertIsDisplayed()
+        onAllNodesWithText(window, substring = true).assertCountEquals(0)
+    }
+
+    // The request for the product failed. That does not mean it was removed, so the card must not say so.
+    @Test
+    fun aReservationWhoseProductDidNotLoadSaysSo() = runComposeUiTest {
+        // Arrange
+        val reservation = ownReservation(reservedPriceCents = 235, product = null, productLoadFailed = true)
+        val notLoaded = getString(Res.string.reservations_product_not_loaded)
+        val gone = getString(Res.string.reservations_product_gone)
+        val price = getString(Res.string.reservations_price, formatPrice(235, languageTag))
+        val active = statusText(ReservationStatus.ACTIVE)
+        val window = getString(Res.string.reservations_pickup_window, "").trim()
+        val cancel = getString(Res.string.reservations_cancel)
+
+        // Act
+        showContent(loaded(reservation))
+
+        // Assert
+        onNodeWithText(notLoaded).assertIsDisplayed()
+        onNodeWithText(price).assertIsDisplayed()
+        onNodeWithText(active).assertIsDisplayed()
+        onNodeWithText(cancel).assertIsEnabled()
+        onNodeWithText(gone).assertDoesNotExist()
         onAllNodesWithText(window, substring = true).assertCountEquals(0)
     }
 
@@ -532,6 +557,57 @@ class ReservationsContentTest {
         val buttons = onAllNodes(hasText(cancel) and hasClickAction())
         buttons.assertCountEquals(descriptions.size)
         descriptions.forEachIndexed { index, description -> buttons[index].assertContentDescriptionEquals(description) }
+    }
+
+    // Cancelling needs only the reservation, so it works without the product. Two of these cards have the same text in
+    // the place of the name, so the button and the dialog also give the price, to tell them apart.
+    @Test
+    fun aReservationWhoseProductDidNotLoadCanBeCancelled() = runComposeUiTest {
+        // Arrange
+        val cancelled = mutableListOf<Long>()
+        val cancel = getString(Res.string.reservations_cancel)
+        val title = getString(Res.string.reservations_cancel_title)
+        val notLoaded = getString(Res.string.reservations_product_not_loaded)
+        val prices = listOf(235L, 1299L).map { getString(Res.string.reservations_price, formatPrice(it, languageTag)) }
+        val descriptions = prices.map { getString(Res.string.reservations_cancel_description, "$notLoaded, $it") }
+        val first = ownReservation(id = 6, reservedPriceCents = 235, product = null, productLoadFailed = true)
+        val second = ownReservation(id = 5, reservedPriceCents = 1299, product = null, productLoadFailed = true)
+        showContent(loaded(first, second), onCancel = { cancelled += it })
+        val buttons = onAllNodes(hasText(cancel) and hasClickAction())
+        buttons.assertCountEquals(2)
+        descriptions.forEachIndexed { index, description -> buttons[index].assertContentDescriptionEquals(description) }
+
+        // Act
+        buttons[1].performClick()
+
+        // Assert: the price of the tapped card, not of the first one.
+        onNode(hasText(notLoaded) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        onNode(hasText(prices[1]) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        onNode(hasText(prices[0]) and hasAnyAncestor(isDialog())).assertDoesNotExist()
+        assertEquals(emptyList(), cancelled)
+
+        // Act
+        buttonInDialog(cancel).performClick()
+
+        // Assert
+        assertEquals(listOf(5L), cancelled)
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
+    // The name already says which reservation it is.
+    @Test
+    fun theDialogOfALoadedProductShowsNoPrice() = runComposeUiTest {
+        // Arrange
+        val cancel = getString(Res.string.reservations_cancel)
+        val price = formatPrice(235, languageTag)
+        showContent(loaded(ownReservation(reservedPriceCents = 235, product = reservedProduct(name = "Brood"))))
+
+        // Act
+        onNodeWithText(cancel).performClick()
+
+        // Assert
+        onNode(hasText("Brood") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        onNode(hasText(price, substring = true) and hasAnyAncestor(isDialog())).assertDoesNotExist()
     }
 
     @Test

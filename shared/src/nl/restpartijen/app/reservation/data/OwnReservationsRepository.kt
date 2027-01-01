@@ -7,7 +7,10 @@ import nl.restpartijen.app.core.network.ApiResult
  * with Product detail (K-A2): only this feature needs these functions.
  */
 interface OwnReservationsRepository {
-    /** The own reservations, the newest first. Leaves out the cancelled ones, which the API does send. */
+    /**
+     * The own reservations in the order of the API, which sends the newest first. Leaves out the cancelled ones, which
+     * the API does send. A product that cannot be loaded only affects its own reservation, see [OwnReservation].
+     */
     suspend fun getOwn(): ApiResult<List<OwnReservation>>
 
     /** Cancels an own reservation. The API answers 409 when it was already collected, cancelled or lapsed. */

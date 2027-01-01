@@ -59,6 +59,7 @@ import shared.generated.resources.reservations_empty
 import shared.generated.resources.reservations_pickup_window
 import shared.generated.resources.reservations_price
 import shared.generated.resources.reservations_product_gone
+import shared.generated.resources.reservations_product_not_loaded
 import shared.generated.resources.reservations_status_active
 import shared.generated.resources.reservations_status_collected
 import shared.generated.resources.reservations_status_lapsed
@@ -144,6 +145,7 @@ fun ReservationsContent(
     if (asking != null) {
         CancelDialog(
             productName = asking.productName(),
+            price = if (asking.productLoadFailed) asking.priceText(LocalLocale.current.toLanguageTag()) else null,
             onConfirm = {
                 askingId = null
                 onCancel(asking.id)
@@ -185,7 +187,8 @@ private fun ShowNewReservation(newestId: Long?, listState: LazyListState) {
     LaunchedEffect(newestId) {
         val shown = shownNewestId
         shownNewestId = newestId
-        // Only for a higher id: after cancelling the first one, the list stays where it is.
+        // Only for a higher id: after cancelling the first one, the list stays where it is. This assumes that a higher
+        // id is a newer reservation. The server sorts on reservedAt, which in practice gives the same order.
         if (newestId != null && shown != null && newestId > shown) listState.scrollToItem(0)
     }
 }
@@ -212,7 +215,10 @@ private fun ReservationCard(
             }
             // Only an active reservation can be cancelled; the server refuses the others with a 409.
             if (reservation.status == ReservationStatus.ACTIVE) {
-                val description = stringResource(Res.string.reservations_cancel_description, reservation.productName())
+                val name = reservation.productName()
+                // Without a name, the price tells the buttons on the cards apart.
+                val label = if (reservation.productLoadFailed) "$name, ${reservation.priceText(languageTag)}" else name
+                val description = stringResource(Res.string.reservations_cancel_description, label)
                 SecondaryButton(
                     text = stringResource(Res.string.reservations_cancel),
                     onClick = onAskCancel,
@@ -224,9 +230,17 @@ private fun ReservationCard(
     }
 }
 
-/** The name of the product, or that it is gone when it was removed from the platform. */
+/** The name of the product, or why there is none: it could not be loaded, or was removed from the platform. */
 @Composable
-private fun OwnReservation.productName(): String = product?.name ?: stringResource(Res.string.reservations_product_gone)
+private fun OwnReservation.productName(): String = when {
+    product != null -> product.name
+    productLoadFailed -> stringResource(Res.string.reservations_product_not_loaded)
+    else -> stringResource(Res.string.reservations_product_gone)
+}
+
+@Composable
+private fun OwnReservation.priceText(languageTag: String): String =
+    stringResource(Res.string.reservations_price, formatPrice(reservedPriceCents, languageTag))
 
 @Composable
 private fun ReservationText(reservation: OwnReservation, languageTag: String, modifier: Modifier) {
@@ -237,10 +251,7 @@ private fun ReservationText(reservation: OwnReservation, languageTag: String, mo
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            text = stringResource(
-                Res.string.reservations_price,
-                formatPrice(reservation.reservedPriceCents, languageTag),
-            ),
+            text = reservation.priceText(languageTag),
             style = MaterialTheme.typography.bodyMedium,
         )
         if (product != null) {
@@ -311,9 +322,11 @@ private fun CancelErrorNotice(message: String, onDismiss: () -> Unit) {
 /**
  * Asks before the cancel, because the API cannot undo it. Names the product, so the user notices a tap on the wrong card.
  * Back or a tap outside keeps the reservation.
+ *
+ * @param price the text with the reserved price, when the product did not load and its name says nothing; else null
  */
 @Composable
-private fun CancelDialog(productName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun CancelDialog(productName: String, price: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         // The title is in here too, so that it scrolls along: in landscape with a large font, a title of its own and the
@@ -330,6 +343,7 @@ private fun CancelDialog(productName: String, onConfirm: () -> Unit, onDismiss: 
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(text = productName, style = MaterialTheme.typography.titleMedium)
+                if (price != null) Text(price)
                 Text(stringResource(Res.string.reservations_cancel_text))
             }
         },

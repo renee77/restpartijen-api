@@ -3,6 +3,7 @@ package nl.restpartijen.app.reservation.data
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import nl.restpartijen.app.core.model.Reservation
 import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
@@ -90,6 +91,13 @@ class ReservationRepositoryTest {
          "pickupWindow":{"from":"$from","until":"$until"},"allergens":[],
          "discountPercentage":30,"currentPrice":6.99}
         """.trimIndent(),
+    )
+
+    // Lets GET /products/{id} answer with an error that says nothing about the product.
+    private fun productFails(id: Long) = api.answers(
+        "products/$id",
+        HttpStatusCode.InternalServerError,
+        """{"code":"INTERNAL_ERROR","message":"Internal error"}""",
     )
 
     private fun reserved(name: String) = ReservedProduct(name, "2026-12-20T16:00:00Z", "2026-12-20T17:00:00Z")
@@ -202,25 +210,68 @@ class ReservationRepositoryTest {
         assertEquals(ApiResult.Success(expected), result)
     }
 
-    // Only a 404 says that the product is gone. After any other error the app does not know, so the list fails.
+    // Only a 404 says that the product is gone. After any other error the app does not know, so that reservation is
+    // marked. The others keep their product: one failed request must not take the whole list away.
     @Test
-    fun givesAFailureWhenAProductCannotBeFetched() = runTest {
-        // Arrange
-        val first = reservationJson(id = 6, productId = 42, status = "ACTIVE")
-        val second = reservationJson(id = 5, productId = 3, status = "ACTIVE")
-        api.answers("reservations", HttpStatusCode.OK, "[$first,$second]")
-        productExists(42, "Goudse kaas")
-        api.answers(
-            "products/3",
-            HttpStatusCode.InternalServerError,
-            """{"code":"INTERNAL_ERROR","message":"Internal error"}""",
+    fun marksOnlyTheReservationsWhoseProductCannotBeFetched() = runTest {
+        // Arrange: two reservations of the product that fails, with another one in between.
+        val reservations = listOf(
+            reservationJson(id = 6, productId = 3, status = "ACTIVE", price = "2.35"),
+            reservationJson(id = 5, productId = 42, status = "ACTIVE"),
+            reservationJson(id = 4, productId = 3, status = "LAPSED", price = "3.00"),
         )
+        api.answers("reservations", HttpStatusCode.OK, reservations.joinToString(prefix = "[", postfix = "]"))
+        productExists(42, "Goudse kaas")
+        productFails(3)
 
         // Act
         val result = ownReservations.getOwn()
 
         // Assert
-        assertEquals(ApiResult.Failure(ApiError.Http(500, "Internal error")), result)
+        val expected = listOf(
+            OwnReservation(6, ReservationStatus.ACTIVE, 235, product = null, productLoadFailed = true),
+            OwnReservation(5, ReservationStatus.ACTIVE, 235, reserved("Goudse kaas"), productLoadFailed = false),
+            OwnReservation(4, ReservationStatus.LAPSED, 300, product = null, productLoadFailed = true),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // The status and the price are known, so this is still a list and not an error.
+    @Test
+    fun givesTheListWhenNoProductCanBeFetched() = runTest {
+        // Arrange
+        val first = reservationJson(id = 6, productId = 42, status = "ACTIVE")
+        val second = reservationJson(id = 5, productId = 3, status = "COLLECTED")
+        api.answers("reservations", HttpStatusCode.OK, "[$first,$second]")
+        productFails(42)
+        productFails(3)
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = listOf(
+            OwnReservation(6, ReservationStatus.ACTIVE, 235, product = null, productLoadFailed = true),
+            OwnReservation(5, ReservationStatus.COLLECTED, 235, product = null, productLoadFailed = true),
+        )
+        assertEquals(ApiResult.Success(expected), result)
+    }
+
+    // No answer at all, so there is no status to look at.
+    @Test
+    fun marksAReservationWhenTheNetworkFailsForItsProduct() = runTest {
+        // Arrange: the connection is lost after the first request, the one for the reservations.
+        api.answers("reservations", HttpStatusCode.OK, "[${reservationJson(6, productId = 42, status = "ACTIVE")}]")
+        productExists(42, "Goudse kaas")
+        api.beforeAnswer = { if (api.requests.size > 1) throw IOException("no network") }
+
+        // Act
+        val result = ownReservations.getOwn()
+
+        // Assert
+        val expected = OwnReservation(6, ReservationStatus.ACTIVE, 235, product = null, productLoadFailed = true)
+        assertEquals(ApiResult.Success(listOf(expected)), result)
+        assertEquals(listOf("GET products/42", "GET reservations"), sentRequests())
     }
 
     // No reservations yet is an empty list, not an error.

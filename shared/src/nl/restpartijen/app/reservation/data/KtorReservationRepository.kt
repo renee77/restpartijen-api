@@ -12,7 +12,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nl.restpartijen.app.core.model.Reservation
 import nl.restpartijen.app.core.network.ApiClient
-import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.core.product.dto.ProductResponse
@@ -49,14 +48,9 @@ class KtorReservationRepository(private val apiClient: ApiClient) :
         // They run side by side; a product that was reserved twice is asked for once.
         val productIds = reservations.map { it.productId }.distinct()
         val results = coroutineScope { productIds.map { async { getProduct(it) } }.awaitAll() }
-        val products = productIds.zip(results).associate { (id, result) ->
-            when (result) {
-                is ApiResult.Success -> id to result.data
-                is ApiResult.Failure -> return result
-            }
-        }
+        val products = productIds.zip(results).toMap()
 
-        return ApiResult.Success(reservations.map { it.toOwnReservation(products[it.productId]) })
+        return ApiResult.Success(reservations.map { it.toOwnReservation(products.getValue(it.productId)) })
     }
 
     override suspend fun cancel(reservationId: Long): ApiResult<Unit> = apiClient.call {
@@ -64,10 +58,6 @@ class KtorReservationRepository(private val apiClient: ApiClient) :
         val _ = delete("reservations/$reservationId")
     }
 
-    // A 404 is a removed product (FTD v3 B-32), not an error: the reservation stays in the list without it.
-    private suspend fun getProduct(productId: Long): ApiResult<ReservedProduct?> {
-        val result = apiClient.call { get("products/$productId").body<ProductResponse>().toReservedProduct() }
-        val isRemoved = result is ApiResult.Failure && (result.error as? ApiError.Http)?.status == 404
-        return if (isRemoved) ApiResult.Success(null) else result
-    }
+    private suspend fun getProduct(productId: Long): ApiResult<ReservedProduct> =
+        apiClient.call { get("products/$productId").body<ProductResponse>().toReservedProduct() }
 }

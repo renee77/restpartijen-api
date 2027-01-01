@@ -15,18 +15,18 @@ import nl.restpartijen.app.core.error.ErrorMessage
 import nl.restpartijen.app.core.error.canRetry
 import nl.restpartijen.app.core.error.toErrorMessage
 import nl.restpartijen.app.core.model.Session
-import nl.restpartijen.app.core.network.ApiError
 import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.app.core.route.LoginRetry
 import nl.restpartijen.app.core.session.SessionStore
+import nl.restpartijen.app.reservation.data.CONFLICT
+import nl.restpartijen.app.reservation.data.NOT_FOUND
+import nl.restpartijen.app.reservation.data.OwnReservation
 import nl.restpartijen.app.reservation.data.OwnReservationsRepository
+import nl.restpartijen.app.reservation.data.UNAUTHORIZED
+import nl.restpartijen.app.reservation.data.status
 import shared.generated.resources.Res
 import shared.generated.resources.error_login_required
 import shared.generated.resources.reservations_cancel_conflict
-
-private const val UNAUTHORIZED = 401
-private const val NOT_FOUND = 404
-private const val CONFLICT = 409
 
 /**
  * Holds the reservations of the logged-in collector and cancels one (US-06, FTD §5.5). Nothing is loaded until the
@@ -120,7 +120,9 @@ class ReservationsViewModel(
         if (thisLoad != newestLoad) return
 
         when (result) {
-            is ApiResult.Success -> _uiState.update { it.copy(list = ReservationList.Loaded(result.data)) }
+            is ApiResult.Success -> _uiState.update {
+                it.copy(list = ReservationList.Loaded(result.data.keepProductsOf(it.list)))
+            }
 
             is ApiResult.Failure -> _uiState.update {
                 if (it.list is ReservationList.Loaded) {
@@ -148,7 +150,7 @@ class ReservationsViewModel(
             }
 
             is ApiResult.Failure -> _uiState.update {
-                it.copy(cancellingId = null, cancelError = result.error.toCancelMessage())
+                it.copy(cancellingId = null, cancelError = result.toCancelMessage())
             }
         }
 
@@ -181,10 +183,25 @@ class ReservationsViewModel(
     }
 
     // 409 has its own text: the general one does not say that the reservation was already handled (FTD §5.5).
-    private fun ApiError.toCancelMessage(): ErrorMessage = if (this is ApiError.Http && status == CONFLICT) {
+    private fun ApiResult.Failure.toCancelMessage(): ErrorMessage = if (status == CONFLICT) {
         ErrorMessage(Res.string.reservations_cancel_conflict)
     } else {
-        toErrorMessage()
+        error.toErrorMessage()
+    }
+
+    // A product that could not be loaded this time keeps what the list on the screen already knew about it.
+    private fun List<OwnReservation>.keepProductsOf(shown: ReservationList): List<OwnReservation> {
+        val known = (shown as? ReservationList.Loaded)?.reservations.orEmpty()
+            .filterNot { it.productLoadFailed }
+            .associateBy { it.id }
+        return map { new ->
+            val old = known[new.id]
+            if (new.productLoadFailed && old != null) {
+                new.copy(product = old.product, productLoadFailed = false)
+            } else {
+                new
+            }
+        }
     }
 
     private fun ReservationList.without(reservationId: Long): ReservationList = when (this) {
@@ -195,6 +212,3 @@ class ReservationsViewModel(
 
 // The list without a session. "Opnieuw" opens the login.
 private val LoginNeeded = ReservationList.Error(ErrorMessage(Res.string.error_login_required), canRetry = true)
-
-private val ApiResult<*>.status: Int?
-    get() = ((this as? ApiResult.Failure)?.error as? ApiError.Http)?.status

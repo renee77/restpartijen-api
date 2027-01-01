@@ -1,6 +1,7 @@
 package nl.restpartijen.app.reservation.data
 
 import nl.restpartijen.app.core.model.Reservation
+import nl.restpartijen.app.core.network.ApiResult
 import nl.restpartijen.core.eurosToCents
 import nl.restpartijen.core.product.dto.ProductResponse
 import nl.restpartijen.core.reservation.dto.ReservationResponse
@@ -17,12 +18,17 @@ fun ReservationResponse.toReservation(): Reservation = Reservation(
     expiresAt = expiresAt,
 )
 
-/** Turns one item of GET /reservations into the model of My reservations (US-06). [product] is null once removed. */
-fun ReservationResponse.toOwnReservation(product: ReservedProduct?): OwnReservation = OwnReservation(
+/**
+ * Turns one item of GET /reservations into the model of My reservations (US-06). [product] is the answer to the request
+ * for its product. A 404 is a removed product (FTD v3 B-32), not an error. Any other failure only concerns this
+ * reservation, so that one failed request does not cost the user the whole list.
+ */
+fun ReservationResponse.toOwnReservation(product: ApiResult<ReservedProduct>): OwnReservation = OwnReservation(
     id = id,
     status = status,
     reservedPriceCents = eurosToCents(reservedPrice),
-    product = product,
+    product = (product as? ApiResult.Success)?.data,
+    productLoadFailed = product is ApiResult.Failure && product.status != NOT_FOUND,
 )
 
 /** What My reservations needs of GET /products/{id}: the reservation itself has no name and no pickup window. */
