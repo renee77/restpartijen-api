@@ -28,15 +28,18 @@ import shared.generated.resources.add_product_barcode_invalid
 import shared.generated.resources.add_product_category_required
 import shared.generated.resources.add_product_date_passed
 import shared.generated.resources.add_product_date_required
+import shared.generated.resources.add_product_date_too_far
 import shared.generated.resources.add_product_lookup_barcode_invalid
 import shared.generated.resources.add_product_lookup_failed
 import shared.generated.resources.add_product_lookup_not_found
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
+import shared.generated.resources.add_product_not_open
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
 import shared.generated.resources.error_login_required
 import shared.generated.resources.error_network
+import shared.generated.resources.error_rule_field
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -740,6 +743,42 @@ class AddProductViewModelTest {
         viewModel.lookUp()
 
         assertEquals(emptyList(), repository.lookedUp)
+    }
+
+    private fun placeWith(error: ApiError) {
+        repository.placeAnswer = ApiResult.Failure(error)
+        fillInTheForm()
+        viewModel.place()
+    }
+
+    @Test
+    fun saysAtTheDateThatItIsTooFarAway() {
+        placeWith(ApiError.Http(422, "Too far away", field = "bestBeforeAt"))
+
+        assertEquals(Res.string.add_product_date_too_far, dateError())
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.sending)
+    }
+
+    // The field stays in the message, so the screen knows when to offer the opening hours.
+    @Test
+    fun saysThatTheSupplierIsNotOpenBeforeTheDate() {
+        placeWith(ApiError.Http(422, "Not open", field = "openingHours"))
+
+        assertEquals(
+            ErrorMessage(Res.string.add_product_not_open, field = "openingHours"),
+            viewModel.uiState.value.error,
+        )
+        assertEquals(emptyMap(), viewModel.uiState.value.fieldErrors)
+    }
+
+    // The app checks the quantity itself, so this only happens when the app and the server disagree.
+    @Test
+    fun showsAnotherRefusedFieldAtThatField() {
+        placeWith(ApiError.Http(422, "Refused", field = "quantity"))
+
+        assertEquals(Res.string.error_rule_field, quantityError())
+        assertNull(viewModel.uiState.value.error)
     }
 
     private suspend fun logInAsSupplier() = sessionStore.save(Session("test-token", Role.SUPPLIER, supplierId = 7))

@@ -103,7 +103,9 @@
     <string name="add_product_category_required">Kies een productsoort.</string>
     <string name="add_product_date_required">Kies een datum.</string>
     <string name="add_product_date_passed">Deze datum is al voorbij.</string>
+    <string name="add_product_date_too_far">Deze datum is te ver weg voor deze productsoort.</string>
     <string name="add_product_barcode_invalid">Vul 7 tot 14 cijfers in, of laat het veld leeg.</string>
+    <string name="add_product_not_open">Tot en met deze datum ben je niet open. Kies een latere datum of pas je openingstijden aan.</string>
     <string name="add_product_lookup_barcode_invalid">Vul eerst een barcode in van 7 tot 14 cijfers.</string>
     <string name="add_product_lookup_not_found">Geen productnaam gevonden. Vul de gegevens zelf in.</string>
     <string name="add_product_lookup_failed">Opzoeken lukt nu niet. Probeer het later of vul de gegevens zelf in.</string>

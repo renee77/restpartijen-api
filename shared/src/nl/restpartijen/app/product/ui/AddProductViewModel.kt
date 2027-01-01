@@ -29,11 +29,13 @@ import shared.generated.resources.add_product_barcode_invalid
 import shared.generated.resources.add_product_category_required
 import shared.generated.resources.add_product_date_passed
 import shared.generated.resources.add_product_date_required
+import shared.generated.resources.add_product_date_too_far
 import shared.generated.resources.add_product_lookup_barcode_invalid
 import shared.generated.resources.add_product_lookup_failed
 import shared.generated.resources.add_product_lookup_not_found
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
+import shared.generated.resources.add_product_not_open
 import shared.generated.resources.add_product_price_invalid
 import shared.generated.resources.add_product_quantity_invalid
 import shared.generated.resources.error_login_required
@@ -301,8 +303,42 @@ class AddProductViewModel(
             }
 
             is ApiResult.Failure -> {
-                _uiState.value = _uiState.value.copy(sending = false, error = result.error.toErrorMessage())
+                showPlaceError(result.error)
             }
+        }
+    }
+
+    // The names are the ones of the API. Null for a name that is not a field of the form, such as openingHours.
+    private fun toProductField(name: String?): ProductField? = when (name) {
+        "category" -> ProductField.CATEGORY
+        "bestBeforeAt" -> ProductField.BEST_BEFORE_AT
+        "name" -> ProductField.NAME
+        "quantity" -> ProductField.QUANTITY
+        "originalPrice" -> ProductField.ORIGINAL_PRICE
+        "barcode" -> ProductField.BARCODE
+        else -> null
+    }
+
+    // At the field the server names (FTD §5.1), or for the whole form when it is not a field of the form.
+    private fun showPlaceError(error: ApiError) {
+        val message = toPlaceError(error)
+        val field = toProductField(message.field)
+
+        _uiState.value = if (field != null) {
+            _uiState.value.copy(sending = false, fieldErrors = _uiState.value.fieldErrors + (field to message.text))
+        } else {
+            _uiState.value.copy(sending = false, error = message)
+        }
+    }
+
+    // Only picks the text; showPlaceError decides where it goes. These two rules only the server can check, so the
+    // general text of toErrorMessage() would not tell the supplier what to change.
+    private fun toPlaceError(error: ApiError): ErrorMessage {
+        val message = error.toErrorMessage()
+        return when (message.field) {
+            "bestBeforeAt" -> message.copy(text = Res.string.add_product_date_too_far)
+            "openingHours" -> message.copy(text = Res.string.add_product_not_open)
+            else -> message
         }
     }
 
