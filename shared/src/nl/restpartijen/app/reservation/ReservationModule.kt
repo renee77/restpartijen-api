@@ -7,6 +7,7 @@ import nl.restpartijen.app.reservation.data.KtorSearchRepository
 import nl.restpartijen.app.reservation.data.OwnReservationsRepository
 import nl.restpartijen.app.reservation.data.SearchRepository
 import nl.restpartijen.app.reservation.ui.DiscoverViewModel
+import nl.restpartijen.app.reservation.ui.ReservationDetailViewModel
 import nl.restpartijen.app.reservation.ui.ReservationsViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.binds
@@ -20,4 +21,5 @@ val reservationModule = module {
     single<SearchRepository> { KtorSearchRepository(get()) }
     viewModel { DiscoverViewModel(get(), get()) }
     viewModel { ReservationsViewModel(get(), get()) }
+    viewModel { (reservationId: Long) -> ReservationDetailViewModel(get(), get(), reservationId) }
 }

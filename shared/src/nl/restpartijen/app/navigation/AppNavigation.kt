@@ -38,6 +38,7 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
+import nl.restpartijen.app.core.route.ReservationDetailRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import nl.restpartijen.app.core.session.SessionStore
@@ -51,6 +52,7 @@ import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.reservation.ui.DiscoverScreen
 import nl.restpartijen.app.reservation.ui.LocationPermission
+import nl.restpartijen.app.reservation.ui.ReservationDetailScreen
 import nl.restpartijen.app.reservation.ui.ReservationsScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
@@ -183,6 +185,14 @@ fun AppNavigation(
             ReservationsScreen(
                 onLoginRequired = { navigator.navigate(LoginRoute) },
                 onRefreshFailed = { showRefreshFailed(Res.string.reservations_refresh_failed) },
+                onReservationClick = { navigator.navigate(ReservationDetailRoute(it)) },
+            )
+        }
+
+        entry<ReservationDetailRoute> { route ->
+            ReservationDetailScreen(
+                reservationId = route.reservationId,
+                onLoginRequired = { navigator.navigate(LoginRoute) },
             )
         }
 

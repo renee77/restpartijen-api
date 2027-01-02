@@ -5,12 +5,14 @@ import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
+import nl.restpartijen.app.core.route.ReservationDetailRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import shared.generated.resources.Res
 import shared.generated.resources.login_welcome
 import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
 import shared.generated.resources.register_welcome
+import shared.generated.resources.reservation_detail_title
 import shared.generated.resources.tab_discover
 import shared.generated.resources.tab_reservations
 import kotlin.test.Test
@@ -50,5 +52,11 @@ class RouteTitleTest {
     @Test
     fun givesOpeningHoursItsOwnTitle() {
         assertEquals(Res.string.opening_hours_title, OpeningHoursRoute.title)
+    }
+
+    // The same for every reservation; the name of the product is on the screen itself.
+    @Test
+    fun givesReservationDetailAFixedName() {
+        assertEquals(Res.string.reservation_detail_title, ReservationDetailRoute(1).title)
     }
 }

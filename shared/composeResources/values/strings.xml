@@ -122,6 +122,8 @@
     <string name="discover_map_unavailable">The map could not be loaded. The list still works.</string>
     <!-- My reservations (reservation, US-06). -->
     <string name="reservations_empty">You have no reservations yet.</string>
+    <!-- Only for a screen reader: what a double tap on a card does. -->
+    <string name="reservations_open">Open reservation</string>
     <!-- The status label on a card. A cancelled reservation is not in the list. -->
     <string name="reservations_status_active">Reserved</string>
     <string name="reservations_status_collected">Collected</string>
@@ -145,6 +147,19 @@
     <string name="reservations_cancel_conflict">This reservation has already been handled. You can no longer cancel it.</string>
     <!-- In a snackbar over the list: the old list stays when a refresh fails. -->
     <string name="reservations_refresh_failed">Your reservations could not be updated and may be out of date.</string>
+    <!-- Reservation detail (reservation, US-11). The title of the page in the top bar. -->
+    <string name="reservation_detail_title">Reservation</string>
+    <!-- The button on the page, and the button that confirms in the question after it. -->
+    <string name="reservation_confirm">Confirm pick-up</string>
+    <string name="reservation_confirm_title">Confirm the pick-up?</string>
+    <string name="reservation_confirm_text">Do this at the supplier, when you take the product with you. You cannot undo this.</string>
+    <string name="reservation_confirm_dismiss">Not yet</string>
+    <!-- After a 422: before or after the pickup window. -->
+    <string name="reservation_confirm_outside_window">You can only confirm this during the pickup window.</string>
+    <!-- After a 409: cancelled or lapsed since the reservation was loaded. -->
+    <string name="reservation_confirm_conflict">This reservation has already been handled. You can no longer confirm the pick-up.</string>
+    <!-- %1$s is the moment from formatDeadline, so the supplier sees that it happened just now. -->
+    <string name="reservation_collected_at">Picked up on %1$s</string>
     <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
     <string name="discover_refresh_failed">The offer could not be updated and may be out of date.</string>
     <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->

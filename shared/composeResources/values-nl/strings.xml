@@ -122,6 +122,8 @@
     <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
     <!-- My reservations (reservation, US-06). -->
     <string name="reservations_empty">Je hebt nog geen reserveringen.</string>
+    <!-- Alleen voor een schermlezer: wat dubbeltikken op een kaart doet. -->
+    <string name="reservations_open">Reservering openen</string>
     <!-- The status label on a card. A cancelled reservation is not in the list. -->
     <string name="reservations_status_active">Gereserveerd</string>
     <string name="reservations_status_collected">Opgehaald</string>
@@ -145,6 +147,19 @@
     <string name="reservations_cancel_conflict">Deze reservering is al afgehandeld en kan niet meer worden ingetrokken.</string>
     <!-- In a snackbar over the list: the old list stays when a refresh fails. -->
     <string name="reservations_refresh_failed">Je reserveringen zijn niet bijgewerkt en kunnen verouderd zijn.</string>
+    <!-- Reserveringsdetail (reservation, US-11). De titel van de pagina in de bar. -->
+    <string name="reservation_detail_title">Reservering</string>
+    <!-- De knop op de pagina, en de knop die bevestigt in de vraag erna. -->
+    <string name="reservation_confirm">Ophalen bevestigen</string>
+    <string name="reservation_confirm_title">Ophalen bevestigen?</string>
+    <string name="reservation_confirm_text">Doe dit bij de aanbieder, als je de partij meeneemt. Je kunt dit niet ongedaan maken.</string>
+    <string name="reservation_confirm_dismiss">Nog niet</string>
+    <!-- Na een 422: voor of na het afhaalvenster. -->
+    <string name="reservation_confirm_outside_window">Je kunt dit alleen tijdens het afhaalvenster bevestigen.</string>
+    <!-- Na een 409: ingetrokken of vervallen sinds de reservering is geladen. -->
+    <string name="reservation_confirm_conflict">Deze reservering is al afgehandeld. Je kunt het ophalen niet meer bevestigen.</string>
+    <!-- %1$s is het moment uit formatDeadline, zodat de aanbieder ziet dat het net is gebeurd. -->
+    <string name="reservation_collected_at">Opgehaald op %1$s</string>
     <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
     <string name="discover_refresh_failed">Het aanbod is niet bijgewerkt en kan verouderd zijn.</string>
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
