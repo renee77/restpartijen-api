@@ -29,9 +29,9 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import nl.restpartijen.app.TemporaryReservationsScreen
 import nl.restpartijen.app.core.route.DiscoverRoute
 import nl.restpartijen.app.core.route.LoginRoute
 import nl.restpartijen.app.core.route.MyOffersRoute
@@ -51,11 +51,13 @@ import nl.restpartijen.app.product.ui.SupplierOfferScreen
 import nl.restpartijen.app.product.ui.SupplierProductDetailScreen
 import nl.restpartijen.app.reservation.ui.DiscoverScreen
 import nl.restpartijen.app.reservation.ui.LocationPermission
+import nl.restpartijen.app.reservation.ui.ReservationsScreen
 import nl.restpartijen.app.security.ui.AuthScreen
 import nl.restpartijen.app.security.ui.AuthUiState
 import nl.restpartijen.app.security.ui.AuthViewModel
 import nl.restpartijen.app.security.ui.LogoutButton
 import nl.restpartijen.app.security.ui.RegisterScreen
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -65,6 +67,7 @@ import shared.generated.resources.Res
 import shared.generated.resources.common_error
 import shared.generated.resources.discover_refresh_failed
 import shared.generated.resources.opening_hours_saved
+import shared.generated.resources.reservations_refresh_failed
 
 /**
  * Connects every route to its screen (A-23): the only place that knows all features. Each tab has its own back stack
@@ -103,6 +106,16 @@ fun AppNavigation(
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
 
+    // Snackbars wait for each other. So a new message about a failed refresh replaces the previous one: otherwise
+    // switching tabs without a connection would pile them up.
+    var refreshFailedJob by remember { mutableStateOf<Job?>(null) }
+    fun showRefreshFailed(text: StringResource) {
+        refreshFailedJob?.cancel()
+        refreshFailedJob = snackbarScope.launch {
+            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(getString(text)))
+        }
+    }
+
     val errorText = stringResource(Res.string.common_error)
     // So that only an error after a tap on logout is shown here.
     var logoutRequested by remember { mutableStateOf(false) }
@@ -139,15 +152,7 @@ fun AppNavigation(
             DiscoverScreen(
                 onProductClick = { productId -> navigator.navigate(ProductDetailRoute(productId)) },
                 locationPermission = locationPermission(),
-                onRefreshFailed = {
-                    snackbarScope.launch {
-                        val message = getString(Res.string.discover_refresh_failed)
-                        // Snackbars wait for each other: without this, going back and forth offline would pile them up.
-                        if (snackbarHostState.currentSnackbarData?.visuals?.message != message) {
-                            snackbarHostState.showSnackbar(ErrorSnackbarVisuals(message))
-                        }
-                    }
-                },
+                onRefreshFailed = { showRefreshFailed(Res.string.discover_refresh_failed) },
             )
         }
 
@@ -175,7 +180,10 @@ fun AppNavigation(
         }
 
         entry<ReservationsRoute> {
-            TemporaryReservationsScreen { productId -> navigator.navigate(ProductDetailRoute(productId)) }
+            ReservationsScreen(
+                onLoginRequired = { navigator.navigate(LoginRoute) },
+                onRefreshFailed = { showRefreshFailed(Res.string.reservations_refresh_failed) },
+            )
         }
 
         entry<MyOffersRoute> {

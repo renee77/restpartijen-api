@@ -120,6 +120,31 @@
     <!-- For the screen reader: the dot on the map. -->
     <string name="discover_your_location">Je locatie</string>
     <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
+    <!-- My reservations (reservation, US-06). -->
+    <string name="reservations_empty">Je hebt nog geen reserveringen.</string>
+    <!-- The status label on a card. A cancelled reservation is not in the list. -->
+    <string name="reservations_status_active">Gereserveerd</string>
+    <string name="reservations_status_collected">Opgehaald</string>
+    <string name="reservations_status_lapsed">Vervallen</string>
+    <!-- %1$s is the price from formatPrice, fixed at the moment of reserving. -->
+    <string name="reservations_price">Jouw prijs: %1$s</string>
+    <!-- %1$s is the pickup window from formatPickupWindow; on a line of its own (\n), as in My offer. -->
+    <string name="reservations_pickup_window">Ophalen tussen:\n%1$s</string>
+    <!-- Instead of the name, when the product was removed from the platform. -->
+    <string name="reservations_product_gone">Partij niet meer beschikbaar</string>
+    <!-- Instead of the name, when the app could not load the product. -->
+    <string name="reservations_product_not_loaded">Gegevens van de partij niet geladen</string>
+    <!-- The button on the card, and the button that confirms in the question after it. -->
+    <string name="reservations_cancel">Reservering intrekken</string>
+    <!-- Only for a screen reader, to tell the buttons on the cards apart. %1$s is the name of the product. -->
+    <string name="reservations_cancel_description">Reservering intrekken: %1$s</string>
+    <string name="reservations_cancel_title">Reservering intrekken?</string>
+    <string name="reservations_cancel_text">De partij komt weer beschikbaar voor iemand anders. Je kunt dit niet ongedaan maken.</string>
+    <string name="reservations_cancel_keep">Behouden</string>
+    <!-- After a 409: collected or lapsed since the list was loaded. -->
+    <string name="reservations_cancel_conflict">Deze reservering is al afgehandeld en kan niet meer worden ingetrokken.</string>
+    <!-- In a snackbar over the list: the old list stays when a refresh fails. -->
+    <string name="reservations_refresh_failed">Je reserveringen zijn niet bijgewerkt en kunnen verouderd zijn.</string>
     <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
     <string name="discover_refresh_failed">Het aanbod is niet bijgewerkt en kan verouderd zijn.</string>
     <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->

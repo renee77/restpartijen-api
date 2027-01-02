@@ -27,6 +27,7 @@ import nl.restpartijen.app.product.data.KtorProductRepository
 import nl.restpartijen.app.product.data.ProductRepository
 import nl.restpartijen.app.reservation.data.KtorReservationRepository
 import nl.restpartijen.app.reservation.data.KtorSearchRepository
+import nl.restpartijen.app.reservation.data.OwnReservationsRepository
 import nl.restpartijen.app.reservation.data.SearchRepository
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -81,6 +82,12 @@ class AppModuleTest {
     @Test
     fun providesTheRealSearchRepository() {
         withApiFrom(releaseModules) { assertIs<KtorSearchRepository>(get<SearchRepository>()) }
+    }
+
+    // My reservations (US-06, #170) lists and cancels through the real repository.
+    @Test
+    fun providesTheRealOwnReservationsRepository() {
+        withApiFrom(releaseModules) { assertIs<KtorReservationRepository>(get<OwnReservationsRepository>()) }
     }
 
     // The real repository also needs the scope of the app, which verify() does not check: building it does.
