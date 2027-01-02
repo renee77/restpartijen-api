@@ -3,6 +3,7 @@ package nl.restpartijen.app.product.data
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -27,8 +28,12 @@ class KtorProductRepository(private val apiClient: ApiClient, private val extern
     private val offersBySupplier = MutableStateFlow<Map<Long, List<SupplierProduct>>>(emptyMap())
 
     // A relative path: the HttpClient puts the base URL of the API in front of it (FTD §11.1).
-    override suspend fun lookup(barcode: String): ApiResult<ProductLookup> =
-        apiClient.call { get("products/lookup/$barcode").body<ProductLookupResponse>().toProductLookup() }
+    // encodeURLPathPart keeps the barcode one part of the path: a / becomes %2F and a ? becomes %3F, so they cannot
+    // change the path or add a query (O-25, #197). A dot stays a dot, so a barcode of exactly ".." would still go up
+    // one level in OkHttp; the check of the ViewModel and the server (only digits) stops that.
+    override suspend fun lookup(barcode: String): ApiResult<ProductLookup> = apiClient.call {
+        get("products/lookup/${barcode.encodeURLPathPart()}").body<ProductLookupResponse>().toProductLookup()
+    }
 
     // mapNotNull leaves out the null of a supplier that has not been fetched yet, so the Flow starts at the first
     // refresh.

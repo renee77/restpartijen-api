@@ -90,6 +90,19 @@ class ProductRepositoryTest {
         assertFailsWith<JsonConvertException> { repository.lookup("8712345678901") }
     }
 
+    // O-25 (#197): the barcode is one part of the path, so a / or ? cannot change the path or add a query. The ViewModel
+    // and the server already allow only digits; this is an extra safety net (FTD §10).
+    @Test
+    fun keepsTheBarcodeAsOnePartOfThePath() = testScope.runTest {
+        api.answers(HttpStatusCode.OK, """{"name":null,"allergens":[],"manualEntryRequired":true}""")
+
+        repository.lookup("12/34?x=1")
+
+        val url = api.lastRequest?.url
+        assertEquals(listOf("products", "lookup", "12/34?x=1"), url?.segments?.takeLast(3))
+        assertEquals(true, url?.parameters?.isEmpty())
+    }
+
     // US-03: My offer lists the products of the supplier with their current price in cents (FTD §5.2, §11.1). The
     // API gives only LISTED and RESERVED products, so both appear, in the order of the API. Refreshing puts the answer
     // in the source of the repository; the Flow gives what is in that source, so My offer changes along (#161).
