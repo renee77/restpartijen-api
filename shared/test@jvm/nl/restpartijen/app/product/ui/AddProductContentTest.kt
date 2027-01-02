@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import nl.restpartijen.app.core.theme.RestpartijenTheme
+import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -192,6 +193,7 @@ class AddProductContentTest {
         onBarcodeChange: (String) -> Unit = {},
         onLookUp: () -> Unit = {},
         onNameChange: (String) -> Unit = {},
+        onAllergenChange: (Allergen, Boolean) -> Unit = { _, _ -> },
         onPriceChange: (String) -> Unit = {},
         onQuantityChange: (String) -> Unit = {},
         onPlace: () -> Unit = {},
@@ -202,6 +204,7 @@ class AddProductContentTest {
                 onBarcodeChange = onBarcodeChange,
                 onLookUp = onLookUp,
                 onNameChange = onNameChange,
+                onAllergenChange = onAllergenChange,
                 onPriceChange = onPriceChange,
                 onQuantityChange = onQuantityChange,
                 onPlace = onPlace,

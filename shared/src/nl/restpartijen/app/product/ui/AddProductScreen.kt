@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.PrimaryButton
 import nl.restpartijen.app.core.ui.SecondaryButton
+import nl.restpartijen.core.Allergen
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -56,6 +57,7 @@ fun AddProductScreen() {
         onBarcodeChange = viewModel::setBarcode,
         onLookUp = viewModel::lookUp,
         onNameChange = viewModel::setName,
+        onAllergenChange = viewModel::setAllergen,
         onPriceChange = viewModel::setOriginalPrice,
         onQuantityChange = viewModel::setQuantity,
         onPlace = viewModel::place,
@@ -69,6 +71,7 @@ fun AddProductScreen() {
  * @param onBarcodeChange called with the whole barcode as typed after each change
  * @param onLookUp looks up the product with the typed barcode (US-02)
  * @param onNameChange called with the whole product name after each change
+ * @param onAllergenChange called with an allergen and true when it is chosen, false when it is taken out
  * @param onPriceChange called with the whole price as typed after each change
  * @param onQuantityChange called with the whole number of units as typed after each change
  * @param onPlace checks the form and sends it to the API
@@ -79,6 +82,7 @@ fun AddProductContent(
     onBarcodeChange: (String) -> Unit,
     onLookUp: () -> Unit,
     onNameChange: (String) -> Unit,
+    onAllergenChange: (Allergen, Boolean) -> Unit,
     onPriceChange: (String) -> Unit,
     onQuantityChange: (String) -> Unit,
     onPlace: () -> Unit,
