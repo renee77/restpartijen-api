@@ -124,7 +124,9 @@ class AuthViewModel(
     fun acceptFingerprintOffer() {
         val session = pendingSession ?: return
         // Check and set in one step, so a second tap while the fingerprint question is open does nothing.
-        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
+        val current = uiState.value
+        val next = current.onOfferAnswered() ?: return
+        if (!uiState.compareAndSet(current, next)) return
         pendingSession = null
 
         viewModelScope.launch {
@@ -136,7 +138,9 @@ class AuthViewModel(
     /** The user says no to the offer: the session only lives in memory, and nothing is kept on the device. */
     fun declineFingerprintOffer() {
         val session = pendingSession ?: return
-        if (!uiState.compareAndSet(AuthUiState.OfferingFingerprint, AuthUiState.Saving)) return
+        val current = uiState.value
+        val next = current.onOfferAnswered() ?: return
+        if (!uiState.compareAndSet(current, next)) return
         pendingSession = null
 
         viewModelScope.launch {
@@ -163,12 +167,16 @@ class AuthViewModel(
 
     /** The login screen has opened for LoginRequired, so the state returns to Waiting and does not open it again. */
     fun loginScreenOpened() {
-        uiState.compareAndSet(AuthUiState.LoginRequired, AuthUiState.Waiting)
+        val current = uiState.value
+        val next = current.onLoginScreenOpened() ?: return
+        uiState.compareAndSet(current, next)
     }
 
     /** The error has been shown, so the state returns to Waiting and the same error can be shown again. */
     fun errorShown() {
-        uiState.compareAndSet(AuthUiState.Error, AuthUiState.Waiting)
+        val current = uiState.value
+        val next = current.onErrorShown() ?: return
+        uiState.compareAndSet(current, next)
     }
 
     /**
@@ -249,13 +257,8 @@ class AuthViewModel(
     private fun startSaving(): Boolean {
         while (true) {
             val current = uiState.value
-            if (current == AuthUiState.Saving ||
-                current == AuthUiState.Done ||
-                current == AuthUiState.OfferingFingerprint
-            ) {
-                return false
-            }
-            if (uiState.compareAndSet(current, AuthUiState.Saving)) return true
+            val next = current.onStart() ?: return false
+            if (uiState.compareAndSet(current, next)) return true
         }
     }
 
