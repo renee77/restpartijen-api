@@ -7,6 +7,7 @@ import nl.restpartijen.app.core.network.ApiResult
 internal const val UNAUTHORIZED = 401
 internal const val NOT_FOUND = 404
 internal const val CONFLICT = 409
+internal const val RULE_BROKEN = 422
 
 /** The HTTP status of a failed call; null after a success, and when no answer came at all. */
 internal val ApiResult<*>.status: Int?

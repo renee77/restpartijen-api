@@ -32,12 +32,12 @@
     <string name="tab_discover">Ontdekken</string>
     <string name="tab_reservations">Reserveringen</string>
     <string name="tab_my_offers">Mijn aanbod</string>
-    <!-- Inlogscherm (security, US-12). -->
+    <!-- Login screen (security, US-12). -->
     <string name="login_email">E-mailadres</string>
     <string name="login_password">Wachtwoord</string>
     <string name="login_submit">Inloggen</string>
     <string name="login_welcome">Welkom!</string>
-    <!-- Eén melding voor een fout e-mailadres en een fout wachtwoord: er staat nooit welke van de twee fout was. -->
+    <!-- One message for a wrong email and a wrong password: it never says which one was wrong (FTD §5.6). -->
     <string name="login_invalid_credentials">E-mailadres of wachtwoord klopt niet.</string>
     <!-- Biometric Login (security, US-13) -->
     <string name="biometric_title">Vingerafdruk</string>
@@ -66,7 +66,7 @@
     <string name="permission_network_where">Je kunt de toestemming zelf aanzetten in de instellingen van je telefoon, bij Apps &gt; Restpartijen &gt; Toestemmingen.</string>
     <string name="permission_ask_again">Opnieuw vragen</string>
     <string name="permission_not_now">Niet nu</string>
-    <!-- Productdetail (pricing, US-07). -->
+    <!-- Product detail screen (pricing, US-07). -->
     <string name="product_detail_title">Product</string>
     <string name="product_detail_original_price">Oorspronkelijke prijs</string>
     <string name="product_detail_discount">Korting</string>
@@ -122,6 +122,8 @@
     <string name="discover_map_unavailable">De kaart kon niet worden geladen. De lijst werkt nog wel.</string>
     <!-- My reservations (reservation, US-06). -->
     <string name="reservations_empty">Je hebt nog geen reserveringen.</string>
+    <!-- Alleen voor een schermlezer: wat dubbeltikken op een kaart doet. -->
+    <string name="reservations_open">Reservering openen</string>
     <!-- The status label on a card. A cancelled reservation is not in the list. -->
     <string name="reservations_status_active">Gereserveerd</string>
     <string name="reservations_status_collected">Opgehaald</string>
@@ -145,27 +147,40 @@
     <string name="reservations_cancel_conflict">Deze reservering is al afgehandeld en kan niet meer worden ingetrokken.</string>
     <!-- In a snackbar over the list: the old list stays when a refresh fails. -->
     <string name="reservations_refresh_failed">Je reserveringen zijn niet bijgewerkt en kunnen verouderd zijn.</string>
+    <!-- Reserveringsdetail (reservation, US-11). De titel van de pagina in de bar. -->
+    <string name="reservation_detail_title">Reservering</string>
+    <!-- De knop op de pagina, en de knop die bevestigt in de vraag erna. -->
+    <string name="reservation_confirm">Ophalen bevestigen</string>
+    <string name="reservation_confirm_title">Ophalen bevestigen?</string>
+    <string name="reservation_confirm_text">Doe dit bij de aanbieder, als je de partij meeneemt. Je kunt dit niet ongedaan maken.</string>
+    <string name="reservation_confirm_dismiss">Nog niet</string>
+    <!-- Na een 422: voor of na het afhaalvenster. -->
+    <string name="reservation_confirm_outside_window">Je kunt dit alleen tijdens het afhaalvenster bevestigen.</string>
+    <!-- Na een 409: ingetrokken of vervallen sinds de reservering is geladen. -->
+    <string name="reservation_confirm_conflict">Deze reservering is al afgehandeld. Je kunt het ophalen niet meer bevestigen.</string>
+    <!-- %1$s is het moment uit formatDeadline, zodat de aanbieder ziet dat het net is gebeurd. -->
+    <string name="reservation_collected_at">Opgehaald op %1$s</string>
     <!-- In a snackbar, over the list or the map: the old result stays when a refresh fails. -->
     <string name="discover_refresh_failed">Het aanbod is niet bijgewerkt en kan verouderd zijn.</string>
-    <!-- Formulier Openingstijden (product, US-10, #162). De eerste melding staat bij één dag, de andere drie boven de knop Opslaan. -->
+    <!-- Opening hours form (product, US-10, #162). The first message stands at one day, the other three above the save button. -->
     <string name="opening_hours_closes_too_early">De sluitingstijd moet na de openingstijd liggen.</string>
     <string name="opening_hours_no_open_day">Zet minstens één dag open.</string>
     <string name="opening_hours_wrong_times">Bij minstens één dag kloppen de tijden niet.</string>
     <string name="opening_hours_other_account">Deze openingstijden horen bij een ander account.</string>
-    <!-- De titel in de bovenbalk, en de knop in Mijn aanbod die het formulier opent. -->
+    <!-- The title in the top bar, and the button in My offer that opens the form. -->
     <string name="opening_hours_title">Openingstijden</string>
-    <!-- Staat na het opslaan een paar seconden onder in Mijn aanbod. -->
+    <!-- Shown for a few seconds at the bottom of My offer, after saving. -->
     <string name="opening_hours_saved">De openingstijden zijn opgeslagen.</string>
-    <!-- In de rij van een dag van de week, dus het gaat over elke dinsdag en niet alleen over vandaag. -->
+    <!-- In the row of a day of the week, so it is about every Tuesday and not only today. -->
     <string name="opening_hours_closed">Gesloten</string>
-    <!-- Boven de week. -->
+    <!-- Above the week. -->
     <string name="opening_hours_instruction">Tik op een tijd om die aan te passen.</string>
-    <!-- De server berekent de afhaaltijd alleen bij het plaatsen en wijzigen van een partij (web-API B-61). -->
+    <!-- The server only works out the pickup time when a batch is placed or changed (web API B-61). -->
     <string name="opening_hours_new_batches_only">De nieuwe tijden gelden voor nieuwe partijen. Partijen die al online staan, houden hun afhaaltijd tot je ze wijzigt.</string>
-    <!-- De titel van de popup waarin je één tijd kiest; %1$s is de dag, zoals Maandag. -->
+    <!-- The title of the dialog for one time; %1$s is the day, such as Maandag. -->
     <string name="opening_hours_opens_at">%1$s open vanaf</string>
     <string name="opening_hours_closes_at">%1$s open tot</string>
-    <!-- De dagen van de week, als naam van een rij in het formulier Openingstijden. -->
+    <!-- The days of the week, as a row label in the opening hours form. -->
     <string name="day_monday">Maandag</string>
     <string name="day_tuesday">Dinsdag</string>
     <string name="day_wednesday">Woensdag</string>
@@ -173,51 +188,51 @@
     <string name="day_friday">Vrijdag</string>
     <string name="day_saturday">Zaterdag</string>
     <string name="day_sunday">Zondag</string>
-    <!-- Mijn aanbod (product, US-03). -->
-    <!-- %1$s is het aantal, %2$s de actuele prijs uit formatPrice. De prijs geldt voor de hele partij (Web-API-FTD
-         W-17; besluit Eva, 13 dec), maar op de kaart staat dat niet: de regel blijft kort, zoals in het ontwerp, en
-         het detailscherm legt het uit (besluit Eva, 15 dec). "Aantal" en geen "stuks", omdat een eenheid ook een pak
-         of zak kan zijn. -->
+    <!-- My offer screen (product, US-03). -->
+    <!-- %1$s is the quantity, %2$s the current price from formatPrice. The price is for the whole batch (Web API FTD
+         W-17; decision Eva, 13 Dec), but the card does not say so: the line stays short, as in the design, and the
+         detail screen explains it (decision Eva, 15 Dec). "Aantal" and not "stuks", because a unit can also be a
+         pack or a bag. -->
     <string name="supplier_offer_quantity_price">Aantal: %1$s · nu %2$s</string>
-    <!-- %1$s is het afhaalvenster uit formatPickupWindow, met dag en tijd van begin en eind, zoals "za 12 dec 9.00 –
-         ma 14 dec 18.00". Het venster staat op een eigen regel (\n), zodat het niet midden in een tijd afbreekt
-         (besluit Eva, 15 dec). -->
+    <!-- %1$s is the pickup window from formatPickupWindow, with the day and time of start and end, such as
+         "za 12 dec 9.00 – ma 14 dec 18.00". The window is on a line of its own (\n), so it does not break in the
+         middle of a time (decision Eva, 15 Dec). -->
     <string name="supplier_offer_pickup_window">Ophalen tussen:\n%1$s</string>
-    <!-- Het statuslabel op een kaart. Mijn aanbod krijgt alleen LISTED en RESERVED van de API; een gereserveerde
-         partij is niet te wijzigen (FTD §5.2). -->
+    <!-- The status label on a card. My offer only gets LISTED and RESERVED from the API; a reserved product cannot
+         be changed (FTD §5.2). -->
     <string name="supplier_offer_status_listed">Beschikbaar</string>
     <string name="supplier_offer_status_reserved">Gereserveerd</string>
-    <!-- Bij een leeg aanbod: de API gaf een lege lijst, geen fout. -->
+    <!-- For an empty offer: the API gave an empty list, not an error. -->
     <string name="supplier_offer_empty">Je hebt nog geen partijen in je aanbod.</string>
-    <!-- Detailscherm van Mijn aanbod (product, US-03, #161). Eigen labels en niet die van Productdetail, zodat een
-         wijziging op dat scherm dit scherm niet verandert. -->
+    <!-- Detail screen of My offer (product, US-03, #161). The labels are its own and not those of Product detail, so a
+         change on that screen does not change this one. -->
     <string name="supplier_detail_original_price">Oorspronkelijke prijs</string>
     <string name="supplier_detail_current_price">Actuele prijs</string>
-    <!-- De uitleg die de kaart in Mijn aanbod weglaat (besluit Eva, 15 dec). -->
+    <!-- The explanation that the card in My offer leaves out (decision Eva, 15 Dec). -->
     <string name="supplier_detail_whole_batch">De prijzen gelden voor de hele partij.</string>
     <string name="supplier_detail_quantity">Aantal</string>
-    <!-- Het label van de datum uit formatBestBefore. "Tot en met", omdat de dag op het etiket zelf nog meetelt
-         (besluit Eva, 24 dec). -->
+    <!-- The label of the date from formatBestBefore. "Tot en met", because the day on the label itself still counts
+         (decision Eva, 24 Dec). -->
     <string name="supplier_detail_best_before">Houdbaar tot en met</string>
     <string name="supplier_detail_allergens">Allergenen</string>
     <string name="supplier_detail_barcode">Barcode</string>
-    <!-- Bij geen allergenen en bij geen barcode. Niet "Geen": een lege lijst kan ook betekenen dat de aanbieder ze
-         vergat, en de app ziet het verschil niet (besluit Eva, 24 dec). -->
+    <!-- For no allergens and for no barcode. Not "Geen": an empty list can also mean that the supplier forgot them, and
+         the app cannot tell the two apart (decision Eva, 24 Dec). -->
     <string name="supplier_detail_none_given">Geen opgegeven</string>
-    <!-- Onder de naam, in plaats van alle andere gegevens: de partij is verlopen of opgehaald nadat Mijn aanbod was
-         geladen (besluit Eva, 24 dec). -->
+    <!-- Below the name, instead of all other data: the product expired or was collected after My offer was loaded
+         (decision Eva, 24 Dec). -->
     <string name="supplier_detail_expired">Deze partij is verlopen.</string>
     <string name="supplier_detail_collected">Deze partij is opgehaald.</string>
     <string name="supplier_detail_change">Wijzigen</string>
-    <!-- Op het scherm, en op de knop in de dialoog die het bevestigt. -->
+    <!-- On the screen, and on the dialog button that confirms it. -->
     <string name="supplier_detail_delete">Verwijderen</string>
-    <!-- Onder de twee knoppen, die uit staan bij een gereserveerde partij (FTD §5.2). -->
+    <!-- Below the two buttons, which are off for a reserved product (FTD §5.2). -->
     <string name="supplier_detail_reserved_explanation">Deze partij is gereserveerd. Je kunt haar nu niet wijzigen of verwijderen.</string>
-    <!-- Gevraagd vóór het verwijderen, omdat de API het niet kan terugdraaien (besluit Eva, 24 dec). -->
+    <!-- Asked before the delete, because the API cannot undo it (decision Eva, 24 Dec). -->
     <string name="supplier_detail_delete_title">Partij verwijderen?</string>
     <string name="supplier_detail_delete_text">Je kunt dit niet ongedaan maken.</string>
-    <!-- De veertien allergeengroepen van de enum Allergen, in die volgorde: korte namen voor bijlage II van Verordening
-         (EU) nr. 1169/2011 (Web-API-FTD §9.8). -->
+    <!-- The fourteen allergen groups of the enum Allergen, in its order: short names for Annex II of Regulation (EU)
+         No 1169/2011 (Web API FTD §9.8). -->
     <string name="allergen_cereals_containing_gluten">Glutenbevattende granen</string>
     <string name="allergen_crustaceans">Schaaldieren</string>
     <string name="allergen_eggs">Eieren</string>

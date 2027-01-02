@@ -2,7 +2,6 @@ package nl.restpartijen.app.reservation.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.route.LoginRequiredEffect
@@ -56,6 +52,7 @@ import shared.generated.resources.reservations_cancel_keep
 import shared.generated.resources.reservations_cancel_text
 import shared.generated.resources.reservations_cancel_title
 import shared.generated.resources.reservations_empty
+import shared.generated.resources.reservations_open
 import shared.generated.resources.reservations_pickup_window
 import shared.generated.resources.reservations_price
 import shared.generated.resources.reservations_product_gone
@@ -66,13 +63,18 @@ import shared.generated.resources.reservations_status_lapsed
 
 /**
  * My reservations (US-06, FTD §5.5): the own reservations, the newest first, where an active one can be cancelled.
- * Needs a login (K-A3).
+ * A tap on a card opens Reservation detail (US-11). Needs a login (K-A3).
  *
  * @param onLoginRequired opens the login screen; the navigation decides where that is
  * @param onRefreshFailed tells the user that the list may be out of date; the navigation has the snackbar for that
+ * @param onReservationClick opens Reservation detail (US-11), with the id of the reservation
  */
 @Composable
-fun ReservationsScreen(onLoginRequired: () -> Unit, onRefreshFailed: () -> Unit = {}) {
+fun ReservationsScreen(
+    onLoginRequired: () -> Unit,
+    onRefreshFailed: () -> Unit = {},
+    onReservationClick: (Long) -> Unit = {},
+) {
     val viewModel = koinViewModel<ReservationsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loginRequired by viewModel.loginRequired.collectAsStateWithLifecycle()
@@ -98,6 +100,7 @@ fun ReservationsScreen(onLoginRequired: () -> Unit, onRefreshFailed: () -> Unit 
         onRetry = viewModel::load,
         onCancel = viewModel::cancel,
         onDismissCancelError = viewModel::dismissCancelError,
+        onReservationClick = onReservationClick,
     )
 }
 
@@ -107,6 +110,7 @@ fun ReservationsScreen(onLoginRequired: () -> Unit, onRefreshFailed: () -> Unit 
  * @param onRetry loads the list again; only offered when the error allows it ([ReservationList.Error.canRetry])
  * @param onCancel called with the id of the reservation, after the user has confirmed
  * @param onDismissCancelError closes the message about a cancel that failed
+ * @param onReservationClick called with the id of the reservation whose card was tapped
  */
 @Composable
 fun ReservationsContent(
@@ -114,6 +118,7 @@ fun ReservationsContent(
     onRetry: () -> Unit,
     onCancel: (Long) -> Unit,
     onDismissCancelError: () -> Unit,
+    onReservationClick: (Long) -> Unit = {},
 ) {
     // Saved, so the question survives a rotation.
     var askingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -135,6 +140,7 @@ fun ReservationsContent(
                 reservations = list.reservations,
                 canCancel = uiState.cancellingId == null,
                 onAskCancel = { askingId = it },
+                onReservationClick = onReservationClick,
             )
         }
     }
@@ -143,9 +149,12 @@ fun ReservationsContent(
     val asking = (uiState.list as? ReservationList.Loaded)?.reservations
         ?.find { it.id == askingId && it.status == ReservationStatus.ACTIVE }
     if (asking != null) {
-        CancelDialog(
-            productName = asking.productName(),
-            price = if (asking.productLoadFailed) asking.priceText(LocalLocale.current.toLanguageTag()) else null,
+        ReservationQuestion(
+            reservation = asking,
+            title = stringResource(Res.string.reservations_cancel_title),
+            text = stringResource(Res.string.reservations_cancel_text),
+            confirmText = stringResource(Res.string.reservations_cancel),
+            dismissText = stringResource(Res.string.reservations_cancel_keep),
             onConfirm = {
                 askingId = null
                 onCancel(asking.id)
@@ -156,7 +165,12 @@ fun ReservationsContent(
 }
 
 @Composable
-private fun ReservationCards(reservations: List<OwnReservation>, canCancel: Boolean, onAskCancel: (Long) -> Unit) {
+private fun ReservationCards(
+    reservations: List<OwnReservation>,
+    canCancel: Boolean,
+    onAskCancel: (Long) -> Unit,
+    onReservationClick: (Long) -> Unit,
+) {
     // Price and pickup window follow the language of the device, like the texts from strings.xml.
     val languageTag = LocalLocale.current.toLanguageTag()
     val listState = rememberLazyListState()
@@ -170,7 +184,13 @@ private fun ReservationCards(reservations: List<OwnReservation>, canCancel: Bool
     ) {
         if (reservations.isEmpty()) item { Text(stringResource(Res.string.reservations_empty)) }
         items(reservations, key = { it.id }) { reservation ->
-            ReservationCard(reservation, languageTag, canCancel, onAskCancel = { onAskCancel(reservation.id) })
+            ReservationCard(
+                reservation = reservation,
+                languageTag = languageTag,
+                canCancel = canCancel,
+                onAskCancel = { onAskCancel(reservation.id) },
+                onClick = { onReservationClick(reservation.id) },
+            )
         }
     }
 }
@@ -199,9 +219,13 @@ private fun ReservationCard(
     languageTag: String,
     canCancel: Boolean,
     onAskCancel: () -> Unit,
+    onClick: () -> Unit,
 ) {
+    val openLabel = stringResource(Res.string.reservations_open)
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        // A screen reader then says what a double tap does. Only the label: the action stays that of the card.
+        modifier = Modifier.fillMaxWidth().semantics { onClick(label = openLabel, action = null) },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(
@@ -232,18 +256,18 @@ private fun ReservationCard(
 
 /** The name of the product, or why there is none: it could not be loaded, or was removed from the platform. */
 @Composable
-private fun OwnReservation.productName(): String = when {
+internal fun OwnReservation.productName(): String = when {
     product != null -> product.name
     productLoadFailed -> stringResource(Res.string.reservations_product_not_loaded)
     else -> stringResource(Res.string.reservations_product_gone)
 }
 
 @Composable
-private fun OwnReservation.priceText(languageTag: String): String =
+internal fun OwnReservation.priceText(languageTag: String): String =
     stringResource(Res.string.reservations_price, formatPrice(reservedPriceCents, languageTag))
 
 @Composable
-private fun ReservationText(reservation: OwnReservation, languageTag: String, modifier: Modifier) {
+internal fun ReservationText(reservation: OwnReservation, languageTag: String, modifier: Modifier = Modifier) {
     val product = reservation.product
     Column(modifier = modifier) {
         Text(
@@ -268,7 +292,7 @@ private fun ReservationText(reservation: OwnReservation, languageTag: String, mo
 
 /** The status in a coloured label. Only the active one has the strong colour: that one still has to be picked up. */
 @Composable
-private fun ReservationStatusLabel(status: ReservationStatus) {
+internal fun ReservationStatusLabel(status: ReservationStatus) {
     val text = when (status) {
         ReservationStatus.ACTIVE -> Res.string.reservations_status_active
 
@@ -317,46 +341,4 @@ private fun CancelErrorNotice(message: String, onDismiss: () -> Unit) {
             PrimaryButton(text = stringResource(Res.string.common_ok), onClick = onDismiss)
         }
     }
-}
-
-/**
- * Asks before the cancel, because the API cannot undo it. Names the product, so the user notices a tap on the wrong card.
- * Back or a tap outside keeps the reservation.
- *
- * @param price the text with the reserved price, when the product did not load and its name says nothing; else null
- */
-@Composable
-private fun CancelDialog(productName: String, price: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // The title is in here too, so that it scrolls along: in landscape with a large font, a title of its own and the
-        // buttons leave no height for the text.
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                Text(
-                    text = stringResource(Res.string.reservations_cancel_title),
-                    modifier = Modifier.semantics { heading() },
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(text = productName, style = MaterialTheme.typography.titleMedium)
-                if (price != null) Text(price)
-                Text(stringResource(Res.string.reservations_cancel_text))
-            }
-        },
-        // One row for both buttons, as in the dialog of My offer. With a large font the second one goes below the first.
-        confirmButton = {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                SecondaryButton(text = stringResource(Res.string.reservations_cancel_keep), onClick = onDismiss)
-                PrimaryButton(text = stringResource(Res.string.reservations_cancel), onClick = onConfirm)
-            }
-        },
-    )
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -59,6 +62,7 @@ import shared.generated.resources.reservations_cancel_keep
 import shared.generated.resources.reservations_cancel_text
 import shared.generated.resources.reservations_cancel_title
 import shared.generated.resources.reservations_empty
+import shared.generated.resources.reservations_open
 import shared.generated.resources.reservations_pickup_window
 import shared.generated.resources.reservations_price
 import shared.generated.resources.reservations_product_gone
@@ -101,12 +105,14 @@ class ReservationsContentTest {
         onRetry: () -> Unit = {},
         onCancel: (Long) -> Unit = {},
         onDismissCancelError: () -> Unit = {},
+        onReservationClick: (Long) -> Unit = {},
     ) = setContent {
         ReservationsContent(
             uiState = ReservationsUiState(list, cancellingId, cancelError),
             onRetry = onRetry,
             onCancel = onCancel,
             onDismissCancelError = onDismissCancelError,
+            onReservationClick = onReservationClick,
         )
     }
 
@@ -268,6 +274,86 @@ class ReservationsContentTest {
             onNode(hasScrollToNodeAction()).performScrollToNode(hasText(name))
             onNodeWithText(name).assertExists()
         }
+    }
+
+    // --- Opening a reservation (US-11, #171) ---
+
+    // Every status, because a collected reservation has a detail too. Tapped on the name, at its own place on the card:
+    // the middle of a card can be its cancel button.
+    @Test
+    fun aTapOnACardOpensThatReservation() = runComposeUiTest {
+        // Arrange
+        val opened = mutableListOf<Long>()
+        val list = loaded(
+            ownReservation(id = 6, status = ReservationStatus.ACTIVE, product = reservedProduct(name = "Brood")),
+            ownReservation(id = 5, status = ReservationStatus.COLLECTED, product = reservedProduct(name = "Appels")),
+            ownReservation(id = 4, status = ReservationStatus.LAPSED, product = reservedProduct(name = "Peren")),
+        )
+        showContent(list, onReservationClick = { opened += it })
+
+        // Act
+        listOf("Appels", "Brood", "Peren").forEach { onNodeWithText(it, useUnmergedTree = true).performClick() }
+
+        // Assert
+        assertEquals(listOf(5L, 6L, 4L), opened)
+    }
+
+    // The button lies on the card, so its tap must not count for the card as well.
+    @Test
+    fun aTapOnTheCancelButtonDoesNotOpenTheReservation() = runComposeUiTest {
+        // Arrange
+        val opened = mutableListOf<Long>()
+        val cancel = getString(Res.string.reservations_cancel)
+        val title = getString(Res.string.reservations_cancel_title)
+        showContent(loaded(ownReservation()), onReservationClick = { opened += it })
+
+        // Act
+        onNodeWithText(cancel).performClick()
+
+        // Assert
+        onNodeWithText(title).assertIsDisplayed()
+        assertEquals(emptyList(), opened)
+    }
+
+    // A button that is off does not take the touch itself, so the touch could fall through to the card behind it. A real
+    // touch, at the centre: on the button of the reservation that is being cancelled and on another one.
+    @Test
+    fun aTapOnACancelButtonThatIsOffDoesNothing() = runComposeUiTest {
+        // Arrange
+        val opened = mutableListOf<Long>()
+        val cancel = getString(Res.string.reservations_cancel)
+        val title = getString(Res.string.reservations_cancel_title)
+        showContent(
+            loaded(ownReservation(id = 6), ownReservation(id = 5)),
+            cancellingId = 6,
+            onReservationClick = { opened += it },
+        )
+        val buttons = onAllNodesWithText(cancel)
+        buttons.assertCountEquals(2)
+
+        repeat(2) { index ->
+            // Act
+            buttons[index].assertIsNotEnabled().performTouchInput { click() }
+            waitForIdle()
+
+            // Assert
+            assertEquals(emptyList(), opened, "The touch on button $index reached the card")
+            onNodeWithText(title).assertDoesNotExist()
+        }
+    }
+
+    // A screen reader says what a double tap on the card does, instead of only "activate" (NFR-A7).
+    @Test
+    fun aCardSaysThatATapOpensTheReservation() = runComposeUiTest {
+        // Arrange
+        val open = getString(Res.string.reservations_open)
+
+        // Act
+        showContent(loaded(ownReservation(product = reservedProduct(name = "Brood"))))
+
+        // Assert
+        val card = onNode(hasText("Brood") and hasClickAction()).fetchSemanticsNode()
+        assertEquals(open, card.config[SemanticsActions.OnClick].label)
     }
 
     // --- The scroll position after a refresh ---

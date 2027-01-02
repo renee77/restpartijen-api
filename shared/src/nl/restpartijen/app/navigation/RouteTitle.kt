@@ -7,6 +7,7 @@ import nl.restpartijen.app.core.route.MyOffersRoute
 import nl.restpartijen.app.core.route.OpeningHoursRoute
 import nl.restpartijen.app.core.route.ProductDetailRoute
 import nl.restpartijen.app.core.route.RegisterRoute
+import nl.restpartijen.app.core.route.ReservationDetailRoute
 import nl.restpartijen.app.core.route.ReservationsRoute
 import nl.restpartijen.app.core.route.SupplierProductDetailRoute
 import org.jetbrains.compose.resources.StringResource
@@ -15,6 +16,7 @@ import shared.generated.resources.login_welcome
 import shared.generated.resources.opening_hours_title
 import shared.generated.resources.product_detail_title
 import shared.generated.resources.register_welcome
+import shared.generated.resources.reservation_detail_title
 import shared.generated.resources.tab_discover
 import shared.generated.resources.tab_reservations
 
@@ -44,6 +46,8 @@ val AppRoute.title: StringResource?
         RegisterRoute -> Res.string.register_welcome
 
         is ProductDetailRoute -> Res.string.product_detail_title
+
+        is ReservationDetailRoute -> Res.string.reservation_detail_title
 
         OpeningHoursRoute -> Res.string.opening_hours_title
 
