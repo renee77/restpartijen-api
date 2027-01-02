@@ -13,6 +13,9 @@ import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import shared.generated.resources.Res
+import shared.generated.resources.add_product_barcode
+import shared.generated.resources.add_product_barcode_invalid
+import shared.generated.resources.add_product_look_up
 import shared.generated.resources.add_product_name
 import shared.generated.resources.add_product_name_required
 import shared.generated.resources.add_product_name_too_long
@@ -27,6 +30,54 @@ import kotlin.test.assertEquals
 /** What the form Partij toevoegen draws and passes on (US-01, #158, FTD §5.1). */
 @OptIn(ExperimentalTestApi::class)
 class AddProductContentTest {
+
+    @Test
+    fun typingTheBarcodePassesItOn() = runComposeUiTest {
+        // Arrange
+        var barcode = ""
+        showContent(AddProductUiState(), onBarcodeChange = { barcode = it })
+
+        // Act
+        onNodeWithContentDescription(getString(Res.string.add_product_barcode)).performTextInput("8712345678901")
+        waitForIdle()
+
+        // Assert
+        assertEquals("8712345678901", barcode)
+    }
+
+    @Test
+    fun aWrongBarcodeShowsItsMessage() = runComposeUiTest {
+        // Arrange and act
+        val message = Res.string.add_product_barcode_invalid
+        showContent(AddProductUiState(fieldErrors = mapOf(ProductField.BARCODE to message)))
+
+        // Assert
+        onNodeWithText(getString(message), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun tappingLookUpCallsOnLookUp() = runComposeUiTest {
+        // Arrange
+        var lookedUp = 0
+        showContent(AddProductUiState(), onLookUp = { lookedUp++ })
+
+        // Act
+        onNodeWithText(getString(Res.string.add_product_look_up)).performClick()
+
+        // Assert
+        assertEquals(1, lookedUp)
+    }
+
+    // One thing at a time, see lookUp() and place() in the ViewModel.
+    @Test
+    fun whileLookingUpBothButtonsAreOff() = runComposeUiTest {
+        // Arrange and act
+        showContent(AddProductUiState(lookingUp = true))
+
+        // Assert
+        onNodeWithText(getString(Res.string.add_product_look_up)).assertIsNotEnabled()
+        onNodeWithText(getString(Res.string.add_product_place)).assertIsNotEnabled()
+    }
 
     @Test
     fun typingTheNamePassesItOn() = runComposeUiTest {
@@ -138,6 +189,8 @@ class AddProductContentTest {
 
     private fun ComposeUiTest.showContent(
         uiState: AddProductUiState,
+        onBarcodeChange: (String) -> Unit = {},
+        onLookUp: () -> Unit = {},
         onNameChange: (String) -> Unit = {},
         onPriceChange: (String) -> Unit = {},
         onQuantityChange: (String) -> Unit = {},
@@ -146,6 +199,8 @@ class AddProductContentTest {
         RestpartijenTheme {
             AddProductContent(
                 uiState = uiState,
+                onBarcodeChange = onBarcodeChange,
+                onLookUp = onLookUp,
                 onNameChange = onNameChange,
                 onPriceChange = onPriceChange,
                 onQuantityChange = onQuantityChange,

@@ -142,6 +142,8 @@
     <string name="opening_hours_closes_at">%1$s open until</string>
     <!-- Form for a new batch (product, US-01, #158). A message stands at its own field; %1$d is the longest allowed length. -->
     <string name="add_product_title">Add a batch</string>
+    <string name="add_product_barcode">Barcode (optional)</string>
+    <string name="add_product_look_up">Look up</string>
     <string name="add_product_name">Product name</string>
     <string name="add_product_price">Price in euros</string>
     <string name="add_product_quantity">Quantity</string>

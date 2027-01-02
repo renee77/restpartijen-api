@@ -28,10 +28,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.restpartijen.app.core.theme.Spacing
 import nl.restpartijen.app.core.ui.PrimaryButton
+import nl.restpartijen.app.core.ui.SecondaryButton
 import nl.restpartijen.core.product.MAX_TEXT_LENGTH
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import shared.generated.resources.Res
+import shared.generated.resources.add_product_barcode
+import shared.generated.resources.add_product_look_up
 import shared.generated.resources.add_product_name
 import shared.generated.resources.add_product_place
 import shared.generated.resources.add_product_price
@@ -50,6 +53,8 @@ fun AddProductScreen() {
 
     AddProductContent(
         uiState = uiState,
+        onBarcodeChange = viewModel::setBarcode,
+        onLookUp = viewModel::lookUp,
         onNameChange = viewModel::setName,
         onPriceChange = viewModel::setOriginalPrice,
         onQuantityChange = viewModel::setQuantity,
@@ -61,6 +66,8 @@ fun AddProductScreen() {
  * Draws [uiState], so a test or preview can pass in any state (state hoisting). Only the text being typed lives in the
  * field itself, see [FormTextField].
  *
+ * @param onBarcodeChange called with the whole barcode as typed after each change
+ * @param onLookUp looks up the product with the typed barcode (US-02)
  * @param onNameChange called with the whole product name after each change
  * @param onPriceChange called with the whole price as typed after each change
  * @param onQuantityChange called with the whole number of units as typed after each change
@@ -69,6 +76,8 @@ fun AddProductScreen() {
 @Composable
 fun AddProductContent(
     uiState: AddProductUiState,
+    onBarcodeChange: (String) -> Unit,
+    onLookUp: () -> Unit,
     onNameChange: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onQuantityChange: (String) -> Unit,
@@ -85,6 +94,22 @@ fun AddProductContent(
                 .padding(Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
+            FormTextField(
+                label = stringResource(Res.string.add_product_barcode),
+                initialText = uiState.input.barcode,
+                onTextChange = onBarcodeChange,
+                keyboardType = KeyboardType.Number,
+                enabled = enabled,
+                errorText = uiState.fieldErrors[ProductField.BARCODE]?.let { stringResource(it) },
+            )
+
+            SecondaryButton(
+                text = stringResource(Res.string.add_product_look_up),
+                onClick = onLookUp,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && !uiState.lookingUp,
+            )
+
             FormTextField(
                 label = stringResource(Res.string.add_product_name),
                 initialText = uiState.input.name,
