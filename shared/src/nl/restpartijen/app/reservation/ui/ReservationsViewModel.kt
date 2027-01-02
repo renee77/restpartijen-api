@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
@@ -29,8 +30,10 @@ import shared.generated.resources.error_login_required
 import shared.generated.resources.reservations_cancel_conflict
 
 /**
- * Holds the reservations of the logged-in collector and cancels one (US-06, FTD §5.5). Nothing is loaded until the
- * screen calls [onShown] (#230). Loading and cancelling both need a login, so a 401 goes through [LoginRetry] (K-A3).
+ * Shows the reservations of the logged-in collector and cancels one (US-06, FTD §5.5). The list itself comes from the
+ * source in the repository, so a pick-up confirmed on Reservation detail shows here without a new load (FTD §8.2).
+ * Nothing is loaded until the screen calls [onShown] (#230). Loading and cancelling both need a login, so a 401 goes
+ * through [LoginRetry] (K-A3).
  *
  * The ViewModel of a tab lives as long as the app, longer than a session. So it follows the session, and lets the list
  * go as soon as that session ends: the next user must not see it.
@@ -44,15 +47,24 @@ class ReservationsViewModel(
     /** True while the screen has to open the login (step 2 of K-A3); the screen then calls [loginHandled]. */
     val loginRequired: StateFlow<Boolean> = loginRetry.loginRequired
 
-    private val _uiState = MutableStateFlow(ReservationsUiState())
+    // Everything on the screen that is not the list: how the last load and the last cancel went.
+    private val progress = MutableStateFlow(Progress())
 
     /** Starts following the session when the screen first collects this, and goes on while the tab is hidden (Lazily). */
-    val uiState: StateFlow<ReservationsUiState> = _uiState
-        .onStart { viewModelScope.launch { followSession() } }
-        .stateIn(viewModelScope, SharingStarted.Lazily, ReservationsUiState())
+    val uiState: StateFlow<ReservationsUiState> =
+        combine(repository.currentReservations(sessionStore), progress) { reservations, progress ->
+            ReservationsUiState(
+                list = progress.listOf(reservations),
+                cancellingId = progress.cancellingId,
+                cancelError = progress.cancelError,
+                refreshFailed = progress.refreshFailed,
+            )
+        }
+            .onStart { viewModelScope.launch { followSession() } }
+            .stateIn(viewModelScope, SharingStarted.Lazily, ReservationsUiState())
 
-    // Counts the loads. Only the answer to the newest one may change the list: an older one can still hold a reservation
-    // that was cancelled meanwhile, or belong to a session that has ended.
+    // Counts the loads. Only the newest one may report a failure: an older one can belong to a session that has ended.
+    // Which answer may change the list is up to the repository.
     private var newestLoad = 0
 
     /**
@@ -63,8 +75,8 @@ class ReservationsViewModel(
     fun onShown() {
         viewModelScope.launch {
             if (loginRetry.onShown()) {
-                _uiState.update { it.copy(list = LoginNeeded, cancellingId = null) }
-            } else if (_uiState.value.list != LoginNeeded || sessionStore.session.first() != null) {
+                progress.update { it.copy(loadError = LoginNeeded, cancellingId = null) }
+            } else if (progress.value.loadError != LoginNeeded || sessionStore.session.first() != null) {
                 loadNow()
             }
         }
@@ -84,18 +96,18 @@ class ReservationsViewModel(
      * login, so a second tap sends no second request.
      */
     fun cancel(reservationId: Long) {
-        if (_uiState.value.cancellingId != null) return
+        if (progress.value.cancellingId != null) return
 
         // Here and not only in cancelNow, so the next tap already sees it.
-        _uiState.update { it.copy(cancellingId = reservationId, cancelError = null) }
+        progress.update { it.copy(cancellingId = reservationId, cancelError = null) }
         viewModelScope.launch { cancelNow(reservationId) }
     }
 
     /** The user has read why the cancel failed. */
-    fun dismissCancelError() = _uiState.update { it.copy(cancelError = null) }
+    fun dismissCancelError() = progress.update { it.copy(cancelError = null) }
 
     /** Called by the screen once the user has been told that the refresh failed. */
-    fun refreshFailureShown() = _uiState.update { it.copy(refreshFailed = false) }
+    fun refreshFailureShown() = progress.update { it.copy(refreshFailed = false) }
 
     /** Called by the screen once it has opened the login, so [loginRequired] is false again (§8.5). */
     fun loginHandled() = loginRetry.loginHandled()
@@ -105,30 +117,34 @@ class ReservationsViewModel(
     private suspend fun loadNow(reportFailure: Boolean = true) {
         newestLoad++
         val thisLoad = newestLoad
-        _uiState.update {
-            val list = if (it.list is ReservationList.Loaded) it.list else ReservationList.Loading
-            it.copy(list = list, refreshFailed = false)
-        }
+        progress.update { it.copy(loadError = null, refreshFailed = false) }
 
-        val result = repository.getOwn()
+        // Without a session there is nothing to ask the API for, so that counts as a 401.
+        val result = sessionStore.session.first()?.let { repository.refreshOwnReservations(it) }
 
         // Before the check on the newest load: an expired token ends the session, which makes this load an old one, but
         // the login still has to open. A cancel in progress keeps its place in LoginRetry, and loads the list itself.
-        if (result.status == UNAUTHORIZED && _uiState.value.cancellingId == null) {
+        if ((result == null || result.status == UNAUTHORIZED) && progress.value.cancellingId == null) {
             if (loginRetry.require { loadNow(reportFailure) }) return
         }
         if (thisLoad != newestLoad) return
 
         when (result) {
-            is ApiResult.Success -> _uiState.update {
-                it.copy(list = ReservationList.Loaded(result.data.keepProductsOf(it.list)))
-            }
+            null -> progress.update { it.copy(loadError = LoginNeeded) }
 
-            is ApiResult.Failure -> _uiState.update {
-                if (it.list is ReservationList.Loaded) {
-                    it.copy(refreshFailed = reportFailure)
-                } else {
-                    it.copy(list = ReservationList.Error(result.error.toErrorMessage(), result.error.canRetry()))
+            // The new list comes through the stream.
+            is ApiResult.Success -> Unit
+
+            is ApiResult.Failure -> {
+                val listShown = uiState.value.list is ReservationList.Loaded
+                progress.update {
+                    if (listShown) {
+                        it.copy(refreshFailed = reportFailure)
+                    } else {
+                        it.copy(
+                            loadError = ReservationList.Error(result.error.toErrorMessage(), result.error.canRetry()),
+                        )
+                    }
                 }
             }
         }
@@ -140,23 +156,18 @@ class ReservationsViewModel(
 
         // Logged out while the request ran: there is no list any more, and a message would be for the next user.
         if (sessionStore.session.first() == null) {
-            _uiState.update { it.copy(cancellingId = null) }
+            progress.update { it.copy(cancellingId = null) }
             return
         }
 
-        when (result) {
-            is ApiResult.Success -> _uiState.update {
-                it.copy(list = it.list.without(reservationId), cancellingId = null)
-            }
-
-            is ApiResult.Failure -> _uiState.update {
-                it.copy(cancellingId = null, cancelError = result.toCancelMessage())
-            }
+        // After a success the repository has already taken the reservation out of the list.
+        progress.update {
+            it.copy(cancellingId = null, cancelError = (result as? ApiResult.Failure)?.toCancelMessage())
         }
 
-        // After a 409 or 404 the list is out of date (§11.2). After a success this also makes an older load, which may
-        // still hold the reservation, no longer the newest. The list is right then, and a message about a failed refresh
-        // would look as if the cancel had failed.
+        // After a 409 or 404 the list is out of date (§11.2). After a success it is right, and a message about a failed
+        // refresh would look as if the cancel had failed. That load is still needed when a login came in between: the
+        // new session has no list yet.
         val listChanged = result is ApiResult.Success || result.status == CONFLICT || result.status == NOT_FOUND
         if (listChanged) loadNow(reportFailure = result !is ApiResult.Success)
     }
@@ -171,14 +182,14 @@ class ReservationsViewModel(
 
             // From here on, a load of the old session no longer counts.
             newestLoad++
-            if (session == null) {
-                _uiState.update { it.copy(list = LoginNeeded, cancelError = null, refreshFailed = false) }
-            } else {
-                _uiState.update {
-                    it.copy(list = ReservationList.Loading, cancelError = null, refreshFailed = false)
-                }
-                load()
+            progress.update {
+                it.copy(
+                    loadError = if (session == null) LoginNeeded else null,
+                    cancelError = null,
+                    refreshFailed = false,
+                )
             }
+            if (session != null) load()
         }
     }
 
@@ -189,24 +200,18 @@ class ReservationsViewModel(
         error.toErrorMessage()
     }
 
-    // A product that could not be loaded this time keeps what the list on the screen already knew about it.
-    private fun List<OwnReservation>.keepProductsOf(shown: ReservationList): List<OwnReservation> {
-        val known = (shown as? ReservationList.Loaded)?.reservations.orEmpty()
-            .filterNot { it.productLoadFailed }
-            .associateBy { it.id }
-        return map { new ->
-            val old = known[new.id]
-            if (new.productLoadFailed && old != null) {
-                new.copy(product = old.product, productLoadFailed = false)
-            } else {
-                new
-            }
+    private data class Progress(
+        val loadError: ReservationList.Error? = null,
+        val cancellingId: Long? = null,
+        val cancelError: ErrorMessage? = null,
+        val refreshFailed: Boolean = false,
+    ) {
+        // A list that is there goes before an error: it stays on the screen when a refresh fails.
+        fun listOf(reservations: List<OwnReservation>?): ReservationList = when {
+            reservations != null -> ReservationList.Loaded(reservations)
+            loadError != null -> loadError
+            else -> ReservationList.Loading
         }
-    }
-
-    private fun ReservationList.without(reservationId: Long): ReservationList = when (this) {
-        is ReservationList.Loaded -> copy(reservations = reservations.filterNot { it.id == reservationId })
-        ReservationList.Loading, is ReservationList.Error -> this
     }
 }
 

@@ -29,6 +29,7 @@ fun ReservationResponse.toOwnReservation(product: ApiResult<ReservedProduct>): O
     reservedPriceCents = eurosToCents(reservedPrice),
     product = (product as? ApiResult.Success)?.data,
     productLoadFailed = product is ApiResult.Failure && product.status != NOT_FOUND,
+    collectedAt = collectedAt,
 )
 
 /** What My reservations needs of GET /products/{id}: the reservation itself has no name and no pickup window. */

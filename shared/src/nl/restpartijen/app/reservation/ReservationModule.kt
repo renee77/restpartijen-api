@@ -1,5 +1,6 @@
 package nl.restpartijen.app.reservation
 
+import nl.restpartijen.app.core.applicationScopeName
 import nl.restpartijen.app.core.reservation.ReservationRepository
 import nl.restpartijen.app.reservation.data.KtorReservationRepository
 import nl.restpartijen.app.reservation.data.KtorSearchRepository
@@ -13,8 +14,8 @@ import org.koin.dsl.module
 
 /** Koin definitions of the reservation feature: its repositories and ViewModels (A-29). */
 val reservationModule = module {
-    // One object for both: reserving (K-A2) and the own reservations (US-06).
-    single { KtorReservationRepository(get()) } binds
+    // One object for both: reserving (K-A2) and the own reservations (US-06, US-11).
+    single { KtorReservationRepository(get(), get(applicationScopeName)) } binds
         arrayOf(ReservationRepository::class, OwnReservationsRepository::class)
     single<SearchRepository> { KtorSearchRepository(get()) }
     viewModel { DiscoverViewModel(get(), get()) }
